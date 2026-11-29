@@ -1,4 +1,6 @@
 import { mkdir } from "node:fs/promises";
+import os from "node:os";
+import type { FailureReason } from "@ocean/brain/memory/extraction-retry.js";
 import type { CompleteText } from "@ocean/brain/memory/session-facts.js";
 import type { RuntimeEvent } from "@ocean/core/domain/process/process-events.js";
 import type { HeadlessProvider } from "@ocean/core/domain/providers/provider.js";
@@ -64,6 +66,35 @@ export function finalText(events: RuntimeEvent[]): string | null {
   return answer ?? (texts.length ? texts.join("\n") : null);
 }
 
+const AUTH_FAILURE =
+  /not logged in|please run \/login|invalid api key|authentication|unauthori[sz]ed|oauth token/i;
+
+// Why a call that gave no answer gave none: a sign-in failure shows in the client's own text,
+// a timeout is the supervisor's exit code 124.
+export function failureReason(
+  exitCode: number,
+  events: RuntimeEvent[],
+  stderr = "",
+): FailureReason {
+  if (exitCode === 124) return "timeout";
+  const text = [
+    stderr,
+    ...events.map((event) =>
+      typeof event.data === "string" ? event.data : JSON.stringify(event.data),
+    ),
+  ].join("\n");
+  if (AUTH_FAILURE.test(text)) return "auth";
+  return exitCode === 0 ? "no-answer" : "exit";
+}
+
+// The identity a macOS keychain lookup needs. A job started by launchd or a hook can reach this
+// call without USER or LOGNAME, and Claude Code then reports "Not logged in" although the owner
+// is signed in; naming them explicitly makes the call independent of how it was started.
+function identityEnv(): Record<string, string> {
+  const user = os.userInfo().username;
+  return { USER: user, LOGNAME: user, HOME: os.homedir() };
+}
+
 export function sessionFactsCompleter(
   client: SessionEndClient,
   run: typeof runProvider = runProvider,
@@ -79,6 +110,7 @@ export function sessionFactsCompleter(
   const complete: CompleteText = async (prompt) => {
     const cwd = oceanPath(SYSTEM_DIR, "state", "memory", "extract");
     await mkdir(cwd, { recursive: true, mode: 0o700 });
+    complete.lastFailure = undefined;
     const result = await run({
       provider,
       prompt,
@@ -87,9 +119,23 @@ export function sessionFactsCompleter(
       bare: { systemPrompt: FACTS_SYSTEM_PROMPT },
       model,
       timeoutMs: TIMEOUT_MS,
-      env: oceanEnvPair(FACTS_CALL_ENV, "1"),
+      env: { ...identityEnv(), ...oceanEnvPair(FACTS_CALL_ENV, "1") },
     });
-    return result.exitCode === 0 ? finalText(result.events) : null;
+    let answer = result.exitCode === 0 ? finalText(result.events) : null;
+    // The client's own sign-in notice is plain text, never the JSON asked for.
+    if (
+      answer !== null &&
+      !answer.trimStart().startsWith("{") &&
+      AUTH_FAILURE.test(answer.slice(0, 200))
+    )
+      answer = null;
+    if (answer === null)
+      complete.lastFailure = failureReason(
+        result.exitCode,
+        result.events,
+        result.stderr,
+      );
+    return answer;
   };
   // Without a model of its own the client's default answers; the record says which client.
   complete.model = model ?? `${provider} default`;

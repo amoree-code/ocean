@@ -18,6 +18,8 @@ export type ExtractionLogEntry = {
   ms: number;
   hash: string;
   outcome: ExtractionOutcome;
+  // Why a call failed (a code, never text): auth, timeout, exit, no-answer or bad-answer.
+  reason?: string;
 };
 
 export function extractionLogFile(): string {

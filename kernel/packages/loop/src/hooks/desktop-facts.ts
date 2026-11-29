@@ -1,6 +1,12 @@
 import { mkdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import { writeDigestRecord } from "@ocean/brain/memory/brain-dump.js";
+import {
+  bumpRetry,
+  type RetryGate,
+  type RetryState,
+  retryGate,
+} from "@ocean/brain/memory/extraction-retry.js";
 import { projectScope } from "@ocean/brain/memory/fact-routing.js";
 import { sessionFactsEnabled } from "@ocean/brain/memory/memory-audit.js";
 import {
@@ -97,7 +103,9 @@ export type DesktopChatSource = () => Promise<
 >;
 
 // `from` and `to` are message creation times; "" is the start of the conversation.
-type Claim = { from: string; to: string; at: string };
+// `retry` is set while a stretch of the conversation keeps failing: it limits the tries and
+// spaces them out (extraction-retry.ts). Ids, times and counts only.
+type Claim = { from: string; to: string; at: string; retry?: RetryState };
 type State = { conversations: Record<string, Claim> };
 
 export function desktopFactsStateFile(): string {
@@ -168,9 +176,19 @@ async function locked<T>(run: (state: State) => Promise<T>): Promise<T> {
 
 export type DesktopConversationRun = {
   uuid: string;
-  status: "done" | "failed" | "no-user-text" | "no-provider";
+  // "backoff": a failed stretch waits for its next try or is parked until a new message;
+  // "paused": the provider is paused after a sign-in failure, so no call was made.
+  status:
+    | "done"
+    | "failed"
+    | "no-user-text"
+    | "no-provider"
+    | "backoff"
+    | "paused";
   from: string;
   to: string;
+  // Why the call failed, as a code.
+  reason?: string;
   // The session record written from the conversation's digest (T-314).
   record?: string;
   // Records filed on their own (T-329 phase 3); candidates wait for the owner's review.
@@ -262,9 +280,11 @@ export async function runDesktopFacts(options: {
       result.waiting++;
       continue;
     }
-    const run = await captureOne(conversation, options.complete);
+    const run = await captureOne(conversation, options.complete, now);
     if (run) result.runs.push(run);
     else result.upToDate++;
+    // A paused provider answers no conversation; the rest wait for the next run.
+    if (run?.status === "paused") break;
   }
   return result;
 }
@@ -285,6 +305,7 @@ function desktopActivity(messages: DesktopChatMessage[]): SessionActivity {
 async function captureOne(
   conversation: DesktopChat,
   complete: CompleteText | null,
+  now: number,
 ): Promise<DesktopConversationRun | null> {
   const dated = conversation.messages.filter((m) => m.createdAt);
   const newest = dated.reduce(
@@ -292,21 +313,34 @@ async function captureOne(
     "",
   );
   const claim = await locked(async (state) => {
-    const from = state.conversations[conversation.uuid]?.to ?? "";
+    const prior = state.conversations[conversation.uuid];
+    const from = prior?.to ?? "";
+    const retry = prior?.retry;
+    const go: RetryGate = "go";
     // Nothing is claimed without a model, so a later run that has one still reads the turns.
-    if (newest <= from || !complete) return { from, claimed: false };
+    if (newest <= from || !complete)
+      return { from, claimed: false, gate: go, retry };
+    // A stretch that keeps failing waits, or is parked until the conversation gets a new message.
+    const gate = retryGate(retry, newest, now);
+    if (gate !== "go") return { from, claimed: false, gate, retry };
     state.conversations[conversation.uuid] = {
       from,
       to: newest,
       at: new Date().toISOString(),
     };
     await writeState(state);
-    return { from, claimed: true };
+    return { from, claimed: true, gate, retry };
   });
   const base = { uuid: conversation.uuid, from: claim.from, to: newest };
   // Kept whole whether or not there is anything new, or a model to read it now.
   await keepTranscript(conversation).catch(() => {});
   if (newest <= claim.from) return null;
+  if (claim.gate !== "go")
+    return {
+      ...base,
+      status: "backoff",
+      ...(claim.retry ? { reason: claim.retry.reason } : {}),
+    };
   if (!claim.claimed || !complete) return { ...base, status: "no-provider" };
 
   const turns = dated
@@ -323,23 +357,37 @@ async function captureOne(
     digest: true,
     scope: await projectScope(decision.projectId),
     log: { sessionId: `desktop:${conversation.uuid}`, client: DESKTOP_CLIENT },
+    now,
   });
   if (extraction.failed) {
     // Nothing was learned: hand the turns back, unless a later run already claimed past them.
+    // The try counts against this stretch unless the provider is to blame (a sign-in failure
+    // pauses it as a whole), so a paused provider never parks a conversation.
+    const reason = extraction.reason ?? "no-answer";
+    const retry =
+      extraction.paused || reason === "auth"
+        ? claim.retry
+        : bumpRetry(claim.retry, newest, reason, now);
     await locked(async (state) => {
       const latest = state.conversations[conversation.uuid];
       if (latest?.from === claim.from && latest.to === newest) {
-        if (!claim.from) delete state.conversations[conversation.uuid];
+        if (!claim.from && !retry)
+          delete state.conversations[conversation.uuid];
         else
           state.conversations[conversation.uuid] = {
             from: claim.from,
             to: claim.from,
             at: new Date().toISOString(),
+            ...(retry ? { retry } : {}),
           };
         await writeState(state);
       }
     });
-    return { ...base, status: "failed" };
+    return {
+      ...base,
+      status: extraction.paused ? "paused" : "failed",
+      reason,
+    };
   }
   const proposed = await captureSessionFacts({
     sessionId: `desktop:${conversation.uuid}`,
