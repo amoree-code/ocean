@@ -29,6 +29,16 @@ export type TaskPrSyncResult = {
   skipped: { id: string; reason: string }[];
 };
 
+// Phases (owner, 2026-11-29): a task with several pieces of work lists them under `## Phases` as
+// checkboxes and lands them all on one branch in one PR. An open PR moves it to `in-qa` only once
+// every phase is ticked; until then the task stays `active` (a `todo` or `in-qa` one is moved there).
+export function openPhases(source: string): number {
+  const section = /^## Phases[ \t]*\r?\n([\s\S]*?)(?=^## |(?![\s\S]))/m.exec(
+    source,
+  );
+  return section ? (section[1].match(/^\s*[-*] \[ \]/gm) ?? []).length : 0;
+}
+
 // States the sync may move. `blocked`, `done` and `cancelled` are the owner's or the gate's.
 const SYNCED = new Set(["todo", "active", "paused", "in-qa"]);
 const PR_URL = /https:\/\/github\.com\/([\w.-]+\/[\w.-]+)\/pull\/(\d+)/g;
@@ -151,7 +161,31 @@ export async function syncTaskPrs(
       });
       continue;
     }
-    const to = targetState(states);
+    let to: "in-qa" | "done" | "active" | null = targetState(states);
+    const unfinished = openPhases(source);
+    if (to === "in-qa" && unfinished) {
+      // First phase done is not QA: keep working until every phase is ticked.
+      if (from === "active" || from === "paused") continue;
+      to = "active";
+      result.changed.push({
+        id,
+        from,
+        to,
+        prs: linked.map((link, index) => `${link.url} (${states[index]})`),
+        reason: `${unfinished} phase${unfinished === 1 ? "" : "s"} still open`,
+      });
+      if (options.apply)
+        await writeFile(
+          file,
+          withState(
+            source,
+            "active",
+            `${from} → active (sync): PR open, ${unfinished} phase${unfinished === 1 ? "" : "s"} still open.`,
+            day,
+          ),
+        );
+      continue;
+    }
     if (!to && from === "todo" && options.branchAhead) {
       // No PR yet: work has started once a branch for the task is ahead of its base.
       const branch = await options.branchAhead(tokens);

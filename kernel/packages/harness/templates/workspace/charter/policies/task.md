@@ -62,6 +62,15 @@ projects ever claim the same id, that is a conflict to resolve by hand, not to m
 
 Contract: `internal/schemas/task.md`.
 
+## Phases — one task, one branch, one PR
+
+A task with several pieces of work lands them all on **one branch in one PR**, never a PR per
+piece. List the pieces in the task under `## Phases` as checkboxes (`- [ ] schema`,
+`- [x] endpoint`) and tick each as it lands. While any box is unticked the task stays `active`,
+even with its PR open; `ocean tasks sync` moves it to `in-qa` only once every phase is ticked
+(and back to `active` if a phase is added later). A task with no `## Phases` section behaves as
+before.
+
 ## Claims — more than one session at once
 
 Sessions share one disk and know nothing of each other, so two on the same task overwrite

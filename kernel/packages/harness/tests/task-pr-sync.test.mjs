@@ -5,6 +5,7 @@ import path from "node:path";
 import test from "node:test";
 import {
   mentionsToken,
+  openPhases,
   prLinks,
   syncTaskPrs,
   targetState,
@@ -314,6 +315,68 @@ test("no branch ahead leaves a todo task alone", async () => {
       now,
     });
     assert.deepEqual(result.changed, []);
+  } finally {
+    await ws.done();
+  }
+});
+
+const withPhases = (source, phases) =>
+  source.replace("## Next action", `## Phases\n\n${phases}\n\n## Next action`);
+
+test("openPhases counts only unticked boxes under ## Phases", () => {
+  assert.equal(openPhases(task("T-1", "active")), 0);
+  assert.equal(
+    openPhases(withPhases(task("T-1", "active"), "- [x] a\n- [ ] b\n- [ ] c")),
+    2,
+  );
+  assert.equal(openPhases(withPhases(task("T-1", "active"), "- [x] a")), 0);
+});
+
+test("an open PR with phases still open keeps the task active; an in-qa one goes back to active", async () => {
+  const open = "- [x] one\n- [ ] two";
+  const ws = await workspace({
+    "T-1": withPhases(task("T-1", "active", { prs: [1] }), open),
+    "T-2": withPhases(task("T-2", "in-qa", { prs: [1] }), open),
+    "T-3": withPhases(task("T-3", "todo", { prs: [1] }), open),
+  });
+  try {
+    const result = await syncTaskPrs(ws.root, {
+      fetchPr: fetchFrom({ 1: "OPEN" }),
+      complete: async () => assert.fail("must not complete"),
+      apply: true,
+      now,
+    });
+    assert.deepEqual(result.changed.map((c) => [c.id, c.from, c.to]).sort(), [
+      ["T-2", "in-qa", "active"],
+      ["T-3", "todo", "active"],
+    ]);
+    assert.match(await ws.read("T-1"), /state: active/);
+    assert.match(await ws.read("T-2"), /state: active/);
+    assert.match(await ws.read("T-3"), /state: active/);
+  } finally {
+    await ws.done();
+  }
+});
+
+test("an open PR moves a task to in-qa once every phase is ticked", async () => {
+  const ws = await workspace({
+    "T-1": withPhases(
+      task("T-1", "active", { prs: [1] }),
+      "- [x] one\n- [x] two",
+    ),
+  });
+  try {
+    const result = await syncTaskPrs(ws.root, {
+      fetchPr: fetchFrom({ 1: "OPEN" }),
+      complete: async () => assert.fail("must not complete"),
+      apply: true,
+      now,
+    });
+    assert.deepEqual(
+      result.changed.map((c) => [c.id, c.to]),
+      [["T-1", "in-qa"]],
+    );
+    assert.match(await ws.read("T-1"), /state: in-qa/);
   } finally {
     await ws.done();
   }
