@@ -1,5 +1,6 @@
 import { mkdir } from "node:fs/promises";
 import os from "node:os";
+import type { TokenUsage } from "@ocean/brain/memory/extraction-log.js";
 import type { FailureReason } from "@ocean/brain/memory/extraction-retry.js";
 import type { CompleteText } from "@ocean/brain/memory/session-facts.js";
 import type { RuntimeEvent } from "@ocean/core/domain/process/process-events.js";
@@ -66,6 +67,39 @@ export function finalText(events: RuntimeEvent[]): string | null {
   return answer ?? (texts.length ? texts.join("\n") : null);
 }
 
+const count = (value: unknown) =>
+  typeof value === "number" && Number.isFinite(value) ? value : 0;
+
+// The tokens a call reported (T-340): the Claude SDK's `result` message carries `usage` with
+// cache reads and writes apart; Codex's `turn.completed` carries `usage` with cached input
+// counted inside input. Null when no event reported any.
+export function tokenUsage(events: RuntimeEvent[]): TokenUsage | null {
+  let usage: TokenUsage | null = null;
+  for (const event of events) {
+    const data = event.data as Record<string, unknown> | null;
+    if (!data || typeof data !== "object") continue;
+    const reported = data.usage as Record<string, unknown> | undefined;
+    if (!reported || typeof reported !== "object") continue;
+    if (data.type === "result")
+      usage = {
+        input_tokens: count(reported.input_tokens),
+        output_tokens: count(reported.output_tokens),
+        cache_read_tokens: count(reported.cache_read_input_tokens),
+        cache_write_tokens: count(reported.cache_creation_input_tokens),
+      };
+    else if (data.type === "turn.completed") {
+      const cached = count(reported.cached_input_tokens);
+      usage = {
+        input_tokens: Math.max(0, count(reported.input_tokens) - cached),
+        output_tokens: count(reported.output_tokens),
+        cache_read_tokens: cached,
+        cache_write_tokens: 0,
+      };
+    }
+  }
+  return usage;
+}
+
 const AUTH_FAILURE =
   /not logged in|please run \/login|invalid api key|authentication|unauthori[sz]ed|oauth token/i;
 
@@ -111,6 +145,7 @@ export function sessionFactsCompleter(
     const cwd = oceanPath(SYSTEM_DIR, "state", "memory", "extract");
     await mkdir(cwd, { recursive: true, mode: 0o700 });
     complete.lastFailure = undefined;
+    complete.lastUsage = undefined;
     const result = await run({
       provider,
       prompt,
@@ -121,6 +156,8 @@ export function sessionFactsCompleter(
       timeoutMs: TIMEOUT_MS,
       env: { ...identityEnv(), ...oceanEnvPair(FACTS_CALL_ENV, "1") },
     });
+    const usage = tokenUsage(result.events);
+    if (usage) complete.lastUsage = usage;
     let answer = result.exitCode === 0 ? finalText(result.events) : null;
     // The client's own sign-in notice is plain text, never the JSON asked for.
     if (

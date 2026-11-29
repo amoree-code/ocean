@@ -7,7 +7,11 @@ import { atomicWrite, withFileLock } from "@ocean/core/shared/fs-utils.js";
 import { localDate } from "@ocean/core/shared/local-date.js";
 import { oceanPath } from "@ocean/core/shared/paths.js";
 import { projectSlug } from "@ocean/core/shared/project-resolution.js";
-import { appendExtractionLog, extractedBefore } from "./extraction-log.js";
+import {
+  appendExtractionLog,
+  extractedBefore,
+  type TokenUsage,
+} from "./extraction-log.js";
 import {
   clearExtractionPause,
   type FailureReason,
@@ -103,11 +107,14 @@ export type CompleteText = ((prompt: string) => Promise<string | null>) & {
   model?: string;
   // Why the last call gave no answer, when it knows (sign-in, timeout, exit); reset by each call.
   lastFailure?: FailureReason;
+  // The tokens the last call reported (T-340), when the client reports them; reset by each call.
+  lastUsage?: TokenUsage;
 };
 
 // Read through a function: the assignment before the call would otherwise narrow the property
 // to `undefined` for the compiler, though the call may have set it.
 const lastFailureOf = (complete: CompleteText) => complete.lastFailure;
+const lastUsageOf = (complete: CompleteText) => complete.lastUsage;
 
 export const SESSION_FACTS_SOURCE_PREFIX = "session:";
 
@@ -528,6 +535,7 @@ export async function extractSessionFacts(options: {
     outcome: "ok" | "failed" | "repeat",
     cost?: ExtractionCost,
     reason?: FailureReason,
+    usage?: TokenUsage,
   ) =>
     options.log
       ? appendExtractionLog({
@@ -540,6 +548,7 @@ export async function extractSessionFacts(options: {
           hash,
           outcome,
           ...(reason ? { reason } : {}),
+          ...(usage ?? {}),
         }).catch(() => {})
       : Promise.resolve();
   if (options.log && (await extractedBefore(hash).catch(() => false))) {
@@ -578,6 +587,7 @@ export async function extractSessionFacts(options: {
   let answer: string | null = null;
   const calledAt = Date.now();
   options.complete.lastFailure = undefined;
+  options.complete.lastUsage = undefined;
   try {
     answer = await options.complete(prompt);
   } catch {
@@ -595,7 +605,12 @@ export async function extractSessionFacts(options: {
       ? (lastFailureOf(options.complete) ?? "no-answer")
       : "bad-answer"
     : undefined;
-  await logEntry(failed ? "failed" : "ok", call, reason);
+  await logEntry(
+    failed ? "failed" : "ok",
+    call,
+    reason,
+    lastUsageOf(options.complete),
+  );
   if (options.log) {
     if (reason === "auth")
       await setExtractionPause(reason, options.now).catch(() => {});

@@ -46,6 +46,10 @@ import {
 export const DESKTOP_CLIENT = "claude-desktop";
 export const DEFAULT_QUIET_MS = 10 * 60 * 1000;
 export const DEFAULT_CLOSE_MS = 2 * 60 * 60 * 1000;
+// Below this much new text a chat that is only quiet, not closed, is left for a later run
+// (T-340): the stretch grows instead of costing one model call per few messages. A closed chat,
+// or one saved on purpose, is read whatever its size.
+export const MIN_NEW_CHARS = 2_000;
 
 // The conversation as read, kept whole so a later pass (or a better model) can read it again
 // without the app still holding it. Local only, owner-readable, rewritten on each pass.
@@ -184,7 +188,8 @@ export type DesktopConversationRun = {
     | "no-user-text"
     | "no-provider"
     | "backoff"
-    | "paused";
+    | "paused"
+    | "small";
   from: string;
   to: string;
   // Why the call failed, as a code.
@@ -280,8 +285,11 @@ export async function runDesktopFacts(options: {
       result.waiting++;
       continue;
     }
-    const run = await captureOne(conversation, options.complete, now);
-    if (run) result.runs.push(run);
+    const final = Boolean(options.latest) || idle >= closeMs;
+    const run = await captureOne(conversation, options.complete, now, final);
+    // Too little new text to spend a call on yet: it waits, like a chat still open.
+    if (run?.status === "small") result.waiting++;
+    else if (run) result.runs.push(run);
     else result.upToDate++;
     // A paused provider answers no conversation; the rest wait for the next run.
     if (run?.status === "paused") break;
@@ -306,6 +314,8 @@ async function captureOne(
   conversation: DesktopChat,
   complete: CompleteText | null,
   now: number,
+  // Closed for good, or saved on purpose: read now even when the new text is small.
+  final = true,
 ): Promise<DesktopConversationRun | null> {
   const dated = conversation.messages.filter((m) => m.createdAt);
   const newest = dated.reduce(
@@ -320,6 +330,13 @@ async function captureOne(
     // Nothing is claimed without a model, so a later run that has one still reads the turns.
     if (newest <= from || !complete)
       return { from, claimed: false, gate: go, retry };
+    if (!final) {
+      const fresh = dated
+        .filter((m) => m.createdAt > from)
+        .reduce((sum, m) => sum + m.text.length, 0);
+      if (fresh < MIN_NEW_CHARS)
+        return { from, claimed: false, gate: go, retry, small: true };
+    }
     // A stretch that keeps failing waits, or is parked until the conversation gets a new message.
     const gate = retryGate(retry, newest, now);
     if (gate !== "go") return { from, claimed: false, gate, retry };
@@ -335,6 +352,7 @@ async function captureOne(
   // Kept whole whether or not there is anything new, or a model to read it now.
   await keepTranscript(conversation).catch(() => {});
   if (newest <= claim.from) return null;
+  if ("small" in claim && claim.small) return { ...base, status: "small" };
   if (claim.gate !== "go")
     return {
       ...base,

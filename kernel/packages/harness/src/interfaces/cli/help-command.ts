@@ -5,7 +5,7 @@ const commandGroups = [
   ],
   [
     "Execution",
-    "run, profiles, session, sessions, service, intercept, operate, intent, gateway, schedule",
+    "run, profiles, session, sessions, cost, service, intercept, operate, intent, gateway, schedule",
   ],
   [
     "Providers",
@@ -87,6 +87,10 @@ export const commandHelp: Record<string, [summary: string, usage: string]> = {
   sessions: [
     "What session capture's extraction model calls cost, per day and week, from bridge/state/extraction-log.jsonl.",
     "ocean sessions cost [--days N] [--weeks N] [--json]",
+  ],
+  cost: [
+    "What Claude use cost over the last N days at API list price, from local transcripts, the extraction log and the Desktop plan meter, with anomalies flagged.",
+    "ocean cost [--days N] [--by day|hour|client|project|model|session|kind] [--json]",
   ],
   service: [
     "Run the background service in the foreground (setup's login entry starts it).",

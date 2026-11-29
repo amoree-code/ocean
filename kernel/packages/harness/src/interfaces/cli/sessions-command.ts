@@ -38,7 +38,9 @@ function table(title: string, rows: CostRow[]): string[] {
     "failed",
     "repeats",
     "input chars",
-    "~tokens",
+    "in tokens",
+    "out tokens",
+    "measured",
     "time",
   ];
   const lines = rows.map((row) => [
@@ -48,6 +50,8 @@ function table(title: string, rows: CostRow[]): string[] {
     String(row.repeats),
     row.input_chars.toLocaleString("en-US"),
     row.est_tokens.toLocaleString("en-US"),
+    row.output_tokens.toLocaleString("en-US"),
+    `${row.measured}/${row.calls}`,
     seconds(row.ms),
   ]);
   const widths = header.map((cell, column) =>
@@ -65,7 +69,8 @@ function table(title: string, rows: CostRow[]): string[] {
 }
 
 // `ocean sessions cost` (T-335): what session capture's model calls cost, per day and week, from
-// the extraction log. Tokens are estimated from characters; the client does not report them.
+// the extraction log. Tokens are the ones each call reported (T-340); a line from before that,
+// or from a client that reports none, is estimated at four characters a token.
 export async function runSessionsCommand(args: string[]): Promise<void> {
   if (args[0] === "relink") return relink(args.slice(1));
   if (args[0] !== "cost") {

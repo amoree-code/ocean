@@ -216,6 +216,7 @@ import { runClientTestCommand } from "./client-test-command.js";
 import { runClientsCommand } from "./clients-command.js";
 import { runConnectorsCommand, runScoutCommand } from "./connectors-command.js";
 import { runContextCommand, runContextCostCommand } from "./context-command.js";
+import { runCostCommand } from "./cost-command.js";
 import { runCuratorCommand } from "./curator-command.js";
 import { runDailyCommand } from "./daily-command.js";
 import { runDesktopCommand } from "./desktop-command.js";
@@ -1926,4 +1927,5 @@ export const commandRegistry: Record<string, CommandHandler> = {
   profiles: () => runProfilesCommand(process.argv.slice(3)),
   session: commandSession,
   sessions: () => runSessionsCommand(process.argv.slice(3)),
+  cost: () => runCostCommand(process.argv.slice(3)),
 };
