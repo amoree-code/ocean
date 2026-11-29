@@ -151,10 +151,18 @@ test("a failed model call hands the turns back; no model claims nothing; off doe
       enabled: on,
     });
     assert.equal(noModel.runs[0].status, "no-provider");
-    const retried = await runDesktopFacts({
+    // The failed stretch is tried again once its wait (an hour) has passed, not before.
+    const early = await runDesktopFacts({
       read,
       complete: async () => ANSWER,
       now: NOW,
+      enabled: on,
+    });
+    assert.equal(early.runs[0].status, "backoff");
+    const retried = await runDesktopFacts({
+      read,
+      complete: async () => ANSWER,
+      now: new Date(NOW.getTime() + 61 * 60_000),
       enabled: on,
     });
     assert.equal(retried.runs[0].status, "done");
@@ -513,4 +521,99 @@ test("evidence: a tool-result quote grounds a tool fact; a quote from nowhere is
   assert.equal(itemEvidence(digest.learned[1]), "unverified");
   assert.equal(itemEvidence("an old untagged item"), null);
   assert.equal(untagged(digest.learned[0]), "Node 22.12 is pinned.");
+});
+
+test("a stretch that keeps failing is tried three times, spaced out, then parked until a new message", async () => {
+  await inWorkspace(async () => {
+    const calls = [];
+    const failing = async (prompt) => {
+      calls.push(prompt);
+      return "not json at all";
+    };
+    const read = async () => ({
+      status: "ok",
+      conversations: [chat("c1", minutesAgo(150), [STATED, "Noted."])],
+    });
+    const hours = (n) => new Date(NOW.getTime() + n * 3_600_000);
+    const run = (complete, when) =>
+      runDesktopFacts({ read, complete, now: when, enabled: on });
+
+    assert.equal((await run(failing, hours(0))).runs[0].status, "failed");
+    assert.equal((await run(failing, hours(0.5))).runs[0].status, "backoff");
+    assert.equal(calls.length, 1, "no call while it waits");
+    assert.equal((await run(failing, hours(1.1))).runs[0].status, "failed");
+    assert.equal((await run(failing, hours(2))).runs[0].status, "backoff");
+    assert.equal((await run(failing, hours(8))).runs[0].status, "failed");
+    assert.equal(calls.length, 3);
+    // Three tries used: parked, however long it waits.
+    const parked = await run(failing, hours(500));
+    assert.equal(parked.runs[0].status, "backoff");
+    assert.equal(parked.runs[0].reason, "bad-answer");
+    assert.equal(calls.length, 3, "a parked stretch makes no call");
+
+    // A new message in the conversation starts it again.
+    const grown = async () => ({
+      status: "ok",
+      conversations: [
+        chat("c1", minutesAgo(150), [STATED, "Noted.", "I also use pnpm"]),
+      ],
+    });
+    const revived = await runDesktopFacts({
+      read: grown,
+      complete: async () => ANSWER,
+      now: hours(501),
+      enabled: on,
+    });
+    assert.equal(revived.runs[0].status, "done");
+  });
+});
+
+test("a sign-in failure pauses the provider for every conversation instead of failing each", async () => {
+  await inWorkspace(async () => {
+    let calls = 0;
+    const loggedOut = async () => {
+      calls++;
+      loggedOut.lastFailure = "auth";
+      return null;
+    };
+    const read = async () => ({
+      status: "ok",
+      conversations: [
+        chat("c1", minutesAgo(150), [STATED, "Noted."]),
+        chat("c2", minutesAgo(160), [STATED, "Noted."]),
+        chat("c3", minutesAgo(170), [STATED, "Noted."]),
+      ],
+    });
+    const first = await runDesktopFacts({
+      read,
+      complete: loggedOut,
+      now: NOW,
+      enabled: on,
+    });
+    assert.equal(calls, 1, "one failed call, then the batch stops");
+    assert.deepEqual(
+      first.runs.map((each) => each.status),
+      ["failed", "paused"],
+    );
+    assert.equal(first.runs[0].reason, "auth");
+    // Still paused on the next run: no call at all.
+    const again = await runDesktopFacts({
+      read,
+      complete: loggedOut,
+      now: new Date(NOW.getTime() + 60_000),
+      enabled: on,
+    });
+    assert.equal(calls, 1);
+    assert.equal(again.runs[0].status, "paused");
+    // A provider failure is not a failed try for the conversation: after the pause it goes.
+    const state = JSON.parse(await readFile(desktopFactsStateFile(), "utf8"));
+    assert.equal(state.conversations.c1?.retry, undefined);
+    const resumed = await runDesktopFacts({
+      read,
+      complete: async () => ANSWER,
+      now: new Date(NOW.getTime() + 31 * 60_000),
+      enabled: on,
+    });
+    assert.equal(resumed.runs[0].status, "done");
+  });
 });

@@ -9,6 +9,12 @@ import { oceanPath } from "@ocean/core/shared/paths.js";
 import { projectSlug } from "@ocean/core/shared/project-resolution.js";
 import { appendExtractionLog, extractedBefore } from "./extraction-log.js";
 import {
+  clearExtractionPause,
+  type FailureReason,
+  readExtractionPause,
+  setExtractionPause,
+} from "./extraction-retry.js";
+import {
   FACT_TYPES,
   type FactType,
   factTarget,
@@ -95,7 +101,13 @@ export function scopeFact(
 // not say is recorded as "unknown".
 export type CompleteText = ((prompt: string) => Promise<string | null>) & {
   model?: string;
+  // Why the last call gave no answer, when it knows (sign-in, timeout, exit); reset by each call.
+  lastFailure?: FailureReason;
 };
+
+// Read through a function: the assignment before the call would otherwise narrow the property
+// to `undefined` for the compiler, though the call may have set it.
+const lastFailureOf = (complete: CompleteText) => complete.lastFailure;
 
 export const SESSION_FACTS_SOURCE_PREFIX = "session:";
 
@@ -453,6 +465,11 @@ export type ExtractionResult = {
   call?: ExtractionCost;
   // These exact turns were extracted before, so no model call was made (T-335).
   repeat?: boolean;
+  // Why a failed call failed; absent when it did not.
+  reason?: FailureReason;
+  // The provider is paused after a sign-in failure: no call was made, and the turns are not
+  // counted as a failed try.
+  paused?: boolean;
 };
 
 // The hash that identifies a stretch of transcript: the turns exactly as the model would see them.
@@ -488,6 +505,8 @@ export async function extractSessionFacts(options: {
   // Given: the call is logged (extraction-log.jsonl), and turns already extracted are not sent
   // again (T-335). Omitted (tests, evals): no file is read or written.
   log?: { sessionId: string; client: string };
+  // The clock for the provider pause, in ms; the real time when omitted (tests set it).
+  now?: number;
 }): Promise<ExtractionResult> {
   const turns = selectTurns(options.turns, options.budgetChars);
   if (!turns.some((turn) => turn.role === "user"))
@@ -508,6 +527,7 @@ export async function extractSessionFacts(options: {
   const logEntry = (
     outcome: "ok" | "failed" | "repeat",
     cost?: ExtractionCost,
+    reason?: FailureReason,
   ) =>
     options.log
       ? appendExtractionLog({
@@ -519,6 +539,7 @@ export async function extractSessionFacts(options: {
           ms: cost?.ms ?? 0,
           hash,
           outcome,
+          ...(reason ? { reason } : {}),
         }).catch(() => {})
       : Promise.resolve();
   if (options.log && (await extractedBefore(hash).catch(() => false))) {
@@ -533,6 +554,21 @@ export async function extractSessionFacts(options: {
       repeat: true,
     };
   }
+  // A sign-in failure paused the provider: no call, and these turns are handed back unchanged.
+  const pause = options.log
+    ? await readExtractionPause(options.now).catch(() => null)
+    : null;
+  if (pause)
+    return {
+      facts: [],
+      rejected: [],
+      prompt: "",
+      turns: turns.length,
+      failed: true,
+      reason: pause.reason,
+      paused: true,
+      triage,
+    };
   const items = digestItems(turns);
   const prompt = buildFactsPrompt(turns, {
     digest: options.digest,
@@ -541,10 +577,12 @@ export async function extractSessionFacts(options: {
   });
   let answer: string | null = null;
   const calledAt = Date.now();
+  options.complete.lastFailure = undefined;
   try {
     answer = await options.complete(prompt);
   } catch {
     answer = null;
+    if (!lastFailureOf(options.complete)) options.complete.lastFailure = "exit";
   }
   const call: ExtractionCost = {
     model,
@@ -552,7 +590,17 @@ export async function extractSessionFacts(options: {
     ms: Date.now() - calledAt,
   };
   const failed = factsList(answer) === null;
-  await logEntry(failed ? "failed" : "ok", call);
+  const reason: FailureReason | undefined = failed
+    ? answer === null
+      ? (lastFailureOf(options.complete) ?? "no-answer")
+      : "bad-answer"
+    : undefined;
+  await logEntry(failed ? "failed" : "ok", call, reason);
+  if (options.log) {
+    if (reason === "auth")
+      await setExtractionPause(reason, options.now).catch(() => {});
+    else if (!failed) await clearExtractionPause().catch(() => {});
+  }
   const facts: SessionFact[] = [];
   const rejected: ExtractionResult["rejected"] = [];
   for (const parsed of parseFacts(answer)) {
@@ -570,6 +618,7 @@ export async function extractSessionFacts(options: {
     prompt,
     turns: turns.length,
     failed,
+    ...(reason ? { reason } : {}),
     call,
     triage,
     ...(options.digest ? { digest: parseDigest(answer, turns, items) } : {}),
