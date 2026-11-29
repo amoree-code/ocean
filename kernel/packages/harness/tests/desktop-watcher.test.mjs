@@ -60,8 +60,8 @@ test("the plist runs `ocean desktop capture` on store writes and on an interval"
       plist,
       /<key>WatchPaths<\/key><array><string>[^<]*https_claude\.ai_0\.indexeddb\.leveldb<\/string>/,
     );
-    assert.match(plist, /<key>StartInterval<\/key><integer>900<\/integer>/);
-    assert.match(plist, /<key>ThrottleInterval<\/key><integer>300<\/integer>/);
+    assert.match(plist, /<key>StartInterval<\/key><integer>3600<\/integer>/);
+    assert.match(plist, /<key>ThrottleInterval<\/key><integer>3600<\/integer>/);
     // No `claude` on PATH: system folders only, nothing copied from the shell.
     assert.match(plist, /<key>PATH<\/key><string>\/usr\/bin:\/bin<\/string>/);
   } finally {

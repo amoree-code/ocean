@@ -9,7 +9,16 @@ import { oceanPath, SYSTEM_DIR } from "@ocean/core/shared/paths.js";
 
 export type ExtractionOutcome = "ok" | "failed" | "repeat";
 
-export type ExtractionLogEntry = {
+// What a call reported spending (T-340). Absent on older lines and on a client that does not
+// report it; the cost summary then falls back to about four characters a token.
+export type TokenUsage = {
+  input_tokens?: number;
+  output_tokens?: number;
+  cache_read_tokens?: number;
+  cache_write_tokens?: number;
+};
+
+export type ExtractionLogEntry = TokenUsage & {
   at: string;
   client: string;
   session: string;
@@ -82,8 +91,13 @@ export type CostRow = {
   failed: number;
   repeats: number;
   input_chars: number;
-  // About four characters a token; an estimate, the client does not report tokens back.
+  // Reported input tokens (uncached + cache read + cache write) where the line has them,
+  // about four characters a token where it does not.
   est_tokens: number;
+  // Reported output tokens; lines without usage add nothing.
+  output_tokens: number;
+  // Calls whose tokens were reported, not estimated.
+  measured: number;
   ms: number;
 };
 
@@ -103,8 +117,22 @@ const emptyRow = (period: string): CostRow => ({
   repeats: 0,
   input_chars: 0,
   est_tokens: 0,
+  output_tokens: 0,
+  measured: 0,
   ms: 0,
 });
+
+const n = (value: unknown) => (typeof value === "number" ? value : 0);
+
+// Input tokens a line reported, or null when it reported none.
+export function reportedInput(entry: ExtractionLogEntry): number | null {
+  if (entry.input_tokens === undefined) return null;
+  return (
+    n(entry.input_tokens) +
+    n(entry.cache_read_tokens) +
+    n(entry.cache_write_tokens)
+  );
+}
 
 function add(row: CostRow, entry: ExtractionLogEntry): void {
   if (entry.outcome === "repeat") {
@@ -114,7 +142,13 @@ function add(row: CostRow, entry: ExtractionLogEntry): void {
   row.calls += 1;
   if (entry.outcome === "failed") row.failed += 1;
   row.input_chars += entry.input_chars;
-  row.est_tokens = Math.ceil(row.input_chars / 4);
+  const reported = reportedInput(entry);
+  if (reported === null) row.est_tokens += Math.ceil(entry.input_chars / 4);
+  else {
+    row.est_tokens += reported;
+    row.output_tokens += n(entry.output_tokens);
+    row.measured += 1;
+  }
   row.ms += entry.ms;
 }
 

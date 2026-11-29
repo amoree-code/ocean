@@ -31,8 +31,10 @@ export const DESKTOP_WATCHER_LABEL = "com.ocean.desktop-capture";
 export const DESKTOP_WATCHER_FILE = `Library/LaunchAgents/${DESKTOP_WATCHER_LABEL}.plist`;
 const CLIENT = "claude-desktop";
 const KEY = "desktop-watcher";
-const THROTTLE_SECONDS = 300;
-const INTERVAL_SECONDS = 900;
+// Hourly at most (T-340): every wake-up that finds a closed chat may spend a model call, and a
+// store write fires WatchPaths every few minutes while the app is in use.
+const THROTTLE_SECONDS = 3600;
+const INTERVAL_SECONDS = 3600;
 
 const sha = (text: string) => createHash("sha256").update(text).digest("hex");
 

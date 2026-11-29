@@ -41,6 +41,9 @@ const ANSWER = JSON.stringify({
 });
 
 // Message times: one second apart, from a fixed start, the same in every chat.
+// A reply long enough that a stretch holding it is read before the chat closes (T-340).
+const LONG = `Noted. ${"Here is the full answer. ".repeat(90)}`;
+
 const at = (index) =>
   new Date(Date.UTC(2025, 11, 31, 0, 0, index)).toISOString();
 
@@ -64,7 +67,7 @@ test("a quiet Desktop conversation becomes a review-only candidate, once", async
       return ANSWER;
     };
     let conversations = [
-      chat("quiet", minutesAgo(30), [STATED, "Noted."]),
+      chat("quiet", minutesAgo(130), [STATED, "Noted."]),
       chat("live", minutesAgo(2), ["still typing here", "ok"]),
     ];
     const read = async () => ({ status: "ok", conversations });
@@ -329,8 +332,8 @@ test("a conversation is read once it is closed: quiet two hours, or ten minutes 
     const read = async () => ({
       status: "ok",
       conversations: [
-        chat("newest-paused", minutesAgo(30), [STATED, "Noted."]),
-        chat("older-paused", minutesAgo(40), [STATED, "Noted."]),
+        chat("newest-paused", minutesAgo(30), [STATED, LONG]),
+        chat("older-paused", minutesAgo(40), [STATED, LONG]),
         chat("older-live", minutesAgo(5), [STATED, "Noted."]),
       ],
     });
@@ -615,5 +618,60 @@ test("a sign-in failure pauses the provider for every conversation instead of fa
       enabled: on,
     });
     assert.equal(resumed.runs[0].status, "done");
+  });
+});
+
+test("a quiet chat with little new text waits for more, or for its close; --latest reads it at once (T-340)", async () => {
+  await inWorkspace(async () => {
+    let calls = 0;
+    const complete = async () => {
+      calls++;
+      return ANSWER;
+    };
+    const read = (age, texts) => async () => ({
+      status: "ok",
+      conversations: [
+        chat("short", minutesAgo(age), texts),
+        chat("newer", minutesAgo(1), ["hi", "hello"]),
+      ],
+    });
+    // Quiet 30 minutes with a newer chat since, but under MIN_NEW_CHARS of new text: no call.
+    const quiet = await runDesktopFacts({
+      read: read(30, [STATED, "Noted."]),
+      complete,
+      now: NOW,
+      enabled: on,
+    });
+    assert.equal(quiet.runs.length, 0);
+    assert.equal(quiet.waiting, 2);
+    assert.equal(calls, 0);
+    // Nothing was claimed: the same short stretch is read once the chat has closed.
+    const closed = await runDesktopFacts({
+      read: read(121, [STATED, "Noted."]),
+      complete,
+      now: NOW,
+      enabled: on,
+    });
+    assert.equal(closed.runs.length, 1);
+    assert.equal(closed.runs[0].status, "done");
+    assert.equal(calls, 1);
+  });
+  await inWorkspace(async () => {
+    let calls = 0;
+    const saved = await runDesktopFacts({
+      read: async () => ({
+        status: "ok",
+        conversations: [chat("short", minutesAgo(1), [STATED, "Noted."])],
+      }),
+      complete: async () => {
+        calls++;
+        return ANSWER;
+      },
+      latest: true,
+      now: NOW,
+      enabled: on,
+    });
+    assert.equal(saved.runs[0].status, "done");
+    assert.equal(calls, 1);
   });
 });

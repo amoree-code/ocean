@@ -963,7 +963,14 @@ test("the same turns are extracted once; every call and repeat is logged and cos
       today.input_chars,
       entries.reduce((sum, entry) => sum + entry.input_chars, 0),
     );
-    assert.equal(today.est_tokens, Math.ceil(today.input_chars / 4));
+    // No line reported tokens: each is estimated at four characters a token.
+    assert.equal(
+      today.est_tokens,
+      entries
+        .filter((entry) => entry.outcome !== "repeat")
+        .reduce((sum, entry) => sum + Math.ceil(entry.input_chars / 4), 0),
+    );
+    assert.equal(today.measured, 0);
     assert.deepEqual(summary.weeks[0].calls, 3);
     assert.equal(summary.days[1].calls, 0);
 
@@ -981,8 +988,42 @@ test("the same turns are extracted once; every call and repeat is logged and cos
     assert.equal(json.days[0].calls, 3);
     assert.match(
       printed[1],
-      /^day\s+calls\s+failed\s+repeats\s+input chars\s+~tokens\s+time$/m,
+      /^day\s+calls\s+failed\s+repeats\s+input chars\s+in tokens\s+out tokens\s+measured\s+time$/m,
     );
     assert.match(printed[1], /^week of\s+calls/m);
+  });
+});
+
+test("a call that reports its tokens logs them, and the cost summary counts them instead of estimating (T-340)", async () => {
+  await inWorkspace("usage", async () => {
+    const turns = [
+      { role: "user", text: "I always want answers in short bullet lists." },
+      { role: "assistant", text: "Understood, short bullets from now on." },
+    ];
+    const complete = async () => {
+      complete.lastUsage = {
+        input_tokens: 7,
+        output_tokens: 150,
+        cache_read_tokens: 1000,
+        cache_write_tokens: 2000,
+      };
+      return '{"facts":[]}';
+    };
+    complete.model = "sonnet";
+    await extractSessionFacts({
+      turns,
+      complete,
+      log: { sessionId: "s-usage", client: "claude" },
+    });
+    const [entry] = await readExtractionLog();
+    assert.equal(entry.outcome, "ok");
+    assert.equal(entry.input_tokens, 7);
+    assert.equal(entry.output_tokens, 150);
+    assert.equal(entry.cache_read_tokens, 1000);
+    assert.equal(entry.cache_write_tokens, 2000);
+    const [today] = summarizeCost([entry], { days: 1, weeks: 1 }).days;
+    assert.equal(today.est_tokens, 3007);
+    assert.equal(today.output_tokens, 150);
+    assert.equal(today.measured, 1);
   });
 });

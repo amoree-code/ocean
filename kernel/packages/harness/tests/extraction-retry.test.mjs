@@ -9,6 +9,7 @@ import {
 import {
   failureReason,
   sessionFactsCompleter,
+  tokenUsage,
 } from "../dist/infrastructure/providers/session-facts-completer.js";
 
 // Failure handling for session fact capture: limits on retries, and a reason for each failure.
@@ -95,4 +96,70 @@ test("the call names its user and records why it failed", async () => {
   }));
   assert.match(await fine("x"), /^\{"facts"/);
   assert.equal(fine.lastFailure, undefined);
+});
+
+test("the tokens a call reports are kept: Claude splits cache reads and writes, Codex counts cached inside input (T-340)", async () => {
+  assert.deepEqual(
+    tokenUsage([
+      {
+        type: "json",
+        data: {
+          type: "result",
+          result: "{}",
+          usage: {
+            input_tokens: 3,
+            output_tokens: 120,
+            cache_read_input_tokens: 4000,
+            cache_creation_input_tokens: 900,
+          },
+        },
+      },
+    ]),
+    {
+      input_tokens: 3,
+      output_tokens: 120,
+      cache_read_tokens: 4000,
+      cache_write_tokens: 900,
+    },
+  );
+  assert.deepEqual(
+    tokenUsage([
+      {
+        type: "json",
+        data: {
+          type: "turn.completed",
+          usage: {
+            input_tokens: 5000,
+            cached_input_tokens: 1000,
+            output_tokens: 80,
+          },
+        },
+      },
+    ]),
+    {
+      input_tokens: 4000,
+      output_tokens: 80,
+      cache_read_tokens: 1000,
+      cache_write_tokens: 0,
+    },
+  );
+  assert.equal(tokenUsage([{ type: "text", data: "no usage" }]), null);
+  const complete = sessionFactsCompleter("claude", async () => ({
+    exitCode: 0,
+    events: [
+      {
+        type: "json",
+        data: {
+          type: "result",
+          result: '{"facts":[]}',
+          usage: { input_tokens: 10, output_tokens: 20 },
+        },
+      },
+    ],
+    stderr: "",
+  }));
+  if (!complete) return; // no claude on this machine: nothing to run
+  assert.equal(await complete("x"), '{"facts":[]}');
+  assert.equal(complete.lastUsage.input_tokens, 10);
+  assert.equal(complete.lastUsage.output_tokens, 20);
 });
