@@ -8,8 +8,8 @@ import {
   RECURRENCE_WINDOW_DAYS,
   type Rung,
   setFailureStatus,
-} from "@ocean/services/journey/failures.js";
-import { signatureStats } from "@ocean/services/journey/telemetry.js";
+} from "@ocean/services/health/failures.js";
+import { signatureStats } from "@ocean/services/health/telemetry.js";
 import { openSessionStoreReadOnly } from "@ocean/work/infrastructure/persistence/session-store.js";
 
 const USAGE = [

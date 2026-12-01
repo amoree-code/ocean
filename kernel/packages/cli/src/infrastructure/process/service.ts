@@ -7,8 +7,8 @@ import { brainIndexPort } from "@ocean/brain/brain-index.js";
 import { reindexBrain } from "@ocean/brain/brain-reindex.js";
 import { brainIndexState } from "@ocean/brain/brain-service.js";
 import type { EmbedderPort } from "@ocean/core/domain/ports/embedder-port.js";
-import { loadObsidianConnection } from "@ocean/services/obsidian/vault-discovery.js";
-import { watchObsidianVault } from "@ocean/services/obsidian/vault-sync.js";
+import { loadObsidianConnection } from "@ocean/services/integrations/obsidian/vault-discovery.js";
+import { watchObsidianVault } from "@ocean/services/integrations/obsidian/vault-sync.js";
 import { refreshClaudeProjects } from "../../application/pull/server-capture.js";
 import { createOllamaEmbedder } from "../providers/ollama-embedder.js";
 

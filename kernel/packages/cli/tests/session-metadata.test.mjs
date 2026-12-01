@@ -22,7 +22,7 @@ import {
   gitBranch,
   repoRelative,
 } from "@ocean/core/shared/project-resolution.js";
-import { weeklyPatterns } from "@ocean/services/distill/patterns.js";
+import { weeklyPatterns } from "@ocean/services/day/patterns.js";
 import { runDesktopFacts } from "@ocean/work/hooks/desktop-facts.js";
 import {
   readTranscriptSlice,

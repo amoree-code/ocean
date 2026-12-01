@@ -7,18 +7,18 @@ import { oceanPath, SYSTEM_DIR } from "@ocean/core/shared/paths.js";
 import {
   listInboxCandidates,
   promoteInboxNote,
-} from "../../obsidian/inbox-promotion.js";
+} from "../obsidian/inbox-promotion.js";
 import {
   discoverObsidianVault,
   loadObsidianConnection,
   type ObsidianConnection,
   validateObsidianVault,
-} from "../../obsidian/vault-discovery.js";
-import { syncObsidianVault } from "../../obsidian/vault-sync.js";
+} from "../obsidian/vault-discovery.js";
+import { syncObsidianVault } from "../obsidian/vault-sync.js";
 import {
   resolveObsidianNotePath,
   writeObsidianNote,
-} from "../../obsidian/vault-writer.js";
+} from "../obsidian/vault-writer.js";
 import { serverVersion } from "./server-version.js";
 import { McpToolRegistry } from "./tool-registry.js";
 

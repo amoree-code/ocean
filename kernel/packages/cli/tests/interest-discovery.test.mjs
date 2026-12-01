@@ -4,12 +4,12 @@ import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 import { approveCandidate } from "@ocean/brain/memory/memory-review.js";
-import { INTERESTS_DIR } from "@ocean/services/brief/brief.js";
+import { INTERESTS_DIR } from "@ocean/services/day/brief.js";
 import {
   decayInterests,
   interestFeedback,
   proposeDiscoveredInterests,
-} from "@ocean/services/brief/interest-discovery.js";
+} from "@ocean/services/day/interest-discovery.js";
 
 // T-314: Ocean proposes interests from what the owner's projects use; the owner decides.
 
@@ -157,7 +157,7 @@ test("keep/skip move weight within bounds; decay lowers only discovered interest
 });
 
 test("onboarding answers become a goals candidate and interest candidates, one per topic", async () => {
-  const { onboard } = await import("@ocean/services/onboarding/onboarding.js");
+  const { onboard } = await import("@ocean/services/day/onboarding.js");
   const root = await workspace();
   await withRoot(root, async () => {
     const result = await onboard({
@@ -185,7 +185,7 @@ test("onboarding answers become a goals candidate and interest candidates, one p
 
 test("a registry topic named in three recent sessions is proposed; older or rarer ones are not", async () => {
   const { proposeSignalInterests } = await import(
-    "@ocean/services/brief/interest-discovery.js"
+    "@ocean/services/day/interest-discovery.js"
   );
   const root = await workspace();
   await withRoot(root, async () => {

@@ -3,7 +3,7 @@ import {
   interestFeedback,
   proposeDiscoveredInterests,
   proposeSignalInterests,
-} from "@ocean/services/brief/interest-discovery.js";
+} from "@ocean/services/day/interest-discovery.js";
 
 const USAGE =
   "Usage: ocean interests discover [--yes] | signals [--weeks N] [--yes] | decay [--weeks N] [--yes] | keep <name> | skip <name>";

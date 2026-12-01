@@ -29,7 +29,7 @@ import {
   WORKSPACE_PROJECT_ID,
 } from "@ocean/core/shared/paths.js";
 import { listProfileNames } from "@ocean/core/shared/profile-files.js";
-import { connectObsidianVault } from "@ocean/services/obsidian/vault-discovery.js";
+import { connectObsidianVault } from "@ocean/services/integrations/obsidian/vault-discovery.js";
 import { seedWorkspaceTemplate } from "../../application/layout/workspace-template.js";
 import {
   installShellIntegration,

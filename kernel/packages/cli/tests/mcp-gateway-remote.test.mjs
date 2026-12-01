@@ -10,7 +10,7 @@ import { SSEServerTransport } from "@modelcontextprotocol/sdk/server/sse.js";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { McpGateway } from "@ocean/connect/mcp/mcp-gateway.js";
 import { SYSTEM_DIR } from "@ocean/core/shared/paths.js";
-import { McpClient } from "@ocean/services/infrastructure/mcp/mcp-client.js";
+import { McpClient } from "@ocean/services/integrations/mcp/mcp-client.js";
 import { z } from "zod";
 import { RemoteMcpClient } from "../dist/infrastructure/mcp/remote-mcp-client.js";
 

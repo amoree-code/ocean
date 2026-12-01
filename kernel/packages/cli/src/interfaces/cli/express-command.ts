@@ -3,7 +3,7 @@ import {
   EXPRESS_KINDS,
   type ExpressKind,
   writeDraft,
-} from "@ocean/services/express/express.js";
+} from "@ocean/services/day/express.js";
 
 const USAGE = `Usage: ocean express ${EXPRESS_KINDS.join("|")} [--dry-run]`;
 

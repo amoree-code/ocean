@@ -9,7 +9,7 @@ import {
   curatorStateFile,
   judge,
   reviewCurated,
-} from "@ocean/services/curator/curator.js";
+} from "@ocean/services/health/curator.js";
 
 // T-322: the curator marks stale at 30 days, archives at 90, never on missing data, and every
 // mark is undone by `review`.

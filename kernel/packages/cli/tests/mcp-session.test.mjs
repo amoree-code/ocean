@@ -3,9 +3,9 @@ import { mkdtemp } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
-import { resetCallLedgerForTests } from "@ocean/services/infrastructure/mcp/call-ledger.js";
-import { createMcpSessionRecorder } from "@ocean/services/infrastructure/mcp/mcp-session.js";
-import { handleOceanMcpRequest } from "@ocean/services/infrastructure/mcp/ocean-server.js";
+import { resetCallLedgerForTests } from "@ocean/services/integrations/mcp/call-ledger.js";
+import { createMcpSessionRecorder } from "@ocean/services/integrations/mcp/mcp-session.js";
+import { handleOceanMcpRequest } from "@ocean/services/integrations/mcp/ocean-server.js";
 import { openSessionStore } from "@ocean/work/infrastructure/persistence/session-store.js";
 import {
   MCP_ONLY_CLIENTS,

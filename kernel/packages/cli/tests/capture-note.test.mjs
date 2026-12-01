@@ -4,7 +4,7 @@ import { mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
-import { syncFolderTemplates } from "@ocean/services/obsidian/folder-templates.js";
+import { syncFolderTemplates } from "@ocean/services/integrations/obsidian/folder-templates.js";
 
 // Built here, never written to a file the secret scanners read.
 const SECRET = `${["sk", "ant", "api03"].join("-")}-${"Q".repeat(20)}x7Rt9Lm2Vb4Nc6Zd8Fh0Jk3`;
@@ -102,7 +102,7 @@ test("obsidian templates maps each routed folder to its template and keeps the o
 test("obsidian templates offers one QuickAdd choice per routed template, keeps the owner's choices", async () => {
   await inRoot(async (root) => {
     const { syncQuickAddChoices } = await import(
-      "@ocean/services/obsidian/folder-templates.js"
+      "@ocean/services/integrations/obsidian/folder-templates.js"
     );
     // QuickAdd not installed: nothing is written.
     assert.deepEqual(await syncQuickAddChoices({ apply: true }), {

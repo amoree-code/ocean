@@ -1,26 +1,26 @@
-import { runObsidianMcpServer } from "@ocean/services/infrastructure/mcp/obsidian-server.js";
+import { runObsidianMcpServer } from "@ocean/services/integrations/mcp/obsidian-server.js";
 import {
   parseConflictSide,
   resolveConflict,
-} from "@ocean/services/obsidian/conflict-log.js";
+} from "@ocean/services/integrations/obsidian/conflict-log.js";
 import {
   syncFolderTemplates,
   syncQuickAddChoices,
-} from "@ocean/services/obsidian/folder-templates.js";
+} from "@ocean/services/integrations/obsidian/folder-templates.js";
 import {
   listInboxCandidates,
   promoteInboxNote,
-} from "@ocean/services/obsidian/inbox-promotion.js";
+} from "@ocean/services/integrations/obsidian/inbox-promotion.js";
 import {
   connectObsidianVault,
   discoverObsidianVault,
   loadObsidianConnection,
-} from "@ocean/services/obsidian/vault-discovery.js";
+} from "@ocean/services/integrations/obsidian/vault-discovery.js";
 import {
   syncObsidianVault,
   watchObsidianVault,
-} from "@ocean/services/obsidian/vault-sync.js";
-import { writeObsidianNote } from "@ocean/services/obsidian/vault-writer.js";
+} from "@ocean/services/integrations/obsidian/vault-sync.js";
+import { writeObsidianNote } from "@ocean/services/integrations/obsidian/vault-writer.js";
 
 export async function commandObsidian(): Promise<void> {
   const action = process.argv[3] ?? "discover";
