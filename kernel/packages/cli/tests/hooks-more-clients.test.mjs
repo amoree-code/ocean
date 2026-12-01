@@ -4,9 +4,9 @@ import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 import { pathToFileURL } from "node:url";
-import { claudeSessionEndHook } from "@ocean/work/hooks/session-end-hook.js";
-import { sessionStartHookForClient } from "@ocean/work/hooks/session-start-hook.js";
-import { openSessionStore } from "@ocean/work/infrastructure/persistence/session-store.js";
+import { claudeSessionEndHook } from "@ocean/work/sessions/hooks/session-end-hook.js";
+import { sessionStartHookForClient } from "@ocean/work/sessions/hooks/session-start-hook.js";
+import { openSessionStore } from "@ocean/work/sessions/session-store.js";
 import {
   applyHooks,
   planHooks,

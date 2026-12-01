@@ -3,7 +3,7 @@ import { mkdtemp, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
-import { runDesktopFacts } from "@ocean/work/hooks/desktop-facts.js";
+import { runDesktopFacts } from "@ocean/work/sessions/hooks/desktop-facts.js";
 import {
   ClaudeExportError,
   readExportChats,

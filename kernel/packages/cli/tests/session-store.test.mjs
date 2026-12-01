@@ -5,8 +5,8 @@ import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 import { assertValidStatusTransition } from "@ocean/core/domain/sessions/session.js";
-import { SessionStore } from "@ocean/work/infrastructure/persistence/session-store.js";
-import { validateSession } from "@ocean/work/infrastructure/persistence/session-validator.js";
+import { SessionStore } from "@ocean/work/sessions/session-store.js";
+import { validateSession } from "@ocean/work/sessions/session-validator.js";
 
 async function openStore() {
   const directory = await mkdtemp(path.join(os.tmpdir(), "ocean-session-"));

@@ -19,7 +19,7 @@ import {
   afterGuardedRun,
   emptyUsage,
   writeEscalation,
-} from "@ocean/work/loops/guard-runtime.js";
+} from "@ocean/work/runs/guard-runtime.js";
 import { runAgent } from "@ocean/work/runs/run-agent.js";
 
 export type Schedule = {

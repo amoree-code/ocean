@@ -11,7 +11,7 @@ import {
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
-import { recordDesktopRun } from "@ocean/work/hooks/desktop-facts.js";
+import { recordDesktopRun } from "@ocean/work/sessions/hooks/desktop-facts.js";
 import {
   applyDesktopWatcher,
   DESKTOP_WATCHER_FILE,

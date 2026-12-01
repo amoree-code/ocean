@@ -24,7 +24,7 @@ import {
   UNLINKED_WARNING_MAX_BYTES,
   unlinkedFolderWarning,
   unlinkedLine,
-} from "@ocean/work/hooks/unlinked-warning.js";
+} from "@ocean/work/sessions/hooks/unlinked-warning.js";
 
 // T-332: one project, many names — exact and normalized names bind, near ones only suggest.
 

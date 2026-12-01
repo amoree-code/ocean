@@ -7,8 +7,8 @@ import {
   assertRunCanStart,
   validateRunContract,
 } from "@ocean/core/domain/runs/run-contract.js";
-import { SessionStore } from "@ocean/work/infrastructure/persistence/session-store.js";
 import { authorizeRun } from "@ocean/work/runs/run-authorization.js";
+import { SessionStore } from "@ocean/work/sessions/session-store.js";
 
 const contract = (overrides = {}) =>
   validateRunContract({

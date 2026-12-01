@@ -26,7 +26,7 @@ import {
   isFailureEvent,
   signatureStats,
 } from "@ocean/services/health/telemetry.js";
-import { openSessionStoreReadOnly } from "@ocean/work/infrastructure/persistence/session-store.js";
+import { openSessionStoreReadOnly } from "@ocean/work/sessions/session-store.js";
 import { clientFindings } from "../../application/clients/clients.js";
 import { CLIENT_ADAPTERS } from "../../application/clients/registry.js";
 import { listSchedules } from "../../application/scheduler/local-scheduler.js";

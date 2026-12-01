@@ -18,7 +18,7 @@ import {
   browserDownloadsPath,
 } from "@ocean/services/integrations/browser/browser-session.js";
 import { BrowserTaskRunner } from "@ocean/services/integrations/browser/browser-task-runner.js";
-import { openSessionStore } from "@ocean/work/infrastructure/persistence/session-store.js";
+import { openSessionStore } from "@ocean/work/sessions/session-store.js";
 import { PlaywrightBrowserProvider } from "../../infrastructure/providers/playwright-browser-provider.js";
 import {
   browserBlocklist,

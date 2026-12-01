@@ -3,8 +3,8 @@ import { mkdir, mkdtemp, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
-import { claudeSessionEndHook } from "@ocean/work/hooks/session-end-hook.js";
-import { openSessionStore } from "@ocean/work/infrastructure/persistence/session-store.js";
+import { claudeSessionEndHook } from "@ocean/work/sessions/hooks/session-end-hook.js";
+import { openSessionStore } from "@ocean/work/sessions/session-store.js";
 import {
   branchTaskTokens,
   gitBranchAt,

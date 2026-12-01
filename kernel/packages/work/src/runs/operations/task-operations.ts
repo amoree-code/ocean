@@ -19,9 +19,9 @@ import {
   resolveTaskReference,
   type TaskLocation,
 } from "@ocean/core/shared/task-reference.js";
-import { completeTask } from "../tasks/archive-tasks.js";
-import { taskRecord, validTaskTitle } from "../tasks/new-task.js";
-import { verifyAndRecord } from "../tasks/task-verification.js";
+import { completeTask } from "../../tasks/archive-tasks.js";
+import { taskRecord, validTaskTitle } from "../../tasks/new-task.js";
+import { verifyAndRecord } from "../../tasks/task-verification.js";
 import {
   approvalMatchesTarget,
   type OperationRecord,

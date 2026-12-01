@@ -14,7 +14,7 @@ import {
   oceanWorktreeWarning,
   sessionStartHookForClient,
   WORKTREE_WARNING_MAX_BYTES,
-} from "@ocean/work/hooks/session-start-hook.js";
+} from "@ocean/work/sessions/hooks/session-start-hook.js";
 
 // The hook writes its ledgers (acks, visibility, profile selections) under OCEAN_ROOT, so neither
 // an in-process call nor a spawned CLI run ever touches the owner's workspace.
@@ -231,7 +231,7 @@ test("ocean hook session-start rejects an unknown or missing --client value", ()
 
 test("readBoundedStdin rejects a payload larger than its bound instead of buffering it unbounded", async () => {
   const { readBoundedStdin } = await import(
-    "@ocean/work/hooks/session-start-hook.js"
+    "@ocean/work/sessions/hooks/session-start-hook.js"
   );
   const { Readable } = await import("node:stream");
   const oversized = Readable.from([Buffer.alloc(200, "x")]);

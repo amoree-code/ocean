@@ -23,7 +23,7 @@ import {
   type UpkeepJob,
   writeDigest,
 } from "@ocean/services/health/upkeep.js";
-import { listTaskLoops } from "@ocean/work/loops/task-loop.js";
+import { listTaskLoops } from "@ocean/work/tasks/task-loop.js";
 import { listSchedules } from "../scheduler/local-scheduler.js";
 
 // Nightly upkeep (T-322): each job is a child `ocean` process with a timeout; the results become

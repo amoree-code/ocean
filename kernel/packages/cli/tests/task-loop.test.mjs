@@ -7,7 +7,7 @@ import {
   listTaskLoops,
   startTaskLoop,
   stopTaskLoop,
-} from "@ocean/work/loops/task-loop.js";
+} from "@ocean/work/tasks/task-loop.js";
 
 // T-322 (C2): a loop declares its guard; its run cap is the iteration cap.
 const GUARD = {
@@ -45,7 +45,7 @@ test("task loop persists bounded state and stops explicitly", async () => {
 
 test("a task loop remembers its project and works a task outside the workspace project", async () => {
   const { mkdir, readFile, writeFile } = await import("node:fs/promises");
-  const { runTaskLoopsOnce } = await import("@ocean/work/loops/task-loop.js");
+  const { runTaskLoopsOnce } = await import("@ocean/work/tasks/task-loop.js");
   const { createAgentRuntime } = await import("../dist/composition/runtime.js");
   const { PROJECTS_DIR, SYSTEM_DIR } = await import(
     "@ocean/core/shared/paths.js"
@@ -135,7 +135,7 @@ test("a loop needs a well-formed task id, prefixed or legacy", async () => {
 
 test("a loop without a complete guard is refused; a tripped guard fails it and escalates (T-322)", async () => {
   const { mkdir, readdir, writeFile } = await import("node:fs/promises");
-  const { runTaskLoopsOnce } = await import("@ocean/work/loops/task-loop.js");
+  const { runTaskLoopsOnce } = await import("@ocean/work/tasks/task-loop.js");
   const { createAgentRuntime } = await import("../dist/composition/runtime.js");
   const { PROJECTS_DIR, SYSTEM_DIR } = await import(
     "@ocean/core/shared/paths.js"

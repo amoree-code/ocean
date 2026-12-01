@@ -14,7 +14,7 @@ import {
 } from "@ocean/core/shared/project-resolution.js";
 import { handleOceanMcpRequest } from "@ocean/services/integrations/mcp/ocean-server.js";
 import { projectSnippet } from "@ocean/services/projects/project-snippet.js";
-import { runDesktopFacts } from "@ocean/work/hooks/desktop-facts.js";
+import { runDesktopFacts } from "@ocean/work/sessions/hooks/desktop-facts.js";
 import { linkLatestDesktopChat } from "../dist/application/clients/desktop-link.js";
 import {
   defaultBrainIndexPort,

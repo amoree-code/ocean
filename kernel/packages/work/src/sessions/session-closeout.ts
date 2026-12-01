@@ -12,7 +12,7 @@ import type { SessionStorePort } from "@ocean/core/domain/ports/session-store-po
 import type { SessionEvent } from "@ocean/core/domain/sessions/session.js";
 import { safeJsonParse } from "@ocean/core/shared/fs-utils.js";
 import { gitChangedFiles } from "@ocean/core/shared/project-resolution.js";
-import { createHandoffWithStore } from "../handoff/handoff-service.js";
+import { createHandoffWithStore } from "./handoff-service.js";
 
 export type SessionCloseoutResult = SessionSummaryResult & {
   handoffId: string | null;

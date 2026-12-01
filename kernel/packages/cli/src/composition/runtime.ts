@@ -18,7 +18,7 @@ import type {
 import {
   openSessionStore,
   SessionStore,
-} from "@ocean/work/infrastructure/persistence/session-store.js";
+} from "@ocean/work/sessions/session-store.js";
 import type { AuthDeps } from "../application/auth/auth-orchestrator.js";
 import { loadProfile } from "../infrastructure/filesystem/profile-loader.js";
 import { loadSkillIndex } from "../infrastructure/filesystem/skill-loader.js";
