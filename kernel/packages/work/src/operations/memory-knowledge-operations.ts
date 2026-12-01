@@ -1,10 +1,10 @@
 import { mkdir, stat } from "node:fs/promises";
 import path from "node:path";
-import { brainIndexPath } from "@ocean/brain/brain/brain-reindex.js";
+import { brainIndexPath } from "@ocean/brain/brain-reindex.js";
 import {
   BrainIndexStaleError,
   brainSearch,
-} from "@ocean/brain/brain/brain-service.js";
+} from "@ocean/brain/brain-service.js";
 import type { ContextBudget } from "@ocean/context/context/context-ladder.js";
 import type { RecordType } from "@ocean/context/context/context-packet.js";
 import type { IntentClassification } from "@ocean/context/context/intent-router.js";

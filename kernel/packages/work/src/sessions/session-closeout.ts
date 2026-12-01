@@ -7,7 +7,7 @@ import { generateModelNarrative } from "@ocean/brain/memory/model-narrative.js";
 import {
   type SessionSummaryResult,
   writeSessionSummary,
-} from "@ocean/brain/memory/session-summary.js";
+} from "@ocean/brain/sessions-capture/session-summary.js";
 import type { SessionStorePort } from "@ocean/core/domain/ports/session-store-port.js";
 import type { SessionEvent } from "@ocean/core/domain/sessions/session.js";
 import { safeJsonParse } from "@ocean/core/shared/fs-utils.js";

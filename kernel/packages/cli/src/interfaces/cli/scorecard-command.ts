@@ -1,8 +1,5 @@
-import {
-  brainSearch,
-  ensureIndexBuilt,
-} from "@ocean/brain/brain/brain-service.js";
-import { brainIndexPort } from "@ocean/brain/infrastructure/brain/brain-index.js";
+import { brainIndexPort } from "@ocean/brain/brain-index.js";
+import { brainSearch, ensureIndexBuilt } from "@ocean/brain/brain-service.js";
 import { readAudit } from "@ocean/brain/memory/memory-audit.js";
 import type { SessionEvent } from "@ocean/core/domain/sessions/session.js";
 import { localDate } from "@ocean/core/shared/local-date.js";
