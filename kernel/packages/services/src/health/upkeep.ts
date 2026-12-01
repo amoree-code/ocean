@@ -2,7 +2,7 @@ import { mkdir, readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import { atomicWrite } from "@ocean/core/shared/fs-utils.js";
 import { oceanPath, REPORTS_DIR } from "@ocean/core/shared/paths.js";
-import { scorecardFile } from "../scorecard/scorecard.js";
+import { scorecardFile } from "./scorecard.js";
 
 // Nightly upkeep (T-322): the deterministic jobs `ocean rhythm` runs once a day, and the morning
 // digest that says what ran, what failed and which scorecard rows moved. A job that would call a

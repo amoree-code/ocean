@@ -2,7 +2,7 @@ import { createInterface } from "node:readline/promises";
 import { listLessons, setLessonStatus } from "@ocean/brain/memory/lessons.js";
 import { localDate } from "@ocean/core/shared/local-date.js";
 import { prepareDay } from "@ocean/services/day/day.js";
-import { readCallLedger } from "@ocean/services/infrastructure/mcp/call-ledger.js";
+import { readCallLedger } from "@ocean/services/integrations/mcp/call-ledger.js";
 
 /**
  * Interactive human-in-the-loop gate for candidate lessons (see lessons.ts). Only runs on a

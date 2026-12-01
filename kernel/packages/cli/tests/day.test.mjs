@@ -10,8 +10,8 @@ import {
   prepareDay,
   upcoming,
 } from "@ocean/services/day/day.js";
+import { harvestDay } from "@ocean/services/day/harvest.js";
 import { keepTicks, putBlock } from "@ocean/services/day/note.js";
-import { harvestDay } from "@ocean/services/harvest/harvest.js";
 
 // T-314: one daily note — Ocean's morning block under the title, the day's account before the
 // owner's own Notes, both rewritten in place, his text and ticks kept.

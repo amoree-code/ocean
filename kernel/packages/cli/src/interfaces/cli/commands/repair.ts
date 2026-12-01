@@ -2,7 +2,7 @@ import {
   hasFailures,
   repairWorkspace,
   workspaceReport,
-} from "@ocean/services/doctor/workspace-doctor.js";
+} from "@ocean/services/health/workspace-doctor.js";
 import { defaultWrapperManager } from "../../../composition/runtime.js";
 
 export async function commandRepair(): Promise<void> {

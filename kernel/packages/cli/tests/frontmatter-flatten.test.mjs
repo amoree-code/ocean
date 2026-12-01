@@ -3,7 +3,7 @@ import { mkdir, mkdtemp, readFile, stat, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
-import { normalizeRecord } from "@ocean/brain/brain/brain-markdown.js";
+import { normalizeRecord } from "@ocean/brain/brain-markdown.js";
 import {
   flattenFrontmatter,
   flattenWorkspace,

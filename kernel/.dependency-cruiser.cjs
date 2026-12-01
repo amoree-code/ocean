@@ -48,7 +48,7 @@ module.exports = {
       from: {
         path: "^packages/[^/]+/src/",
         pathNot:
-          "^packages/[^/]+/src/(infrastructure|composition|interfaces)/|^packages/cli/src/(main|engine-root)\\.ts$",
+          "^packages/[^/]+/src/(infrastructure|composition|interfaces|integrations)/|^packages/cli/src/(main|engine-root)\\.ts$",
       },
       to: { path: "^packages/[^/]+/src/infrastructure/" },
     },

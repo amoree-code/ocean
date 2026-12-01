@@ -3,8 +3,8 @@ import path from "node:path";
 import type { SessionStoreFactory } from "@ocean/core/domain/ports/session-store-port.js";
 import { redactRuntimeText } from "@ocean/core/domain/redaction/redaction.js";
 import { KNOWLEDGE_DIR, oceanPath } from "@ocean/core/shared/paths.js";
-import { syncMemoryIndexes } from "./index-sync.js";
-import { isProvingEvidence } from "./lesson-learning.js";
+import { syncMemoryIndexes } from "../memory/index-sync.js";
+import { isProvingEvidence } from "../memory/lesson-learning.js";
 
 // 05-knowledge holds two folders (T-329 phase 4).
 const kinds = new Set(["decisions", "lessons"]);

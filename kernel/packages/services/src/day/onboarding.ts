@@ -5,7 +5,7 @@ import {
   type ProposalResult,
   proposeInterests,
   topicProposal,
-} from "../brief/interest-discovery.js";
+} from "./interest-discovery.js";
 
 // Onboarding for any user (T-314): the `interests` step of `ocean onboard` asks three questions
 // (the identity step already asks the role). The answers are the user's own words, but they still

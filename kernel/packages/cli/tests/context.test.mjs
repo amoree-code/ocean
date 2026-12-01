@@ -7,7 +7,7 @@ import test from "node:test";
 import {
   buildContextReferences,
   resolveContextSources,
-} from "@ocean/context/context/context-references.js";
+} from "@ocean/context/context-references.js";
 import { validateProfile } from "@ocean/core/domain/profiles/profile-validator.js";
 import {
   BRAIN_RECORD_DIRS,

@@ -1,6 +1,6 @@
-import type { WeekFailure } from "@ocean/services/distill/patterns.js";
-import { listFailures } from "@ocean/services/journey/failures.js";
-import { signatureStats } from "@ocean/services/journey/telemetry.js";
+import type { WeekFailure } from "@ocean/services/day/patterns.js";
+import { listFailures } from "@ocean/services/health/failures.js";
+import { signatureStats } from "@ocean/services/health/telemetry.js";
 import { openSessionStoreReadOnly } from "@ocean/work/infrastructure/persistence/session-store.js";
 
 // Telemetry signatures seen in a week's sessions, named by their failure record when one exists

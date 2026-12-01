@@ -4,18 +4,18 @@ import { atomicWrite, withFileLock } from "@ocean/core/shared/fs-utils.js";
 import { localDate } from "@ocean/core/shared/local-date.js";
 import { oceanPath, SYSTEM_DIR } from "@ocean/core/shared/paths.js";
 import { prepareDay } from "@ocean/services/day/day.js";
-import { hasBlock, noteFile } from "@ocean/services/day/note.js";
 import {
   distillWeek,
   isoWeek,
   reviewMonth,
-} from "@ocean/services/distill/distill.js";
+} from "@ocean/services/day/distill.js";
 import {
   archiveHarvested,
   harvestDay,
   pendingDays,
-} from "@ocean/services/harvest/harvest.js";
-import { readCallLedger } from "@ocean/services/infrastructure/mcp/call-ledger.js";
+} from "@ocean/services/day/harvest.js";
+import { hasBlock, noteFile } from "@ocean/services/day/note.js";
+import { readCallLedger } from "@ocean/services/integrations/mcp/call-ledger.js";
 import { openSessionStore } from "@ocean/work/infrastructure/persistence/session-store.js";
 import { runUpkeepCommand } from "./upkeep-command.js";
 import { weekFailures } from "./week-failures.js";

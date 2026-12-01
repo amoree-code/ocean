@@ -1,7 +1,7 @@
 import { readFile, realpath } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { buildOceanBootstrap } from "@ocean/context/context/resource-injection.js";
+import { buildOceanBootstrap } from "@ocean/context/resource-injection.js";
 import { MEMORY_AUTHORITY_LINE } from "@ocean/core/domain/mcp/memory-contract.js";
 import { fillProjectProfiles } from "@ocean/core/profiles/project-profile-fill.js";
 import {

@@ -1,5 +1,5 @@
 import { localDate } from "@ocean/core/shared/local-date.js";
-import { curate, reviewCurated } from "@ocean/services/curator/curator.js";
+import { curate, reviewCurated } from "@ocean/services/health/curator.js";
 
 const USAGE = "Usage: ocean curator [--yes] | review <lesson:id|skill:name>";
 

@@ -1,24 +1,17 @@
-import {
-  brainSearch,
-  ensureIndexBuilt,
-} from "@ocean/brain/brain/brain-service.js";
-import { brainIndexPort } from "@ocean/brain/infrastructure/brain/brain-index.js";
+import { brainIndexPort } from "@ocean/brain/brain-index.js";
+import { brainSearch, ensureIndexBuilt } from "@ocean/brain/brain-service.js";
 import { readAudit } from "@ocean/brain/memory/memory-audit.js";
 import type { SessionEvent } from "@ocean/core/domain/sessions/session.js";
 import { localDate } from "@ocean/core/shared/local-date.js";
 import {
-  readDrift,
-  readHygieneHistory,
-} from "@ocean/services/hygiene/hygiene.js";
-import {
   failureRecurrence,
   listFailures,
-} from "@ocean/services/journey/failures.js";
-import { appliedLessonIds } from "@ocean/services/journey/lesson-effect.js";
+} from "@ocean/services/health/failures.js";
 import {
-  isFailureEvent,
-  signatureStats,
-} from "@ocean/services/journey/telemetry.js";
+  readDrift,
+  readHygieneHistory,
+} from "@ocean/services/health/hygiene.js";
+import { appliedLessonIds } from "@ocean/services/health/lesson-effect.js";
 import {
   readLessonFrontmatter,
   readSearchEval,
@@ -28,7 +21,11 @@ import {
   scorecardRows,
   sessionTokens,
   writeScorecard,
-} from "@ocean/services/scorecard/scorecard.js";
+} from "@ocean/services/health/scorecard.js";
+import {
+  isFailureEvent,
+  signatureStats,
+} from "@ocean/services/health/telemetry.js";
 import { openSessionStoreReadOnly } from "@ocean/work/infrastructure/persistence/session-store.js";
 import { clientFindings } from "../../application/clients/clients.js";
 import { CLIENT_ADAPTERS } from "../../application/clients/registry.js";

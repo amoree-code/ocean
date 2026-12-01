@@ -2,7 +2,7 @@ import { execFile } from "node:child_process";
 import { access } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import type { Checker } from "@ocean/services/hygiene/hygiene.js";
+import type { Checker } from "@ocean/services/health/hygiene.js";
 
 // The memory-hygiene checkers (T-322, C1): a path on disk, a URL's HEAD, a repo through the
 // owner's `gh`. Only a definite "not there" (no file, 404/410, no such repo) is drift; anything

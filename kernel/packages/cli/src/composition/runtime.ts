@@ -3,7 +3,7 @@
 // application layer depends on. Dependencies point inward everywhere else —
 // application → domain ports, never application → infrastructure.
 
-import { brainIndexPort } from "@ocean/brain/infrastructure/brain/brain-index.js";
+import { brainIndexPort } from "@ocean/brain/brain-index.js";
 import { selectActiveLessons } from "@ocean/brain/memory/lesson-activation.js";
 import type { BrainIndexPort } from "@ocean/core/domain/ports/brain-index-port.js";
 import type {

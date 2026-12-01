@@ -3,7 +3,7 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
-import { buildOceanBootstrap } from "@ocean/context/context/resource-injection.js";
+import { buildOceanBootstrap } from "@ocean/context/resource-injection.js";
 import { profileIdentity } from "@ocean/core/domain/profiles/profile.js";
 import { renderProfileMarkdown } from "@ocean/core/domain/profiles/profile-markdown.js";
 import { resolveProfile } from "@ocean/core/domain/profiles/profile-resolution.js";

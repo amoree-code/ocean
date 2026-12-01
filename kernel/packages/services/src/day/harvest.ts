@@ -13,7 +13,7 @@ import {
   filedFromSessions,
   itemEvidence,
   untagged,
-} from "@ocean/brain/memory/session-facts.js";
+} from "@ocean/brain/sessions-capture/session-facts.js";
 import { isValidProjectId } from "@ocean/core/domain/context/project-id.js";
 import { containsKnownSecret } from "@ocean/core/domain/redaction/redaction.js";
 import type {
@@ -34,8 +34,8 @@ import {
   SYSTEM_DIR,
   WORKSPACE_PROJECT_ID,
 } from "@ocean/core/shared/paths.js";
-import { keepTicks, noteFile, putBlock, readBlock } from "../day/note.js";
-import { section } from "../distill/distill.js";
+import { section } from "./distill.js";
+import { keepTicks, noteFile, putBlock, readBlock } from "./note.js";
 
 // The daily harvest (T-314): every session of a day, from every AI client, becomes one summary in
 // that day's note, and what the sessions decided, fixed and learned is filed into 05-knowledge on

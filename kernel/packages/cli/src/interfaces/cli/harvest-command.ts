@@ -4,7 +4,7 @@ import {
   harvestDay,
   pendingDays,
   undoDay,
-} from "@ocean/services/harvest/harvest.js";
+} from "@ocean/services/day/harvest.js";
 import { openSessionStore } from "@ocean/work/infrastructure/persistence/session-store.js";
 
 const USAGE =

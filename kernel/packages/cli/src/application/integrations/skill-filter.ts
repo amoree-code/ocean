@@ -4,7 +4,7 @@ import path from "node:path";
 import {
   claudeHiddenSkills,
   readHermesDisabled,
-} from "@ocean/context/context/context-cost.js";
+} from "@ocean/context/context-size.js";
 import { atomicWrite } from "@ocean/core/shared/fs-utils.js";
 import { oceanPath, SYSTEM_DIR } from "@ocean/core/shared/paths.js";
 

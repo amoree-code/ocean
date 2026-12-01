@@ -3,13 +3,13 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
-import { reindexBrain } from "@ocean/brain/brain/brain-reindex.js";
-import { brainSearch } from "@ocean/brain/brain/brain-service.js";
+import { reindexBrain } from "@ocean/brain/brain-reindex.js";
+import { brainSearch } from "@ocean/brain/brain-service.js";
 import {
   writeBrainDump,
   writeDigestRecord,
 } from "@ocean/brain/memory/brain-dump.js";
-import { extractSessionFacts } from "@ocean/brain/memory/session-facts.js";
+import { extractSessionFacts } from "@ocean/brain/sessions-capture/session-facts.js";
 import { PROJECT_IDENTITY_EVENT } from "@ocean/core/domain/sessions/session-identity.js";
 import {
   MAX_FILES,
@@ -22,7 +22,7 @@ import {
   gitBranch,
   repoRelative,
 } from "@ocean/core/shared/project-resolution.js";
-import { weeklyPatterns } from "@ocean/services/distill/patterns.js";
+import { weeklyPatterns } from "@ocean/services/day/patterns.js";
 import { runDesktopFacts } from "@ocean/work/hooks/desktop-facts.js";
 import {
   readTranscriptSlice,

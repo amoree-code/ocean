@@ -3,12 +3,9 @@ import { mkdir, mkdtemp, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
-import {
-  evaluateRecall,
-  parseEvalCases,
-} from "@ocean/brain/brain/brain-eval.js";
-import { reindexBrain } from "@ocean/brain/brain/brain-reindex.js";
-import { brainSearch } from "@ocean/brain/brain/brain-service.js";
+import { evaluateRecall, parseEvalCases } from "@ocean/brain/brain-eval.js";
+import { reindexBrain } from "@ocean/brain/brain-reindex.js";
+import { brainSearch } from "@ocean/brain/brain-service.js";
 import { defaultBrainIndexPort as indexPort } from "../dist/composition/runtime.js";
 
 // T-321: eval metrics, filters, time-aware facts and memory-hygiene ranking, on a temporary

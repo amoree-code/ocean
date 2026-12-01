@@ -1,7 +1,7 @@
 import {
   hasFailures,
   workspaceReport,
-} from "@ocean/services/doctor/workspace-doctor.js";
+} from "@ocean/services/health/workspace-doctor.js";
 import { clientDetectFindings } from "../../../application/clients/client-detect.js";
 import {
   clientFindings,

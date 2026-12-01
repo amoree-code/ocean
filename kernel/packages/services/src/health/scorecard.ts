@@ -9,10 +9,7 @@ import {
   SYSTEM_DIR,
 } from "@ocean/core/shared/paths.js";
 import { sessionTokens } from "@ocean/work/runs/session-tokens.js";
-import {
-  type FailureRecurrence,
-  RECURRENCE_WINDOW_DAYS,
-} from "../journey/failures.js";
+import { type FailureRecurrence, RECURRENCE_WINDOW_DAYS } from "./failures.js";
 
 // Moved to the loop package (T-322) so run guards can count tokens; re-exported for callers.
 export { sessionTokens };

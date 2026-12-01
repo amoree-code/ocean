@@ -9,7 +9,7 @@ import {
   REPORTS_DIR,
 } from "@ocean/core/shared/paths.js";
 import { listTasks } from "@ocean/work/tasks/list-tasks.js";
-import { buildBrief, type FetchText } from "../brief/brief.js";
+import { buildBrief, type FetchText } from "./brief.js";
 import {
   keepTicks,
   loopKey,

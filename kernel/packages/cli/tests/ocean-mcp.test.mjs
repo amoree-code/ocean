@@ -4,13 +4,13 @@ import { access, mkdir, mkdtemp, realpath, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
-import { reindexBrain } from "@ocean/brain/brain/brain-reindex.js";
+import { reindexBrain } from "@ocean/brain/brain-reindex.js";
 import {
   PROJECTS_DIR,
   STORE_DIR,
   SYSTEM_DIR,
 } from "@ocean/core/shared/paths.js";
-import { handleOceanMcpRequest } from "@ocean/services/infrastructure/mcp/ocean-server.js";
+import { handleOceanMcpRequest } from "@ocean/services/integrations/mcp/ocean-server.js";
 import { SessionStore } from "@ocean/work/infrastructure/persistence/session-store.js";
 import {
   defaultBrainIndexPort,

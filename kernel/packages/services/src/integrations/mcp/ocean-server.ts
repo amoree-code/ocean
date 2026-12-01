@@ -6,7 +6,7 @@ import {
   brainNeighbors,
   brainRead,
   brainSearch,
-} from "@ocean/brain/brain/brain-service.js";
+} from "@ocean/brain/brain-service.js";
 import { memorySettings } from "@ocean/brain/memory/memory-audit.js";
 import {
   fileProposal,
@@ -22,8 +22,8 @@ import {
   readMemoryRecord,
   writeMemoryRecord,
 } from "@ocean/brain/memory/memory-write.js";
-import { lookupPerson } from "@ocean/brain/memory/people.js";
-import { promoteSessionToKnowledge } from "@ocean/brain/memory/session-promotion.js";
+import { lookupPerson } from "@ocean/brain/people/people.js";
+import { promoteSessionToKnowledge } from "@ocean/brain/sessions-capture/session-promotion.js";
 import { isValidProjectId } from "@ocean/core/domain/context/project-id.js";
 import type { McpTool } from "@ocean/core/domain/mcp/mcp-contract.js";
 import {
@@ -81,7 +81,7 @@ import {
 import { oceanContext } from "@ocean/work/hooks/session-start-hook.js";
 import { openSessionStoreReadOnly } from "@ocean/work/infrastructure/persistence/session-store.js";
 import { listTasksForFolder } from "@ocean/work/tasks/list-tasks.js";
-import { hasFailures, workspaceReport } from "../../doctor/workspace-doctor.js";
+import { hasFailures, workspaceReport } from "../../health/workspace-doctor.js";
 import { recordMcpCall } from "./call-ledger.js";
 import type { McpSessionRecorder } from "./mcp-session.js";
 import { installedVersion, serverVersion } from "./server-version.js";

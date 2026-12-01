@@ -3,15 +3,15 @@ import { mkdir, mkdtemp, readdir, readFile, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
-import { reindexBrain } from "@ocean/brain/brain/brain-reindex.js";
-import { brainSearch } from "@ocean/brain/brain/brain-service.js";
+import { reindexBrain } from "@ocean/brain/brain-reindex.js";
+import { brainSearch } from "@ocean/brain/brain-service.js";
 import { archiveRetiredLessons } from "@ocean/brain/memory/lessons.js";
 import {
   distillWeek,
   goalNames,
   isoWeek,
   reviewMonth,
-} from "@ocean/services/distill/distill.js";
+} from "@ocean/services/day/distill.js";
 import { defaultBrainIndexPort as indexPort } from "../dist/composition/runtime.js";
 import { previousMonth } from "../dist/interfaces/cli/distill-command.js";
 

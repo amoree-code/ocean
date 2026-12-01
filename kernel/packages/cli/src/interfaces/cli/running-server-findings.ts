@@ -2,7 +2,7 @@ import {
   type McpCall,
   readCallLedger,
   runningVersions,
-} from "@ocean/services/infrastructure/mcp/call-ledger.js";
+} from "@ocean/services/integrations/mcp/call-ledger.js";
 import { oceanVersion } from "../../version.js";
 
 export type RunningServerFinding = {
