@@ -7,8 +7,8 @@ import {
   listeningBrowsers,
   resolveBrowserChoice,
   selectedBrowserProfile,
-} from "@ocean/market/mcp/chrome-debugging.js";
-import { keychainStore } from "@ocean/market/security/secrets.js";
+} from "@ocean/connect/mcp/chrome-debugging.js";
+import { keychainStore } from "@ocean/connect/security/secrets.js";
 import {
   BrowserService,
   type ClickExpectation,

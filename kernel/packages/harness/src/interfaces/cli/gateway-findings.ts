@@ -1,5 +1,5 @@
-import { marketplacePaths } from "@ocean/market/install/default-marketplace.js";
-import { readGatewayAccess } from "@ocean/market/mcp/mcp-gateway.js";
+import { marketplacePaths } from "@ocean/connect/install/default-marketplace.js";
+import { readGatewayAccess } from "@ocean/connect/mcp/mcp-gateway.js";
 import { readGatewayClients } from "../../application/clients/clients.js";
 
 export type GatewayFinding = {

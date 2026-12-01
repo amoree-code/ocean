@@ -5,7 +5,7 @@
 //
 // It runs before the build (CI's check:skills step), so it uses only Node built-ins. The digest
 // below must stay byte-for-byte the algorithm of `contentDigest` in
-// packages/market/src/capability/content-digest.ts; marketplace-engine.test.mjs recomputes every
+// packages/connect/src/capability/content-digest.ts; marketplace-engine.test.mjs recomputes every
 // pinned digest with that function and fails if the two ever disagree. The index shape itself is
 // validated by `marketplaceIndexSchema` whenever the catalog reads it, and in that test.
 import { createHash } from "node:crypto";

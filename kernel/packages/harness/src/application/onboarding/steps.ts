@@ -1,8 +1,8 @@
 import { writeFile } from "node:fs/promises";
+import { syncCoreSkills } from "@ocean/connect/skills/core-skill-sync.js";
+import { copyClientSkills } from "@ocean/connect/skills/skill-hub.js";
 import type { ProviderRecord } from "@ocean/core/domain/providers/provider.js";
 import { oceanPath, PERSONAL_DIR } from "@ocean/core/shared/paths.js";
-import { syncCoreSkills } from "@ocean/market/skills/core-skill-sync.js";
-import { copyClientSkills } from "@ocean/market/skills/skill-hub.js";
 import { connectObsidianVault } from "@ocean/services/obsidian/vault-discovery.js";
 import {
   ONBOARDING_QUESTIONS,

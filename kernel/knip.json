@@ -15,7 +15,7 @@
     "packages/core": {
       "project": ["src/**/*.ts"]
     },
-    "packages/market": {
+    "packages/connect": {
       "project": ["src/**/*.ts"]
     },
     "packages/brain": {

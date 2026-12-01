@@ -9,7 +9,7 @@ import {
   fetchRegistryServer,
   registryBase,
   searchRegistry,
-} from "@ocean/market/registry/official-registry.js";
+} from "@ocean/connect/registry/official-registry.js";
 
 const cli = path.resolve("dist/main.js");
 

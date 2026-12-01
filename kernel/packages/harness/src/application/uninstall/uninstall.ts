@@ -3,9 +3,9 @@ import { existsSync } from "node:fs";
 import { readFile, rm } from "node:fs/promises";
 import path from "node:path";
 import { promisify } from "node:util";
+import { removeCoreSkills } from "@ocean/connect/skills/core-skill-sync.js";
 import { atomicWrite } from "@ocean/core/shared/fs-utils.js";
 import { liveEngineEntry, oceanRoot } from "@ocean/core/shared/paths.js";
-import { removeCoreSkills } from "@ocean/market/skills/core-skill-sync.js";
 import {
   CLIENT_DETECT_FILE,
   CLIENT_DETECT_LABEL,

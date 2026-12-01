@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
-import { mcpServerFile } from "@ocean/market/adapters/mcp-adapter.js";
-import { marketplacePaths } from "@ocean/market/install/default-marketplace.js";
+import { mcpServerFile } from "@ocean/connect/adapters/mcp-adapter.js";
+import { marketplacePaths } from "@ocean/connect/install/default-marketplace.js";
 import {
   BROWSER_CAPABILITY,
   BROWSER_PROFILE_VARIABLE,
@@ -9,8 +9,8 @@ import {
   chromeDebuggingListening,
   listeningBrowsers,
   selectedBrowserProfile,
-} from "@ocean/market/mcp/chrome-debugging.js";
-import { keychainStore } from "@ocean/market/security/secrets.js";
+} from "@ocean/connect/mcp/chrome-debugging.js";
+import { keychainStore } from "@ocean/connect/security/secrets.js";
 
 // Marketplace capabilities that attach to the owner's running browser (T-298).
 const BROWSER_CAPABILITIES = ["dev.ocean/chrome-devtools", "dev.ocean/browser"];

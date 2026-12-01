@@ -4,7 +4,6 @@ import { mkdir, mkdtemp, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
-import { SYSTEM_DIR } from "@ocean/core/shared/paths.js";
 import {
   canSee,
   GATEWAY_CAPABILITY,
@@ -13,7 +12,8 @@ import {
   readGatewayAccess,
   sensitivityOf,
   updateGatewayAccess,
-} from "@ocean/market/mcp/mcp-gateway.js";
+} from "@ocean/connect/mcp/mcp-gateway.js";
+import { SYSTEM_DIR } from "@ocean/core/shared/paths.js";
 import { McpClient } from "@ocean/services/infrastructure/mcp/mcp-client.js";
 
 // A stdio MCP server that echoes every call. It also behaves the ways real servers do: a log
@@ -498,7 +498,7 @@ test("ocean mcp gateway routes a client call to Ocean's own server", async () =>
 
 test("the stdio loop answers malformed lines instead of crashing", async () => {
   const { PassThrough } = await import("node:stream");
-  const { serveMcpGateway } = await import("@ocean/market/mcp/mcp-gateway.js");
+  const { serveMcpGateway } = await import("@ocean/connect/mcp/mcp-gateway.js");
   const input = new PassThrough();
   const output = new PassThrough();
   const lines = [];

@@ -4,7 +4,7 @@ import {
   obsidianMcpConfig,
   oceanMcpConfig,
   playwrightMcpConfig,
-} from "@ocean/market/mcp/mcp-connection.js";
+} from "@ocean/connect/mcp/mcp-connection.js";
 
 test("generates one provider-neutral stdio MCP config", () => {
   const config = obsidianMcpConfig();

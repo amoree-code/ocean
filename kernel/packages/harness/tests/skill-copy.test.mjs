@@ -16,7 +16,7 @@ import {
   copyClientSkills,
   hubSkillHashes,
   pruneClientSkills,
-} from "@ocean/market/skills/skill-hub.js";
+} from "@ocean/connect/skills/skill-hub.js";
 
 async function skill(root, name, files) {
   for (const [file, body] of Object.entries(files)) {

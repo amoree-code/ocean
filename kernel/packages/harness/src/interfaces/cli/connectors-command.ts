@@ -1,6 +1,14 @@
 import { spawnSync } from "node:child_process";
 import { mkdir, readFile } from "node:fs/promises";
 import path from "node:path";
+import {
+  ConnectorHub,
+  connectorsForProfile,
+  type ScoutSource,
+  scoutProfile,
+  scoutReport,
+} from "@ocean/connect/connectors/connector-hub.js";
+import { searchRegistry } from "@ocean/connect/registry/official-registry.js";
 import type { ConnectorEntry } from "@ocean/core/domain/connectors/connector-entry.js";
 import { atomicWrite } from "@ocean/core/shared/fs-utils.js";
 import { oceanPath, SYSTEM_DIR } from "@ocean/core/shared/paths.js";
@@ -8,14 +16,6 @@ import {
   type ProfileSummary,
   profileCatalog,
 } from "@ocean/core/shared/session-profile.js";
-import {
-  ConnectorHub,
-  connectorsForProfile,
-  type ScoutSource,
-  scoutProfile,
-  scoutReport,
-} from "@ocean/market/connectors/connector-hub.js";
-import { searchRegistry } from "@ocean/market/registry/official-registry.js";
 
 // T-339 P3: `ocean connectors list|doctor|add|remove|auth` and `ocean scout <profile>`.
 

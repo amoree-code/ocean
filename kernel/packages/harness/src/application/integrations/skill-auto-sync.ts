@@ -1,8 +1,8 @@
-import { syncCoreSkills } from "@ocean/market/skills/core-skill-sync.js";
+import { syncCoreSkills } from "@ocean/connect/skills/core-skill-sync.js";
 import {
   copyClientSkills,
   retireCoreFromHub,
-} from "@ocean/market/skills/skill-hub.js";
+} from "@ocean/connect/skills/skill-hub.js";
 import { buildSkillIndex } from "./skill-router.js";
 
 export type SkillSyncSummary = {

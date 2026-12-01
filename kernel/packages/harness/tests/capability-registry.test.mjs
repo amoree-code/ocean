@@ -3,15 +3,15 @@ import { mkdtemp, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
-import { capabilityManifestSchema } from "@ocean/core/domain/capabilities/capability-manifest.js";
 import {
   CapabilityCatalog,
   LocalIndexSource,
-} from "@ocean/market/capability/catalog.js";
+} from "@ocean/connect/capability/catalog.js";
 import {
   CapabilityRegistry,
   compareSemver,
-} from "@ocean/market/capability/registry.js";
+} from "@ocean/connect/capability/registry.js";
+import { capabilityManifestSchema } from "@ocean/core/domain/capabilities/capability-manifest.js";
 
 const manifest = (overrides = {}) => ({
   kind: "skill",

@@ -2,10 +2,10 @@ import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { mcpServerFile } from "@ocean/market/adapters/mcp-adapter.js";
-import { marketplacePaths } from "@ocean/market/install/default-marketplace.js";
-import { BROWSER_CAPABILITY } from "@ocean/market/mcp/chrome-debugging.js";
-import type { SecretStore } from "@ocean/market/security/secrets.js";
+import { mcpServerFile } from "@ocean/connect/adapters/mcp-adapter.js";
+import { marketplacePaths } from "@ocean/connect/install/default-marketplace.js";
+import { BROWSER_CAPABILITY } from "@ocean/connect/mcp/chrome-debugging.js";
+import type { SecretStore } from "@ocean/connect/security/secrets.js";
 
 // Settings of ocean-browser-mcp (T-324), stored like `ocean browser use`: one value per
 // variable in the secret store, read by every client's launch of `dev.ocean/chrome-devtools`.

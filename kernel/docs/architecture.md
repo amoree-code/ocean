@@ -26,7 +26,7 @@ in every package. `pnpm check:unused` (knip) keeps every export, file and depend
 | `@ocean/work` | `packages/work` | tasks, handoff, runs (`runAgent`), loops, sessions, operations (incl. the write guard), hooks, the SQLite session store |
 | `@ocean/context` | `packages/context` | context ladder, packet, intent router, resource injection, references, cost |
 | `@ocean/brain` | `packages/brain` | brain index and service, memory (facts, lessons, signal detection, narrative), capture |
-| `@ocean/market` | `packages/market` | skills (hub, core-skill sync), MCP connection wiring, connectors, registry, install, security |
+| `@ocean/connect` | `packages/connect` | skills (hub, core-skill sync), MCP connection wiring, connectors, registry, install, security |
 | `@ocean/core` | `packages/core` | domain types and ports (`domain/`), and `shared/` — paths, fs-utils, project resolution, task lookup |
 
 Dependency order, lowest first: `core ← market ← brain ← context ← loop ← services ← harness`.
