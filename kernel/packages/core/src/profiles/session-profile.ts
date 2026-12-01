@@ -5,11 +5,14 @@ import {
   type ProfileResolution,
   resolveProfile,
 } from "../domain/profiles/profile-resolution.js";
-import { oceanPath, SYSTEM_DIR } from "./paths.js";
+import { oceanPath, SYSTEM_DIR } from "../shared/paths.js";
+import {
+  listProjectManifests,
+  projectProfiles,
+} from "../shared/project-manifest.js";
+import { projectSignals } from "../shared/repo-signals.js";
 import { listProfileNames } from "./profile-files.js";
 import { loadProfile } from "./profile-loader.js";
-import { listProjectManifests, projectProfiles } from "./project-manifest.js";
-import { projectSignals } from "./repo-signals.js";
 
 // The profile a session works in (T-338 P2, plan §3.2–3.3): resolveProfile() over the
 // installed profiles, the project's `profiles` list and the repository's signals, delivered

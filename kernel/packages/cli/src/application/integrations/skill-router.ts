@@ -3,6 +3,10 @@ import os from "node:os";
 import path from "node:path";
 import { clientSkillRoots } from "@ocean/connect/skills/core-skill-sync.js";
 import {
+  profileCatalog,
+  sessionProfile,
+} from "@ocean/core/profiles/session-profile.js";
+import {
   type PolicyMatch,
   policyCatalog,
   policyLine,
@@ -13,10 +17,6 @@ import { atomicWrite } from "@ocean/core/shared/fs-utils.js";
 import { oceanPath, SYSTEM_DIR } from "@ocean/core/shared/paths.js";
 import { resolveProject } from "@ocean/core/shared/project-resolution.js";
 import { projectSignals } from "@ocean/core/shared/repo-signals.js";
-import {
-  profileCatalog,
-  sessionProfile,
-} from "@ocean/core/shared/session-profile.js";
 import {
   isContentWord,
   normalizeText,

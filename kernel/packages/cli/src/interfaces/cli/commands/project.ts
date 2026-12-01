@@ -1,10 +1,10 @@
+import { fillProjectProfiles } from "@ocean/core/profiles/project-profile-fill.js";
 import { migrateProjectBindings } from "@ocean/core/shared/project-legacy.js";
 import {
   PROJECT_CATEGORIES,
   projectCategory,
   scanProjectManifests,
 } from "@ocean/core/shared/project-manifest.js";
-import { fillProjectProfiles } from "@ocean/core/shared/project-profile-fill.js";
 import {
   autoRegisterProject,
   bindProject,

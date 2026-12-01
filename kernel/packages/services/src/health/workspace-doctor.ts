@@ -19,6 +19,10 @@ import {
 import { memorySettings } from "@ocean/brain/memory/memory-audit.js";
 import type { WrapperManagerPort } from "@ocean/core/domain/ports/platform-ports.js";
 import {
+  listProfileEntries,
+  profileCollisions,
+} from "@ocean/core/profiles/profile-files.js";
+import {
   BRAIN_RECORD_DIRS,
   CHARTER_DIR,
   enginePath,
@@ -34,10 +38,6 @@ import {
   SYSTEM_DIR,
   workspaceTasksRoot,
 } from "@ocean/core/shared/paths.js";
-import {
-  listProfileEntries,
-  profileCollisions,
-} from "@ocean/core/shared/profile-files.js";
 import {
   listProjectManifests,
   scanProjectManifests,

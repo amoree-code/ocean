@@ -1,7 +1,10 @@
 import { resolveProfile } from "../domain/profiles/profile-resolution.js";
-import { withProjectsLock } from "./project-legacy.js";
-import { listProjectManifests, writeManifest } from "./project-manifest.js";
-import { projectSignals } from "./repo-signals.js";
+import { withProjectsLock } from "../shared/project-legacy.js";
+import {
+  listProjectManifests,
+  writeManifest,
+} from "../shared/project-manifest.js";
+import { projectSignals } from "../shared/repo-signals.js";
 import { profileCatalog } from "./session-profile.js";
 
 // A new project gets the profile its repository points at in `project.json` `profiles` (T-338

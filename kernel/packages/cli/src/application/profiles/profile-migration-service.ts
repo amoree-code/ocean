@@ -8,12 +8,12 @@ import {
   renderProfileMarkdown,
 } from "@ocean/core/domain/profiles/profile-markdown.js";
 import { validateProfile } from "@ocean/core/domain/profiles/profile-validator.js";
-import { atomicWrite, withFileLock } from "@ocean/core/shared/fs-utils.js";
 import {
   listProfileEntries,
   profileCollisions,
   profilesDir,
-} from "@ocean/core/shared/profile-files.js";
+} from "@ocean/core/profiles/profile-files.js";
+import { atomicWrite, withFileLock } from "@ocean/core/shared/fs-utils.js";
 
 // JSON profiles → Markdown (T-338): dry run, apply once with a checksummed copy of every JSON
 // file it replaces, rollback from that manifest. Same shape as the upgrade, in its own folder

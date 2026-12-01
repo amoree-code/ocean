@@ -20,11 +20,11 @@ import {
 import { pinNpmPackage } from "@ocean/connect/mcp/mcp-launch.js";
 import { keychainStore } from "@ocean/connect/security/secrets.js";
 import { MEMORY_INSTRUCTIONS } from "@ocean/core/domain/mcp/memory-contract.js";
-import { resolveProject } from "@ocean/core/shared/project-resolution.js";
 import {
   profileCatalog,
   sessionProfile,
-} from "@ocean/core/shared/session-profile.js";
+} from "@ocean/core/profiles/session-profile.js";
+import { resolveProject } from "@ocean/core/shared/project-resolution.js";
 import {
   readToolSelection,
   selectionPath,

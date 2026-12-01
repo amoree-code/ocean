@@ -9,6 +9,7 @@ import {
 } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
+import { listProfileNames } from "@ocean/core/profiles/profile-files.js";
 import { registryFile } from "@ocean/core/shared/fs-utils.js";
 import {
   DAILY_DIR,
@@ -28,7 +29,6 @@ import {
   TEMPLATES_DIR,
   WORKSPACE_PROJECT_ID,
 } from "@ocean/core/shared/paths.js";
-import { listProfileNames } from "@ocean/core/shared/profile-files.js";
 import { connectObsidianVault } from "@ocean/services/integrations/obsidian/vault-discovery.js";
 import { seedWorkspaceTemplate } from "../../application/layout/workspace-template.js";
 import {
