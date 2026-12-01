@@ -8,7 +8,7 @@ import { updateGatewayAccess } from "@ocean/connect/mcp/mcp-gateway.js";
 import {
   readCallLedger,
   summarizeCallLedger,
-} from "@ocean/services/infrastructure/mcp/call-ledger.js";
+} from "@ocean/services/integrations/mcp/call-ledger.js";
 import {
   CLAUDE_PLUGIN_STEPS,
   DESKTOP_EXTENSION_STEPS,

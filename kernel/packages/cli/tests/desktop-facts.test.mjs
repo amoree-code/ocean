@@ -214,7 +214,7 @@ test("the same call returns a digest; the conversation becomes a session record 
     "@ocean/brain/sessions-capture/session-facts.js"
   );
   const { harvestDay, harvestItems } = await import(
-    "@ocean/services/harvest/harvest.js"
+    "@ocean/services/day/harvest.js"
   );
   await inWorkspace(async (root) => {
     const prompts = [];

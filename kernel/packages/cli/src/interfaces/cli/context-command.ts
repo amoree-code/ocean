@@ -4,7 +4,7 @@ import {
   type ClientContextCost,
   DEFAULT_CONTEXT_BUDGET,
   measureContextCost,
-} from "@ocean/context/context/context-cost.js";
+} from "@ocean/context/context-size.js";
 import {
   BRAIN_RECORD_DIRS,
   oceanRoot,

@@ -15,7 +15,7 @@ const TEXT = {
   "packages/cli/tests/task-verify.test.mjs":
     'import { verifyTask } from "@ocean/work/tasks/verify-task.js";',
   "packages/cli/tests/harvest.test.mjs":
-    'import { harvestDay } from "@ocean/services/harvest/harvest.js";',
+    'import { harvestDay } from "@ocean/services/day/harvest.js";',
   "packages/cli/tests/scan-privacy.test.mjs":
     'const script = "scripts/scan-privacy.mjs";',
 };

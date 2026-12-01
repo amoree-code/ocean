@@ -7,9 +7,9 @@ import { browserContracts } from "@ocean/core/domain/capabilities/browser-contra
 import {
   BrowserApprovalRequiredError,
   BrowserService,
-} from "@ocean/services/browser/browser-service.js";
-import { BrowserSessionManager } from "@ocean/services/browser/browser-session.js";
-import { BrowserTaskRunner } from "@ocean/services/browser/browser-task-runner.js";
+} from "@ocean/services/integrations/browser/browser-service.js";
+import { BrowserSessionManager } from "@ocean/services/integrations/browser/browser-session.js";
+import { BrowserTaskRunner } from "@ocean/services/integrations/browser/browser-task-runner.js";
 import { SessionStore } from "@ocean/work/sessions/session-store.js";
 import { FakeBrowserProvider } from "../dist/infrastructure/providers/fake-browser-provider.js";
 import {

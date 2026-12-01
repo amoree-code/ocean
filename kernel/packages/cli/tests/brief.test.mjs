@@ -8,7 +8,7 @@ import {
   INTERESTS_DIR,
   parseFeed,
   sourceUrl,
-} from "@ocean/services/brief/brief.js";
+} from "@ocean/services/day/brief.js";
 
 // T-314: the brief is the owner's feeds, filtered by interest, never repeated.
 
@@ -175,7 +175,7 @@ test("a day with no new items still writes its Resurface line", async () => {
 });
 
 test("a releases feed drops pre-releases; a stable release stays", async () => {
-  const { buildBrief } = await import("@ocean/services/brief/brief.js");
+  const { buildBrief } = await import("@ocean/services/day/brief.js");
   const {
     mkdtemp,
     mkdir: mk,

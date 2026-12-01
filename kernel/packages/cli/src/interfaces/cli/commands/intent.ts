@@ -1,4 +1,4 @@
-import { classifyIntent } from "@ocean/context/context/intent-router.js";
+import { classifyIntent } from "@ocean/context/intent-router.js";
 import { knownTaskPrefixes } from "@ocean/core/shared/project-resolution.js";
 
 export async function commandIntent(): Promise<void> {

@@ -7,7 +7,7 @@ import {
   bootstrapEnvironment,
   buildOceanBootstrap,
   OCEAN_BOOTSTRAP_MAX_BYTES,
-} from "@ocean/context/context/resource-injection.js";
+} from "@ocean/context/resource-injection.js";
 import {
   bindProject,
   resolveProject,

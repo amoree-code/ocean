@@ -11,7 +11,7 @@ import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 import { buildProfileFactsDigest } from "@ocean/brain/memory/profile-facts.js";
-import { buildContextReferences } from "@ocean/context/context/context-references.js";
+import { buildContextReferences } from "@ocean/context/context-references.js";
 import { validateProfile } from "@ocean/core/domain/profiles/profile-validator.js";
 import { truncateUtf8 } from "@ocean/core/shared/fs-utils.js";
 import {

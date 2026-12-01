@@ -1,5 +1,5 @@
 import { localDate } from "@ocean/core/shared/local-date.js";
-import { buildBrief } from "@ocean/services/brief/brief.js";
+import { buildBrief } from "@ocean/services/day/brief.js";
 
 // `ocean brief [--weekly] [--dry-run] [--date YYYY-MM-DD]` (T-314): what moved in what the owner
 // follows, written to 01-daily/reports/briefs/.

@@ -3,7 +3,7 @@ import { mkdir, mkdtemp, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
-import { weeklyPatterns } from "@ocean/services/distill/patterns.js";
+import { weeklyPatterns } from "@ocean/services/day/patterns.js";
 import {
   lastProjectSession,
   START_BRIEF_MAX_BYTES,

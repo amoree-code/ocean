@@ -12,8 +12,8 @@ import {
   resetCallLedgerForTests,
   runningVersions,
   summarizeCallLedger,
-} from "@ocean/services/infrastructure/mcp/call-ledger.js";
-import { handleOceanMcpRequest } from "@ocean/services/infrastructure/mcp/ocean-server.js";
+} from "@ocean/services/integrations/mcp/call-ledger.js";
+import { handleOceanMcpRequest } from "@ocean/services/integrations/mcp/ocean-server.js";
 import { attributeLedger } from "../dist/application/clients/clients.js";
 import {
   CLIENT_ADAPTERS,

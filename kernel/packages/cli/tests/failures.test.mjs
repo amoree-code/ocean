@@ -12,18 +12,18 @@ import {
   listFailures,
   openFailure,
   setFailureStatus,
-} from "@ocean/services/journey/failures.js";
+} from "@ocean/services/health/failures.js";
 import {
   lessonEffects,
   MIN_SAMPLE,
   retirementFindings,
-} from "@ocean/services/journey/lesson-effect.js";
+} from "@ocean/services/health/lesson-effect.js";
+import { failuresRows } from "@ocean/services/health/scorecard.js";
 import {
   errorClass,
   failureSignature,
   signatureStats,
-} from "@ocean/services/journey/telemetry.js";
-import { failuresRows } from "@ocean/services/scorecard/scorecard.js";
+} from "@ocean/services/health/telemetry.js";
 
 // T-323: failure signatures, failure records with a closed status, the guardrail ladder, and
 // whether a lesson helps.

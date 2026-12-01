@@ -20,7 +20,7 @@ import {
 import { planMcpLaunch } from "@ocean/connect/mcp/mcp-launch.js";
 import { scanText } from "@ocean/connect/security/description-scan.js";
 import { marketplaceIndexSchema } from "@ocean/core/domain/capabilities/capability-manifest.js";
-import { McpToolRegistry } from "@ocean/services/infrastructure/mcp/tool-registry.js";
+import { McpToolRegistry } from "@ocean/services/integrations/mcp/tool-registry.js";
 
 const engineIndex = path.resolve("ocean-marketplace.json");
 const coreSkills = path.resolve("skills", "core");

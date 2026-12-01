@@ -15,7 +15,7 @@ import {
   McpGateway,
 } from "@ocean/connect/mcp/mcp-gateway.js";
 import { planMcpLaunch } from "@ocean/connect/mcp/mcp-launch.js";
-import { McpClient } from "@ocean/services/infrastructure/mcp/mcp-client.js";
+import { McpClient } from "@ocean/services/integrations/mcp/mcp-client.js";
 import { gatewayClientFor } from "../dist/interfaces/cli/mcp-gateway-command.js";
 
 // A stdio MCP server that records each start in a file, echoes calls, fails `fail` with the text

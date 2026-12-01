@@ -5,7 +5,7 @@ import {
   renderHygieneReport,
   runHygiene,
   writeHygieneReport,
-} from "@ocean/services/hygiene/hygiene.js";
+} from "@ocean/services/health/hygiene.js";
 import { claimChecker } from "../../application/upkeep/claim-checkers.js";
 
 // `ocean memory hygiene [--yes]` and `ocean memory drift [--yes]` (T-322): argument parsing and

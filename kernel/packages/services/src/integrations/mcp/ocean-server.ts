@@ -81,7 +81,7 @@ import {
 import { oceanContext } from "@ocean/work/sessions/hooks/session-start-hook.js";
 import { openSessionStoreReadOnly } from "@ocean/work/sessions/session-store.js";
 import { listTasksForFolder } from "@ocean/work/tasks/list-tasks.js";
-import { hasFailures, workspaceReport } from "../../doctor/workspace-doctor.js";
+import { hasFailures, workspaceReport } from "../../health/workspace-doctor.js";
 import { recordMcpCall } from "./call-ledger.js";
 import type { McpSessionRecorder } from "./mcp-session.js";
 import { installedVersion, serverVersion } from "./server-version.js";
