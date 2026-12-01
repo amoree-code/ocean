@@ -9,7 +9,6 @@ import { classifyIntent } from "@ocean/context/context/intent-router.js";
 import { PERSONAL_DIR, PROJECTS_DIR } from "@ocean/core/shared/paths.js";
 import { projectConfirmationQuestion } from "@ocean/core/shared/project-resolution.js";
 import { runOperation } from "@ocean/loop/operations/record-operations.js";
-import { rankTaskCandidates } from "@ocean/loop/operations/task-linker.js";
 import {
   createGrant,
   guardedRunOperation,
@@ -91,37 +90,6 @@ test("ocean operate routes durable capture to the guarded path and refuses witho
   assert.match(output.reason, /no explicit approval/i);
 });
 
-test("metadata-first task linking ranks explicit relationships before project, state, keywords, and recency", () => {
-  const ranked = rankTaskCandidates(
-    [
-      {
-        id: "T-2",
-        projectId: "other",
-        state: "active",
-        updatedAt: "2026-09-16",
-        keywords: ["ocean"],
-        relationships: [],
-      },
-      {
-        id: "T-1",
-        projectId: "ocean",
-        state: "active",
-        updatedAt: "2026-09-16",
-        keywords: ["ocean"],
-        relationships: ["T-99"],
-      },
-    ],
-    {
-      projectId: "ocean",
-      state: "active",
-      keywords: ["ocean"],
-      relationshipIds: ["T-99"],
-    },
-  );
-  assert.equal(ranked[0].id, "T-1");
-  assert.match(ranked[0].reasons.join(","), /explicit relationship match/);
-});
-
 test("corrections are additive evidence and never overwrite the original record", async () => {
   const root = await mkdtemp(path.join(os.tmpdir(), "ocean-correction-"));
   await mkdir(path.join(root, PERSONAL_DIR), { recursive: true });
@@ -167,22 +135,4 @@ test("corrections are additive evidence and never overwrite the original record"
     if (previous === undefined) delete process.env.OCEAN_ROOT;
     else process.env.OCEAN_ROOT = previous;
   }
-});
-
-test("task linking matches the workspace project's id, and other projects as different", () => {
-  const candidate = (projectId) => ({
-    id: "T-1",
-    projectId,
-    state: "active",
-    updatedAt: "2026-09-16",
-    keywords: [],
-    relationships: [],
-  });
-  const reasons = (candidateId, requestId) =>
-    rankTaskCandidates([candidate(candidateId)], { projectId: requestId })[0]
-      .reasons;
-  assert.ok(reasons("ocean", "ocean").includes("project match"));
-  assert.ok(!reasons("legacy", "ocean").includes("project match"));
-  assert.ok(reasons("acme", "acme").includes("project match"));
-  assert.ok(!reasons("ocean-language", "ocean").includes("project match"));
 });

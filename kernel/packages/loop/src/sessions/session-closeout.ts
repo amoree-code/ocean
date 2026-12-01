@@ -66,8 +66,8 @@ export async function finalizeSession(
   // (e.g. a caller's success path completes closeout, then a later step in that same
   // caller throws and its catch block calls finalizeSession again). The summary/handoff
   // work below is already idempotent (guarded by existing handoffId / session_summary
-  // event checks), but the daily-narrative append is a pure side effect with no such
-  // check, so a re-run would otherwise write a duplicate "Work log" line. closedAt is
+  // event checks), but the brain dump and learning writes are side effects with no such
+  // check, so a re-run would otherwise duplicate them. closedAt is
   // only ever set by the updateCloseout call further down, so its presence here means
   // this session has already been closed out once.
   const alreadyClosedOut = Boolean(session.closedAt);

@@ -7,7 +7,7 @@ import { workspaceLayout } from "@ocean/core/shared/paths.js";
 // layout (brain/<area>, kernel/bridge) to the flat one (<area>, bridge) without touching a file,
 // so `apply` has one manifest to execute and the owner has one report to read first.
 
-export type LayoutMove = {
+type LayoutMove = {
   from: string;
   to: string;
   files: number;

@@ -30,9 +30,9 @@ import { captureServerHistory, type ServerCapture } from "./server-capture.js";
 const DAY_MS = 24 * 60 * 60 * 1000;
 const stampFile = () => oceanPath(SYSTEM_DIR, "state", "pull", "last.json");
 const importsDir = () => oceanPath(SYSTEM_DIR, "state", "imports");
-export const runsDir = () => oceanPath(SYSTEM_DIR, "state", "pull", "runs");
+const runsDir = () => oceanPath(SYSTEM_DIR, "state", "pull", "runs");
 
-export type ExportFound = {
+type ExportFound = {
   path: string;
   kind: "folder" | "zip";
   items?: number;

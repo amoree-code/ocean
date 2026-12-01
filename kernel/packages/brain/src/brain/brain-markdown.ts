@@ -284,7 +284,7 @@ export function normalizeForSearch(text: string): string {
     .toLowerCase();
 }
 
-export function idFromRelPath(relPath: string): string {
+function _idFromRelPath(relPath: string): string {
   return relPath.replace(/\.md$/i, "");
 }
 

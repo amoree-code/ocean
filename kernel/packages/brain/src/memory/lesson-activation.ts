@@ -7,7 +7,7 @@ import { effectiveConfidence, readLesson } from "./lessons.js";
 // Which lessons a run starts with (T-230 P3). Candidates come from the brain index, not a
 // substring match on the lesson's name; the lesson file then has the last word, so a lesson
 // retired or decayed since the index was built never activates.
-export const MIN_ACTIVE_CONFIDENCE = 0.2;
+const MIN_ACTIVE_CONFIDENCE = 0.2;
 const LESSONS_PATH_PREFIX = "knowledge/lessons/";
 const MAX_QUERY_TOKENS = 8;
 const HITS_PER_TOKEN = 5;

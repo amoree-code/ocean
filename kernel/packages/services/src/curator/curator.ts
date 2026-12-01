@@ -18,9 +18,9 @@ import { setFrontmatterFields } from "@ocean/loop/tasks/task-verification.js";
 // No client records a use yet (T-323), so an item's clock starts the first night the curator
 // sees it (bridge/state/curator.json): missing data is never read as "unused".
 
-export const STALE_DAYS = 30;
-export const ARCHIVE_DAYS = 90;
-export const REVIEW_DAYS = 90;
+const STALE_DAYS = 30;
+const ARCHIVE_DAYS = 90;
+const REVIEW_DAYS = 90;
 const DAY_MS = 86_400_000;
 const USE_FIELDS = [
   "last_used",
@@ -30,8 +30,8 @@ const USE_FIELDS = [
 ];
 const CURATOR_STATES = new Set(["stale", "archived"]);
 
-export type CuratedKind = "lesson" | "skill";
-export type CuratedItem = {
+type CuratedKind = "lesson" | "skill";
+type CuratedItem = {
   kind: CuratedKind;
   // `lesson:<file stem>` or `skill:<dir name>`.
   key: string;
@@ -59,7 +59,7 @@ const latest = (days: Array<string | null>) =>
     .sort()
     .at(-1) ?? null;
 
-export async function listCurated(): Promise<CuratedItem[]> {
+async function listCurated(): Promise<CuratedItem[]> {
   const items: CuratedItem[] = [];
   const lessons = lessonsDir();
   for (const [dir, archived] of [

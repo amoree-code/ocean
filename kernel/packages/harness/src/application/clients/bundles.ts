@@ -42,7 +42,7 @@ export const CLAUDE_PLUGIN_STEPS = [
 
 // The extension's server: starts the installed Ocean with the command baked in at build time
 // and hands it stdio. Plain CommonJS so Desktop's bundled Node runs it with no package.json.
-export const LAUNCHER = `"use strict";
+const LAUNCHER = `"use strict";
 // Ocean Desktop Extension launcher: starts the Ocean installed on this computer.
 const { spawn } = require("node:child_process");
 const env = { ...process.env };

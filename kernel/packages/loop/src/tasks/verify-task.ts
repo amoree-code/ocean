@@ -44,7 +44,7 @@ const COMMAND_ALLOWLIST = new Set([
   "typst",
 ]);
 
-export type VerificationCheck = {
+type VerificationCheck = {
   command: string;
   exitCode: number;
   ok: boolean;

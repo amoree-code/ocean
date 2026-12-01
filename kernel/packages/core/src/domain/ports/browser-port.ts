@@ -11,7 +11,7 @@ export type BrowserLaunch = {
   endpoint: string;
   profileDir: string;
 };
-export type BrowserPageState = { url: string; title: string };
+type BrowserPageState = { url: string; title: string };
 export type BrowserElement = {
   tag: string;
   type: string | null;

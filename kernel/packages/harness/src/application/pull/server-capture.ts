@@ -35,7 +35,7 @@ const UUID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
 
 type Cached = { url: string; at: number; json: unknown };
 
-export type ServerRow = {
+type ServerRow = {
   id: string;
   title: string;
   url: string;

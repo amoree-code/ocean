@@ -16,7 +16,7 @@ import {
 } from "../../infrastructure/desktop/desktop-chat.js";
 import { sessionFactsCompleter } from "../../infrastructure/providers/session-facts-completer.js";
 
-export const desktopUsage =
+const desktopUsage =
   "ocean desktop capture [--dry-run] [--export <folder>] [--since <date>] [--quiet <minutes>] [--latest [--project <id>]] [--wait <seconds>] [--json] | ocean desktop link <id> [--wait <seconds>]";
 
 function flagValue(args: string[], flag: string): string | undefined {

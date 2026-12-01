@@ -35,7 +35,7 @@ export type MigrationEntry = {
   next?: string;
 };
 
-export type MigrationManifest = {
+type MigrationManifest = {
   appliedAt: string;
   entries: {
     name: string;

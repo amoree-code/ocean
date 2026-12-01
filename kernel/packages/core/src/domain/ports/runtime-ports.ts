@@ -16,11 +16,9 @@ import type { SessionStoreFactory } from "./session-store-port.js";
 // their infrastructure implementations; application code never imports the
 // concretes.
 
-export type ProviderExecutor = (
-  request: ProviderRequest,
-) => Promise<HeadlessResult>;
+type ProviderExecutor = (request: ProviderRequest) => Promise<HeadlessResult>;
 
-export type CompletionExecutor = (
+type CompletionExecutor = (
   request: CompletionRequest,
 ) => Promise<HeadlessResult>;
 
@@ -34,18 +32,18 @@ export type AgentToolPort = (
   args: ToolArguments[ToolName],
 ) => Promise<string>;
 
-export type ProfileLoader = (name: string) => Promise<Profile>;
+type ProfileLoader = (name: string) => Promise<Profile>;
 
 // Resolves profile skill names to their catalog metadata and SKILL.md path without reading
 // any body: headless prompts carry a skill index, and the provider loads a body on demand.
-export type SkillIndexLoader = (
+type SkillIndexLoader = (
   names: string[],
   cwd?: string,
 ) => Promise<SkillIndexEntry[]>;
 
-export type ClientHomeResolver = (profile: Profile) => string | undefined;
+type ClientHomeResolver = (profile: Profile) => string | undefined;
 
-export type RuntimeLogEntry = {
+type RuntimeLogEntry = {
   timestamp: string;
   event: string;
   correlationId: string;
@@ -54,9 +52,9 @@ export type RuntimeLogEntry = {
   status?: string;
   payload?: string;
 };
-export type RuntimeLogger = (log: RuntimeLogEntry) => Promise<void>;
+type RuntimeLogger = (log: RuntimeLogEntry) => Promise<void>;
 
-export type ReadOnlyAssertion = (provider: HeadlessProvider) => void;
+type ReadOnlyAssertion = (provider: HeadlessProvider) => void;
 
 // A lesson selected for a run; `truncated` marks one cut to the run's byte budget.
 export type ActiveLessonRef = {
@@ -66,7 +64,7 @@ export type ActiveLessonRef = {
   sourceSessionId: string | null;
   truncated: boolean;
 };
-export type ActiveLessonLoader = (
+type ActiveLessonLoader = (
   prompt: string,
   maxBytes: number,
 ) => Promise<ActiveLessonRef[]>;

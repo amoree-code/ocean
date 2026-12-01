@@ -54,7 +54,7 @@ type NativeAdapter =
       text: string;
     };
 
-export const NATIVE_ADAPTERS: NativeAdapter[] = [
+const NATIVE_ADAPTERS: NativeAdapter[] = [
   {
     client: "claude-code",
     kind: "json-set",

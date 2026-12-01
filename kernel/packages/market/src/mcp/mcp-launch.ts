@@ -412,7 +412,7 @@ const pinnedDir = (root: string, identifier: string, version: string) =>
   path.join(root, `${identifier.replace(/[\\/]/g, "__")}@${version}`);
 
 // The pinned copy's bin script, or undefined when it is not installed (or names no bin).
-export function pinnedBin(
+function pinnedBin(
   root: string,
   identifier: string,
   version: string,

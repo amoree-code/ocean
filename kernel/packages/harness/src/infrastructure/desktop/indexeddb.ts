@@ -11,7 +11,7 @@ import { unsnappy, varint } from "./snappy.js";
 // size + blob index, meaning the bytes are in that blob file. A Blink value is 0xFF + version
 // (+ 0xFE and a 12-byte trailer from version 21), then V8's own serialization.
 
-export class IndexedDbFormatError extends Error {}
+class IndexedDbFormatError extends Error {}
 
 const OBJECT_STORE_DATA = 1;
 const BLOB_ENTRY = 3;
@@ -27,7 +27,7 @@ type KeyPrefix = {
   rest: Buffer;
 };
 
-export function keyPrefix(key: Buffer): KeyPrefix | null {
+function keyPrefix(key: Buffer): KeyPrefix | null {
   if (key.length < 4) return null;
   const first = key[0];
   const sizes = [(first >> 5) + 1, ((first >> 2) & 7) + 1, (first & 3) + 1];
@@ -76,7 +76,7 @@ function blinkValue(bytes: Buffer): unknown {
 
 // A record's blob list: per blob, is-file flag, blob number, MIME type, then size (a plain blob)
 // or name and modification time (a File). Only plain blobs are read.
-export function blobNumbers(value: Buffer): number[] {
+function blobNumbers(value: Buffer): number[] {
   const numbers: number[] = [];
   let pos = 0;
   while (pos < value.length) {
@@ -93,11 +93,7 @@ export function blobNumbers(value: Buffer): number[] {
   return numbers;
 }
 
-export function blobPath(
-  blobDir: string,
-  database: number,
-  number: number,
-): string {
+function blobPath(blobDir: string, database: number, number: number): string {
   return path.join(
     blobDir,
     database.toString(16),

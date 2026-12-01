@@ -12,7 +12,7 @@ const BEGIN = "<!-- ai-sync:generated -->";
 const END = "<!-- ai-sync:end -->";
 
 // Relative to HOME.
-export const CHARTER_COPIES = [
+const CHARTER_COPIES = [
   { client: "codex", file: ".codex/AGENTS.md" },
   { client: "gemini", file: ".gemini/GEMINI.md" },
 ];

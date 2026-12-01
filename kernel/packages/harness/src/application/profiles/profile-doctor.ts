@@ -6,7 +6,7 @@ import { oceanPath, SYSTEM_DIR } from "@ocean/core/shared/paths.js";
 // log; the report counts them and turns repeated patterns into findings, and each finding into
 // a suggestion the owner may apply. It never edits a profile or a project itself.
 
-export type SelectionLine = {
+type SelectionLine = {
   ts?: string;
   source?: string;
   project?: string;
@@ -18,7 +18,7 @@ export type SelectionLine = {
   suggested?: { profile?: string };
 };
 
-export type ProfileFinding = {
+type ProfileFinding = {
   kind:
     | "unknown-profile"
     | "unrouted-project"

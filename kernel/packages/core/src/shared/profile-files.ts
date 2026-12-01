@@ -7,7 +7,7 @@ import { oceanPath, SYSTEM_DIR } from "./paths.js";
 // `<name>/profile.json` directory. Every reader lists them through here, so a new form or root
 // is one change, not one per caller.
 
-export type ProfileFormat = "md" | "json" | "directory";
+type ProfileFormat = "md" | "json" | "directory";
 export type ProfileEntry = {
   name: string;
   file: string;

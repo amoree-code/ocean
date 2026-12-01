@@ -96,7 +96,7 @@ export async function deleteProfileFact(
   return deleted;
 }
 
-export const PROFILE_FACTS_DIGEST_MAX_BYTES = 2_048;
+const PROFILE_FACTS_DIGEST_MAX_BYTES = 2_048;
 
 // A bounded digest of the profile's durable facts for a headless prompt: newest first (by
 // updatedAt, since hand-edited files may not be ordered), whole `- key: value` lines while

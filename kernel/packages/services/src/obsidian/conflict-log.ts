@@ -55,7 +55,7 @@ export async function appendConflict(
   return file;
 }
 
-export function readConflictRecord(raw: unknown): ObsidianConflict {
+function readConflictRecord(raw: unknown): ObsidianConflict {
   const record = raw as ObsidianConflict;
   return { ...record, oceanSha256: record.oceanSha256 ?? null };
 }

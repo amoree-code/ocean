@@ -44,7 +44,7 @@ import {
 const MAX_SLICE_BYTES = 4 * 1024 * 1024;
 
 export const FACTS_CLAIM_EVENT = "memory_extract_claim";
-export const FACTS_DONE_EVENT = "memory_extracted";
+const FACTS_DONE_EVENT = "memory_extracted";
 
 // Claude Code adds its own text to user turns: reminders, slash-command echoes, local command
 // output. None of it is something the user said.

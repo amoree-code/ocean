@@ -16,7 +16,7 @@ import {
 import {
   detectSessionSignals,
   hasUserCorrection,
-} from "@ocean/market/skills/signal-detection.js";
+} from "@ocean/brain/memory/signal-detection.js";
 import { defaultBrainIndexPort } from "../dist/composition/runtime.js";
 
 const previousRoot = process.env.OCEAN_ROOT;

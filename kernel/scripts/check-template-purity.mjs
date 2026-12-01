@@ -23,7 +23,7 @@ const repoRoot = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
   "..",
 );
-export const DEFAULT_TEMPLATE = path.join(
+const DEFAULT_TEMPLATE = path.join(
   repoRoot,
   "packages",
   "harness",

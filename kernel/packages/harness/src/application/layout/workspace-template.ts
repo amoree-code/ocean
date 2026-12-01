@@ -6,7 +6,7 @@ import { oceanRoot } from "@ocean/core/shared/paths.js";
 // The workspace template shipped in the package (T-296 §3.9): generic charter, policies,
 // templates and indexes, empty private files, and the required empty directories. Its classes
 // live in MANIFEST.json and are checked by scripts/check-template-purity.mjs.
-export const WORKSPACE_TEMPLATE = fileURLToPath(
+const WORKSPACE_TEMPLATE = fileURLToPath(
   new URL("../../../templates/workspace/", import.meta.url),
 );
 

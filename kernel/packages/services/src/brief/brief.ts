@@ -34,7 +34,7 @@ export type Interest = {
 };
 
 export type FeedItem = { title: string; link: string; date: string };
-export type BriefItem = FeedItem & { interest: string };
+type BriefItem = FeedItem & { interest: string };
 export type FetchText = (url: string) => Promise<string | null>;
 
 function listField(block: string, key: string): string[] {

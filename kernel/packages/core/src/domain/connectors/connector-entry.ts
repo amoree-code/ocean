@@ -5,13 +5,8 @@ import { containsKnownSecret } from "../redaction/redaction.js";
 // from and how it signs in; it never carries a credential. Live copies sit under
 // `bridge/connectors/<id>.json`; the built-in entries below ship with Ocean.
 
-export const CONNECTOR_KINDS = [
-  "mcp-stdio",
-  "mcp-remote",
-  "composio",
-  "cli",
-] as const;
-export const CONNECTOR_AUTH = ["oauth", "keychain", "none"] as const;
+const CONNECTOR_KINDS = ["mcp-stdio", "mcp-remote", "composio", "cli"] as const;
+const CONNECTOR_AUTH = ["oauth", "keychain", "none"] as const;
 
 // An exact version: `pkg@1.2.3` or `@scope/pkg@1.2.3`. A range or a tag is never pinned.
 const PINNED_PACKAGE =
@@ -73,7 +68,7 @@ const opaque = (value: string) => {
 };
 
 // Paths (`auth.service`, `tools.2`) of every string in `value` that looks like a credential.
-export function tokenShapedPaths(value: unknown, at: string[] = []): string[] {
+function tokenShapedPaths(value: unknown, at: string[] = []): string[] {
   if (typeof value === "string")
     return containsKnownSecret(value) || opaque(value)
       ? [at.join(".") || "(value)"]

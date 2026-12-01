@@ -36,7 +36,7 @@ function messageText(message: Record<string, unknown>): string {
   return typeof message.text === "string" ? message.text.trim() : "";
 }
 
-export function exportConversation(raw: unknown): DesktopConversation | null {
+function exportConversation(raw: unknown): DesktopConversation | null {
   if (!isObject(raw) || typeof raw.uuid !== "string") return null;
   if (!Array.isArray(raw.chat_messages)) return null;
   const messages: DesktopMessage[] = [];

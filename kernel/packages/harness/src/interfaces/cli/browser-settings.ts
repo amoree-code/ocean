@@ -10,17 +10,17 @@ import type { SecretStore } from "@ocean/market/security/secrets.js";
 // Settings of ocean-browser-mcp (T-324), stored like `ocean browser use`: one value per
 // variable in the secret store, read by every client's launch of `dev.ocean/chrome-devtools`.
 // Restart open clients after a change.
-export const PROFILE_VARIABLE = "OCEAN_BROWSER_PROFILE";
-export const BLOCKED_VARIABLE = "OCEAN_BROWSER_BLOCKED";
-export const BROWSER_PROFILES = ["standard", "full", "lean", "slim"] as const;
+const PROFILE_VARIABLE = "OCEAN_BROWSER_PROFILE";
+const BLOCKED_VARIABLE = "OCEAN_BROWSER_BLOCKED";
+const BROWSER_PROFILES = ["standard", "full", "lean", "slim"] as const;
 const DEFAULT_PROFILE = "standard";
 
 // `dev.ocean/firefox-devtools` keeps its own profile folder once `ocean browser use firefox`
 // names one; unset, Mozilla's server starts a fresh temporary profile each run.
-export const FIREFOX_CAPABILITY = "dev.ocean/firefox-devtools";
-export const FIREFOX_PROFILE_VARIABLE = "OCEAN_FIREFOX_PROFILE";
+const FIREFOX_CAPABILITY = "dev.ocean/firefox-devtools";
+const FIREFOX_PROFILE_VARIABLE = "OCEAN_FIREFOX_PROFILE";
 
-export function firefoxProfileDir(env: NodeJS.ProcessEnv = process.env) {
+function firefoxProfileDir(env: NodeJS.ProcessEnv = process.env) {
   const base = env.XDG_STATE_HOME || path.join(os.homedir(), ".local", "state");
   return path.join(base, "ocean-firefox", "profile");
 }
@@ -98,7 +98,7 @@ export function browserBlocklist(
 }
 
 // The wrapper's own state folder (usage log, screenshot previews); same rule as its stateDir().
-export function browserStateDir(env: NodeJS.ProcessEnv = process.env) {
+function browserStateDir(env: NodeJS.ProcessEnv = process.env) {
   if (env.OCEAN_BROWSER_STATE_DIR) return env.OCEAN_BROWSER_STATE_DIR;
   const base = env.XDG_STATE_HOME || path.join(os.homedir(), ".local", "state");
   return path.join(base, "ocean-browser-mcp");

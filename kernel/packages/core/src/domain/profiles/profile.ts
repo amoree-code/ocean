@@ -28,7 +28,7 @@ const modelSchema = z
   .min(1)
   .refine((model) => !model.startsWith("-"), "A model cannot start with -");
 
-export const transportSchema = z.enum(["cli", "openai-compatible-api"]);
+const transportSchema = z.enum(["cli", "openai-compatible-api"]);
 export type Transport = z.infer<typeof transportSchema>;
 
 // `transport` and `temperature` stay optional (no default) so a v1 binding parses to exactly

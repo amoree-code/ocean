@@ -36,7 +36,7 @@ async function exists(file: string): Promise<boolean> {
 // One entry per routed folder whose template exists in 06-templates; entries the owner made for
 // other folders are kept, and a routed folder's entry is replaced. Several types share a folder
 // (T-329: lessons/ holds solutions, failures, discoveries…): the first type routed there wins.
-export async function planFolderTemplates(
+async function planFolderTemplates(
   current: FolderTemplate[],
 ): Promise<{ entries: FolderTemplate[]; missing: string[] }> {
   const routed: FolderTemplate[] = [];

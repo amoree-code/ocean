@@ -131,7 +131,7 @@ const blobContent = (root, blob) =>
     maxBuffer: 256 * 1024 * 1024,
   });
 
-export function stage(root, scratch) {
+function stage(root, scratch) {
   const head = git(root, ["rev-parse", "--verify", "HEAD"]).trim();
   const entries = git(root, ["ls-tree", "-r", "-z", head])
     .split("\0")
@@ -266,7 +266,7 @@ const gateCommands = {
 // Run in order and stop at the first failure. A scanner that is not installed is a failure
 // unless it was explicitly skipped, so a bare run never reports clean on a machine that
 // could not look.
-export function runGates(scratch, { skip = [], env = process.env } = {}) {
+function runGates(scratch, { skip = [], env = process.env } = {}) {
   const trusted = mkdtempSync(path.join(os.tmpdir(), "ocean-publish-trusted-"));
   writeFileSync(
     path.join(trusted, "gitleaks.toml"),
@@ -478,7 +478,7 @@ function mustGit(cwd, args, what) {
 
 // One squashed commit on top of the public tip: the whole difference since the last publish is a
 // single fast-forward commit, so the public history is never rewritten and nothing is forced.
-export function squashPush(root, scratch, remote, head) {
+function squashPush(root, scratch, remote, head) {
   const name = runGit(root, ["config", "user.name"]).stdout.trim();
   const email = runGit(root, ["config", "user.email"]).stdout.trim();
   if (!name || !email)

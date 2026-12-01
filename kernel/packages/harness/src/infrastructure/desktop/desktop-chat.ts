@@ -10,7 +10,7 @@ import { readIndexedDb } from "./indexeddb.js";
 // record that does not decode is skipped. Read-only: the LevelDB folder is copied aside and the
 // copy is read; the app's LOCK is never taken and nothing in its folders is written.
 
-export const DESKTOP_CHAT_UNREADABLE = "DESKTOP_CHAT_UNREADABLE";
+const DESKTOP_CHAT_UNREADABLE = "DESKTOP_CHAT_UNREADABLE";
 
 export class DesktopChatUnreadable extends Error {
   readonly code = DESKTOP_CHAT_UNREADABLE;
@@ -41,7 +41,7 @@ const ROOT_PARENT = "00000000-0000-4000-8000-000000000000";
 const LEVELDB_FILE = /^(CURRENT|MANIFEST-\d+|\d+\.(log|ldb|sst))$/;
 
 // Where Claude Desktop keeps its IndexedDB: the app's user-data folder on each platform.
-export function desktopIndexedDbDir(
+function desktopIndexedDbDir(
   home = os.homedir(),
   platform: NodeJS.Platform = process.platform,
 ): string {
@@ -77,7 +77,7 @@ function isoDate(value: unknown): string | null {
 
 // What a tool step keeps: its call's input and its result are cut to these lengths, so a long
 // file read or search result does not crowd out the conversation (T-329).
-export const TOOL_INPUT_CHARS = 200;
+const TOOL_INPUT_CHARS = 200;
 export const TOOL_RESULT_CHARS = 600;
 
 function clip(text: string, max: number): string {
@@ -160,7 +160,7 @@ function rawMessage(value: unknown): RawMessage | null {
 
 // An edited or retried message leaves sibling branches in the tree. The conversation is the
 // branch that ends at the newest leaf: highest index, then latest creation.
-export function currentBranch(all: RawMessage[]): DesktopMessage[] {
+function currentBranch(all: RawMessage[]): DesktopMessage[] {
   const byUuid = new Map(all.map((message) => [message.uuid, message]));
   const parents = new Set(all.map((message) => message.parent));
   const leaves = all.filter((message) => !parents.has(message.uuid));

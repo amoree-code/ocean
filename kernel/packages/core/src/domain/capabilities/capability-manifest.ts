@@ -11,7 +11,7 @@ const sha256 = z
 export const semverPattern =
   /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-([0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*))?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$/;
 
-export const capabilityKindSchema = z
+const capabilityKindSchema = z
   .string()
   .regex(
     /^[a-z][a-z0-9-]{0,31}$/,
@@ -37,7 +37,7 @@ const relativePath = z
     "expected a relative path that stays inside the index",
   );
 
-export const capabilitySourceSchema = z.discriminatedUnion("type", [
+const capabilitySourceSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("path"), path: relativePath }).strict(),
   z
     .object({ type: z.literal("url"), url: z.url({ protocol: /^https$/ }) })
@@ -47,7 +47,7 @@ export const capabilitySourceSchema = z.discriminatedUnion("type", [
 const permissionList = z.array(z.string().min(1)).default([]);
 
 // Declared up front so install can ask for consent and the runtime can refuse anything else.
-export const capabilityPermissionsSchema = z
+const capabilityPermissionsSchema = z
   .object({
     filesystem: z
       .object({ read: permissionList, write: permissionList })

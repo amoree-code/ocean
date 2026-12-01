@@ -255,7 +255,7 @@ export const commandHelp: Record<string, [summary: string, usage: string]> = {
     "ocean migrate [--apply]",
   ],
   layout: [
-    "Plan, apply or roll back the workspace layout move.",
+    "Deprecated (removed next major): plan, apply or roll back the workspace layout move.",
     "ocean layout plan | apply --yes | rollback --yes",
   ],
   env: [

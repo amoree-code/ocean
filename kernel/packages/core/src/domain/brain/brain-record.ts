@@ -5,7 +5,7 @@ import { z } from "zod";
 // markdown layer (application/brain/brain-markdown.ts) is what actually reads legacy
 // frontmatter and maps it onto this shape.
 
-export const brainRecordSchema = z.object({
+const brainRecordSchema = z.object({
   id: z.string().min(1),
   title: z.string().min(1),
   summary: z.string().default(""),
@@ -29,6 +29,6 @@ export function validateBrainRecord(input: unknown): BrainRecord {
 // recovered through a legacy alias (e.g. `last_verified` -> lastConfirmedAt), or defaulted
 // because nothing in the frontmatter supplied it. Surfaced in reindex's conformance report
 // so a migration decision can be made without guessing which files still use legacy keys.
-export type FieldConformance = "declared" | "aliased" | "defaulted";
+type FieldConformance = "declared" | "aliased" | "defaulted";
 
 export type BrainConformance = Record<keyof BrainRecord, FieldConformance>;

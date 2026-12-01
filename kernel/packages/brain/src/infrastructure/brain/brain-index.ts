@@ -40,17 +40,6 @@ function stem(word: string): string {
   return /^[a-z]{6,}$/.test(word) ? word.slice(0, -2) : word;
 }
 
-export type {
-  BuildIndexOptions,
-  EmbedderPort,
-  FtsHit,
-  IndexChunkInput,
-  IndexDocInput,
-  IndexLinkInput,
-  IndexMeta,
-  VecHit,
-} from "@ocean/core/domain/ports/brain-index-port.js";
-
 function createSchema(
   db: DatabaseSync,
   withVectors: boolean,
@@ -240,7 +229,7 @@ async function populate(
 // Builds a brand-new index file at `outFile` from scratch: writes into a sibling temp file
 // and renames atomically into place, so a reader never observes a half-built index and a
 // crash mid-build never corrupts whatever index was there before.
-export async function buildIndex(
+async function buildIndex(
   docs: IndexDocInput[],
   links: IndexLinkInput[],
   outFile: string,
@@ -272,7 +261,7 @@ function loadVectorExtension(db: DatabaseSync): boolean {
   }
 }
 
-export class BrainIndexReader implements BrainIndexReaderPort {
+class BrainIndexReader implements BrainIndexReaderPort {
   private readonly db: DatabaseSync;
   readonly meta: IndexMeta;
   readonly hasVectors: boolean;

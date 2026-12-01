@@ -22,11 +22,11 @@ const WEEKDAYS = [
   "Saturday",
 ];
 
-export function weekday(date: string): string {
+function weekday(date: string): string {
   return WEEKDAYS[new Date(`${date}T12:00:00Z`).getUTCDay()];
 }
 
-export function newNote(date: string): string {
+function newNote(date: string): string {
   return `---\ntype: daily\ndate: ${date}\n---\n\n# ${date} — ${weekday(date)}\n\n## Notes\n`;
 }
 

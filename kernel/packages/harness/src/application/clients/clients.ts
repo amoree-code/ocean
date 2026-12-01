@@ -208,7 +208,7 @@ function marketFor(
   return env.market;
 }
 
-export type ClientStatus =
+type ClientStatus =
   | "current"
   | "change"
   | "manual"
@@ -579,12 +579,7 @@ function stateFile(): string {
 // How far a client's use of Ocean is proven (T-307). Only `in-app` — the client's model searched
 // Ocean during normal use and cited the record — counts as done; `blocked` names why that check
 // cannot run yet. A confirmation recorded before labels existed has none and proves nothing.
-export const EVIDENCE_LABELS = [
-  "in-app",
-  "headless",
-  "connected",
-  "blocked",
-] as const;
+const EVIDENCE_LABELS = ["in-app", "headless", "connected", "blocked"] as const;
 export type EvidenceLabel = (typeof EVIDENCE_LABELS)[number];
 
 export type ClientEvidence = {
@@ -763,7 +758,7 @@ async function writeBackup(file: string, text: string, batch: string) {
 
 // The value `key` held in the batch's backup of `file`, only when it hashes to `beforeSha`, so
 // a backup the owner edited since never restores something else.
-export async function backupValue(
+async function backupValue(
   file: string,
   batch: string,
   key: string,

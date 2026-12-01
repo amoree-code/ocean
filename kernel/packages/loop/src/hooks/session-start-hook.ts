@@ -163,7 +163,7 @@ async function unreadableManifestsWarning(): Promise<string | null> {
 
 // Hard constraints must hold from turn one, so the rules themselves ride beside the bootstrap
 // (at most 10 lines of 200 bytes), not just a count.
-export function projectRulesBlock(
+function projectRulesBlock(
   projectId: string,
   rules: readonly string[],
 ): string {
@@ -386,7 +386,7 @@ export type SessionStartPayload = ClaudeSessionStartPayload & {
 };
 
 // Cursor names its folder in `workspace_roots`, not `cwd`. Nothing else in a payload is kept.
-export function payloadCwd(payload: SessionStartPayload): string | undefined {
+function payloadCwd(payload: SessionStartPayload): string | undefined {
   if (payload.cwd) return payload.cwd;
   const roots = payload.workspace_roots;
   return Array.isArray(roots) && typeof roots[0] === "string"

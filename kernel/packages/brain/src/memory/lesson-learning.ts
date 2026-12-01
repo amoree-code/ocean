@@ -6,11 +6,6 @@ import type {
 } from "@ocean/core/domain/sessions/session.js";
 import { safeJsonParse } from "@ocean/core/shared/fs-utils.js";
 import {
-  detectSessionSignals,
-  hasUserCorrection,
-  type SessionSignal,
-} from "@ocean/market/skills/signal-detection.js";
-import {
   addLesson,
   confirmLesson,
   contradictLesson,
@@ -19,6 +14,11 @@ import {
   readLesson,
   setLessonStatus,
 } from "./lessons.js";
+import {
+  detectSessionSignals,
+  hasUserCorrection,
+  type SessionSignal,
+} from "./signal-detection.js";
 
 // What a closed session teaches the lessons store (T-230 P2). Scoring reads only signals a
 // session recorded itself — its exit, its evidence events — never the model's own claims.
@@ -34,7 +34,7 @@ export type SessionScore = {
 
 // Evidence that checked an outcome (T-320): a task's verify commands, or a test run. A provider
 // exiting 0 says the CLI finished, not that the work is right, so `provider_exit` never proves.
-export const PROVING_EVIDENCE_TYPES: ReadonlySet<string> = new Set([
+const PROVING_EVIDENCE_TYPES: ReadonlySet<string> = new Set([
   "task_verify",
   "test",
 ]);
@@ -95,7 +95,7 @@ export function scoreSession(
   };
 }
 
-export type LessonEvalResult = { passed: boolean; reason: string };
+type LessonEvalResult = { passed: boolean; reason: string };
 export type LessonEval = (lesson: Lesson) => Promise<LessonEvalResult>;
 
 // The replay eval: the lesson's hits must come from at least PROMOTION_HITS distinct

@@ -19,7 +19,6 @@
   },
   "dependencies": {
     "@ocean/core": "workspace:*",
-    "@ocean/market": "workspace:*",
     "sqlite-vec": "0.1.9"
   },
   "devDependencies": {

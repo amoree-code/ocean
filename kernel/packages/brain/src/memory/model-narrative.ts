@@ -116,7 +116,7 @@ export function parseResult(stdout: string): ModelNarrative | null {
 /**
  * Best-effort, cost-conscious human narrative via a cheap headless model call.
  * Returns null on any failure (auth, timeout, parse error) so the caller falls
- * back to the deterministic heuristic in daily-narrative.ts. Never throws.
+ * back to the deterministic heuristic. Never throws.
  *
  * Guarded against recursion: the spawned call carries OCEAN_NARRATIVE_CALL=1,
  * and session-closeout.ts skips calling this again when that flag is already

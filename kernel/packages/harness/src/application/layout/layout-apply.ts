@@ -51,7 +51,7 @@ type PointerBackup = {
   original: string;
   applied?: string;
 };
-export type LayoutJournal = {
+type LayoutJournal = {
   version: 1;
   root: string;
   home: string;
@@ -140,7 +140,7 @@ async function pointerState(pointer: PointerBackup): Promise<string> {
 }
 
 // `<p>/brain/x` → `<p>/x` and `<p>/kernel/bridge/x` → `<p>/bridge/x`, by the plan's own pattern.
-export function repoint(
+function repoint(
   text: string,
   root: string,
   home: string,

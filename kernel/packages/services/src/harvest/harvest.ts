@@ -79,7 +79,7 @@ export type DaySession = {
 
 export type HarvestItem = { kind: Kind; text: string; session: DaySession };
 
-export type HarvestLedger = {
+type HarvestLedger = {
   date: string;
   created: string[];
   updated: { file: string; copy: string }[];
@@ -115,7 +115,7 @@ async function markdownIn(dir: string, skipArchive = true): Promise<string[]> {
   return files.sort();
 }
 
-export async function daySessions(date: string): Promise<DaySession[]> {
+async function daySessions(date: string): Promise<DaySession[]> {
   const sessions: DaySession[] = [];
   for (const file of await markdownIn(
     path.join(sessionsRoot(), date.slice(0, 7)),
@@ -167,7 +167,7 @@ export function sectionItems(text: string, heading: string): string[] {
 
 // A record written with sections (Goal, Outcome, Decisions, …) can be mined here; an older dump
 // (one "What happened" paragraph) needs the skill's reading.
-export const structured = (session: DaySession) =>
+const structured = (session: DaySession) =>
   /^## (Goal|Outcome|Decisions|Learned)$/m.test(session.text);
 
 // An item tagged [unverified] (T-329 phase 2) is an assistant claim nobody confirmed and no tool

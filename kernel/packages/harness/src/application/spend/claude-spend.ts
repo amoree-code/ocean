@@ -10,7 +10,7 @@ import { costOf, PRICES_AS_OF, priceFor, type Usage } from "./claude-prices.js";
 // and request id. Session capture's own calls run in bridge/state/memory/extract and are
 // counted here as "capture"; the extraction log adds what they cannot show (failures, why).
 
-export type SpendKind = "interactive" | "subagent" | "capture";
+type SpendKind = "interactive" | "subagent" | "capture";
 
 export type SpendRecord = {
   at: number;
@@ -261,10 +261,10 @@ export type SpendReport = {
   notCounted: string;
 };
 
-export const LONG_CONTEXT = 100_000;
-export const SESSION_FLAG_COST = 15;
-export const IDLE_FLAG_COST = 0.5;
-export const FAILURE_RUN_FLAG = 5;
+const LONG_CONTEXT = 100_000;
+const SESSION_FLAG_COST = 15;
+const IDLE_FLAG_COST = 0.5;
+const FAILURE_RUN_FLAG = 5;
 
 const pad = (value: number) => String(value).padStart(2, "0");
 const hourOf = (at: number) => pad(new Date(at).getHours());

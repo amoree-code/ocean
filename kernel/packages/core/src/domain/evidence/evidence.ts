@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 const evidenceResultSchema = z.enum(["proven", "not_proven", "limitation"]);
-export const evidenceSchema = z.object({
+const evidenceSchema = z.object({
   evidenceId: z.string().min(1),
   sessionId: z.string().min(1),
   type: z.string().min(1),

@@ -137,7 +137,7 @@ export const PROFILE_DEFAULT_GROUPS: Record<string, string[]> = {
   ],
 };
 
-export function groupOf(tool: string): string | null {
+function _groupOf(tool: string): string | null {
   for (const [name, group] of Object.entries(TOOL_GROUPS))
     if (group.tools.includes(tool)) return name;
   return null;
@@ -160,7 +160,7 @@ const SELECTION_TTL_MS = 24 * 60 * 60 * 1000;
 
 // One key per folder however it is spelled: the hook and the server may see a symlinked path,
 // or (Windows) an 8.3 short name or another letter case, for the same folder.
-export function selectionKey(cwd: string): string {
+function selectionKey(cwd: string): string {
   let folder = path.resolve(cwd);
   try {
     folder = realpathSync.native(folder);
@@ -235,7 +235,7 @@ export async function writeToolSelection(
 // or must reach a newly opened tool through `ocean_call` (layer 3). Keyed by the MCP
 // `clientInfo.name` it sends at initialize. Every value comes from an `ocean mcp probe-client`
 // run (docs: client-matrix.md); a client missing here has not been probed yet.
-export const CLIENT_RELISTS: Record<string, boolean> = {
+const CLIENT_RELISTS: Record<string, boolean> = {
   "codex-mcp-client": false, // Codex 0.156.1, 2026-11-28
   "gemini-cli-mcp-client": true, // Gemini CLI 0.61.0, 2026-11-28
   Cursor: false, // cursor-agent (clientInfo 1.0.0), 2026-11-28
@@ -247,7 +247,7 @@ export const CLIENT_RELISTS: Record<string, boolean> = {
 
 // Clients whose `clientInfo.name` ends in the MCP server's own name (`<prefix><server>`), so one
 // entry covers `ocean`, `ocean-gateway` and any other server name.
-export const CLIENT_RELISTS_BY_PREFIX: Record<string, boolean> = {
+const CLIENT_RELISTS_BY_PREFIX: Record<string, boolean> = {
   "local-agent-mode-": false, // Claude Desktop chat agent (clientInfo 1.0.0), 2026-11-28
 };
 

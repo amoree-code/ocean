@@ -107,7 +107,7 @@ export function startBackgroundRhythm(): void {
 
 // Scheduled agent runs (T-322): each guarded schedule that is due, at most hourly. Schedules
 // without a guard never run (local-scheduler.ts).
-export function startBackgroundSchedules(): void {
+function startBackgroundSchedules(): void {
   if (process.env.OCEAN_NO_PULL_ON_START === "1") return;
   try {
     spawn(process.execPath, [process.argv[1], "schedule", "run-due"], {

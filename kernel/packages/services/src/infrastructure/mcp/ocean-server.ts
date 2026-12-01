@@ -272,7 +272,7 @@ function withContextAck(list: McpTool[]): McpTool[] {
 
 // The seconds the background capture waits first, so the app has written the turn that asked
 // for the save to its local store before it is read.
-export const DESKTOP_SAVE_WAIT_SECONDS = 20;
+const DESKTOP_SAVE_WAIT_SECONDS = 20;
 
 // A detached `ocean desktop …` run, so a model call or a wait never holds the tool call open.
 function startDesktop(args: string[]): boolean {
@@ -850,9 +850,9 @@ const tools = new McpToolRegistry(
 // for the user: no API, deep link or MCP call. Chat can propose the skill itself, though: Claude
 // Desktop chat shows a skill card the user saves with one click (T-328, 2026-11-24), so the
 // click stays inside the chat; a .skill file is the fallback.
-export const CHAT_SKILL_DIR = "ocean-memory";
+const CHAT_SKILL_DIR = "ocean-memory";
 
-export async function chatSkillInstall(): Promise<{
+async function chatSkillInstall(): Promise<{
   skill: string;
   file: string;
   content: string;

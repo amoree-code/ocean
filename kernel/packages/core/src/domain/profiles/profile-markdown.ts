@@ -8,7 +8,7 @@ const FENCE = /^---[ \t]*\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)/;
 
 // The body is normalized (LF, trimmed) so an editor's trailing newline never changes the
 // profile's identity.
-export function normalizeInstructions(text: string): string {
+function normalizeInstructions(text: string): string {
   return text.replace(/\r\n?/g, "\n").trim();
 }
 

@@ -8,7 +8,7 @@ import { auditFile } from "./memory-paths.js";
 // The memory audit log and the memory settings (T-296). Every mutation appends one line, so
 // history and restore read from one place; the log holds hashes and paths, never content.
 
-export type MemoryAction =
+type MemoryAction =
   | "create"
   | "update"
   | "propose"
@@ -52,7 +52,7 @@ export type MemorySettings = {
   sessionFacts: boolean | null;
 };
 
-export const DEFAULT_RETENTION_DAYS = 90;
+const DEFAULT_RETENTION_DAYS = 90;
 
 export function sha256(content: string): string {
   return createHash("sha256").update(content).digest("hex");
@@ -141,7 +141,7 @@ export type AuditSummary = {
   entries: AuditEntry[];
 };
 
-export function auditClient(entry: AuditEntry): string {
+function auditClient(entry: AuditEntry): string {
   return entry.source.split(":")[0] || "unknown";
 }
 

@@ -17,7 +17,7 @@ import { sessionTokens } from "../runs/session-tokens.js";
 
 const VERIFY_TIMEOUT_MS = 5 * 60_000;
 
-export function verifyPasses(command: string, cwd: string): Promise<boolean> {
+function verifyPasses(command: string, cwd: string): Promise<boolean> {
   return new Promise((resolve) => {
     execFile(
       "sh",
@@ -28,7 +28,7 @@ export function verifyPasses(command: string, cwd: string): Promise<boolean> {
   });
 }
 
-export async function tokensOfSession(
+async function tokensOfSession(
   sessionId: string,
   openStore: SessionStoreFactory,
 ): Promise<number> {

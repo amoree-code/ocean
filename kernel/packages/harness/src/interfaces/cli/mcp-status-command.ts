@@ -22,7 +22,7 @@ import { CLIENT_ADAPTERS } from "../../application/clients/registry.js";
 import { oceanVersion } from "../../version.js";
 import { gatewayClientFor } from "./mcp-gateway-command.js";
 
-export type ServerStatus = {
+type ServerStatus = {
   name: string;
   version: string;
   runs: string;
@@ -92,7 +92,7 @@ async function check(
 // `ocean mcp status [--check] [--json]`: every installed MCP server in one view — how it runs,
 // whether it can start and why not, the values it needs and where each comes from, and which
 // clients reach it. `--check` starts each one and counts its tools.
-export async function mcpStatus(
+async function mcpStatus(
   options: { check?: boolean; timeoutMs?: number } = {},
 ): Promise<{
   gatewayDefault: string;

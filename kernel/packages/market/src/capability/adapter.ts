@@ -2,13 +2,13 @@ import type { CapabilityManifest } from "@ocean/core/domain/capabilities/capabil
 
 // What an adapter receives once the envelope is valid, the content is fetched and verified, and
 // consent has been given. `contentDir` holds the verified, content-addressed payload.
-export type CapabilityInstallContext<TSpec> = {
+type CapabilityInstallContext<TSpec> = {
   manifest: CapabilityManifest;
   spec: TSpec;
   contentDir: string;
 };
 
-export type CapabilityUninstallContext<TSpec> = {
+type CapabilityUninstallContext<TSpec> = {
   manifest: CapabilityManifest;
   spec: TSpec;
 };

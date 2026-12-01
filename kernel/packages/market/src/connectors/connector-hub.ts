@@ -177,7 +177,7 @@ export type ScoutProfile = {
   composio: string[];
 };
 
-export function scoutTerms(profile: ScoutProfile, max = 4): string[] {
+function scoutTerms(profile: ScoutProfile, max = 4): string[] {
   const terms = [
     ...profile.connectors,
     ...profile.triggers.filter((term) => term.length > 3),

@@ -51,8 +51,8 @@ import type { LearnedSignal } from "./lesson-learning.js";
 import { isTrivialSession, type ModelNarrative } from "./model-narrative.js";
 import type { SessionDigest } from "./session-facts.js";
 
-// Same fallback title stamped on a session with no explicit title (see
-// daily-narrative.ts) — never meaningful content on its own.
+// Same fallback title stamped on a session with no explicit title — never meaningful
+// content on its own.
 const GENERIC_TITLE =
   /^(claude|codex|hermes|kimi|gemini|copilot|kilo|antigravity|openhands) session$/i;
 
@@ -135,7 +135,7 @@ async function recordHead(file: string): Promise<string> {
  * The live record of one session in 01-daily/sessions/YYYY-MM/ (archive/ is history and is never
  * rewritten). When an older duplicate exists, the digest record wins over a closeout one.
  */
-export async function findSessionRecord(
+async function findSessionRecord(
   sessionId: string,
 ): Promise<SessionRecord | null> {
   const root = oceanPath(DAILY_DIR, "sessions");
@@ -162,7 +162,7 @@ export async function findSessionRecord(
 }
 
 // Records written before `source:` existed carry the chat summary's verification line instead.
-export function isDigestRecord(text: string): boolean {
+function isDigestRecord(text: string): boolean {
   return (
     /^source: "digest"$/m.test(text) ||
     text.includes("NOT PROVEN — summarized from a chat")
@@ -172,7 +172,7 @@ export function isDigestRecord(text: string): boolean {
 const PLACEHOLDER = /^(not stated\.?|no objective was captured\.?)$/i;
 
 /** A digest record read back into the digest it was written from. */
-export function recordDigest(text: string): SessionDigest {
+function recordDigest(text: string): SessionDigest {
   const section = (heading: string) => {
     const start = text.indexOf(`\n## ${heading}\n`);
     if (start < 0) return "";
@@ -207,7 +207,7 @@ const MERGED_ITEMS = 5;
  * Two stretches of one conversation as one account: what it set out to do comes from the first,
  * where it ended from the latest, and what remains to do only from the latest that said anything.
  */
-export function mergeDigests(
+function mergeDigests(
   earlier: SessionDigest,
   later: SessionDigest,
 ): SessionDigest {
@@ -271,14 +271,14 @@ function closeoutActivity(
 /**
  * One session record per session in 01-daily/sessions/YYYY-MM/ (T-314; was 00-inbox/brain-dump/),
  * separate from the machine-oriented kernel/bridge/sessions/summaries/ dump. Prefers
- * the cheap model narrative (see model-narrative.ts) and falls back to the
- * same deterministic heuristics as daily-narrative.ts when it is unavailable.
+ * the cheap model narrative (see model-narrative.ts) and falls back to a
+ * deterministic heuristic when it is unavailable.
  * When lesson-learning.ts already found signals for this session (corrections,
  * repeated procedures, explicit decisions), they're mirrored under
  * "## Signals" — the same events already surfaced in brain/01-daily/, so a
  * later cross-session sweep has one place to look instead of two.
  *
- * Skipped for the same low-value case daily-narrative.ts skips: a generic
+ * Skipped for the low-value case: a generic
  * title with no real (git) project behind it — nothing a human would want to
  * read later.
  */

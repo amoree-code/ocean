@@ -18,7 +18,7 @@ import type { SignatureStats } from "./telemetry.js";
 // how the failure is guarded: when an absorbed signature comes back, telemetry proposes
 // climbing one rung and the owner approves with `ocean failures climb`.
 
-export const RUNGS = ["lesson", "doctor", "test"] as const;
+const RUNGS = ["lesson", "doctor", "test"] as const;
 export type Rung = (typeof RUNGS)[number];
 // F4: absorb with the cheapest mechanism first, in this order.
 export const ABSORB_MECHANISMS = [
@@ -28,7 +28,7 @@ export const ABSORB_MECHANISMS = [
   "skill-edit",
   "new-skill",
 ] as const;
-export type AbsorbMechanism = (typeof ABSORB_MECHANISMS)[number];
+type AbsorbMechanism = (typeof ABSORB_MECHANISMS)[number];
 export type FailureStatus = "open" | "fix-landing" | "absorbed";
 
 export type FailureRecord = {
@@ -47,7 +47,7 @@ export type FailureRecord = {
   updated: string;
 };
 
-export class FailureRecordError extends Error {}
+class FailureRecordError extends Error {}
 
 const ID_PATTERN = /^[a-z0-9][a-z0-9-]{0,80}$/;
 const SIGNATURE_PATTERN = /^[a-z]+\/[A-Za-z_]+\/[0-9a-f]{8}$/;
@@ -90,7 +90,7 @@ function parse(source: string): FailureRecord | null {
   };
 }
 
-export async function readFailure(id: string): Promise<FailureRecord | null> {
+async function _readFailure(id: string): Promise<FailureRecord | null> {
   if (!ID_PATTERN.test(id)) throw new FailureRecordError(`Invalid id: ${id}`);
   const source = await readFile(failureFile(id), "utf8").catch(() => null);
   return source === null ? null : parse(source);

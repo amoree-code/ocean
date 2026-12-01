@@ -64,7 +64,7 @@ export async function rulesPointer(): Promise<string | null> {
 // the list from `ocean_context`.
 
 export const POLICY_DIGEST_MAX_BYTES = 200;
-export const POLICIES_PER_PROMPT = 2;
+const POLICIES_PER_PROMPT = 2;
 
 export type PolicyEntry = {
   name: string;
