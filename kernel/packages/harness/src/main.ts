@@ -10,8 +10,23 @@ const { commandRegistry } = await import(
 const { renderCommandHelp, renderHelp, wantsCommandHelp } = await import(
   "./interfaces/cli/help-command.js"
 );
+const { resolveAlias } = await import("./interfaces/cli/command-aliases.js");
 const { onboard } = await import("./interfaces/cli/onboard-command.js");
 const { oceanVersion } = await import("./version.js");
+
+// A name that was merged into another command (`ocean loop` is now `ocean tasks loop`) runs the
+// new command. On a terminal it says so; a hook, shim or service that still uses the old name
+// gets no extra line.
+const renamed = process.argv[2]
+  ? resolveAlias(process.argv[2], process.argv.slice(3))
+  : null;
+if (renamed) {
+  if (process.stderr.isTTY || process.env.OCEAN_ALIAS_NOTICE === "1")
+    console.error(
+      `ocean ${process.argv[2]} is now: ocean ${renamed.join(" ")}`,
+    );
+  process.argv = [...process.argv.slice(0, 2), ...renamed];
+}
 
 const command = process.argv[2] === "--yes" ? undefined : process.argv[2];
 

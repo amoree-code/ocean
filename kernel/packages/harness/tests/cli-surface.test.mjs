@@ -6,6 +6,10 @@ import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 import { promisify } from "node:util";
+import {
+  commandAliases,
+  resolveAlias,
+} from "../dist/interfaces/cli/command-aliases.js";
 import { commandRegistry } from "../dist/interfaces/cli/command-registry.js";
 import {
   commandHelp,
@@ -31,42 +35,28 @@ test("CLI help exposes every top-level command", () => {
   assert.equal(result.status, 0, result.stderr);
   for (const command of [
     "setup",
+    "uninstall",
+    "doctor",
+    "policy",
     "context",
     "project",
     "tasks",
-    "policy",
-    "lifecycle",
-    "doctor",
-    "repair",
+    "sessions",
     "run",
     "profiles",
-    "session",
-    "service",
-    "intercept",
-    "operate",
-    "gateway",
     "schedule",
-    "client",
+    "service",
+    "cost",
     "clients",
-    "install",
-    "update",
-    "remove",
-    "auth",
+    "connectors",
     "mcp",
+    "skills",
     "browser",
     "memory",
-    "pull",
-    "observe",
     "capture",
-    "handoff",
-    "idea",
-    "daily",
-    "skill",
-    "catalog",
+    "day",
+    "health",
     "obsidian",
-    "hook",
-    "migrate",
-    "env",
   ])
     assert.match(result.stdout, new RegExp(`\\b${command}\\b`), command);
 });
@@ -172,9 +162,11 @@ test("help after subcommand arguments prints usage and changes no files, clients
     ["operate", "what", "does", "-h", "do"],
   ]) {
     const { stdout } = await run(process.execPath, [cli, ...argv], { env });
+    // An old name prints the usage of the command it became.
+    const expected = (resolveAlias(argv[0], argv.slice(1)) ?? argv)[0];
     assert.match(
       stdout,
-      new RegExp(`^Usage: ocean ${argv[0]}\\b`),
+      new RegExp(`^Usage: ocean ${expected}\\b`),
       argv.join(" "),
     );
   }
@@ -236,4 +228,89 @@ test("the README command map has a row for every registered command", async () =
       ),
       `README command map is missing ${command}`,
     );
+});
+
+test("every old command name is an alias of a registered command and not itself registered", () => {
+  for (const [old, rewrite] of Object.entries(commandAliases)) {
+    assert.equal(commandRegistry[old], undefined, `${old} is both`);
+    const target = resolveAlias(old, [])[0];
+    assert.ok(commandRegistry[target], `${old} points at unknown ${target}`);
+    assert.ok(typeof rewrite === "function" || rewrite.length > 0, old);
+  }
+  assert.equal(resolveAlias("toString", []), null);
+  assert.equal(resolveAlias("constructor", []), null);
+});
+
+test("old command names rewrite to the new command line with their arguments kept", () => {
+  const cases = [
+    [
+      ["loop", "status"],
+      ["tasks", "loop", "status"],
+    ],
+    [
+      ["pull", "--yes", "--daily"],
+      ["capture", "import", "--yes", "--daily"],
+    ],
+    [
+      ["rhythm", "--yes"],
+      ["day", "auto", "--yes"],
+    ],
+    [
+      ["upkeep", "--if-due"],
+      ["health", "nightly", "--if-due"],
+    ],
+    [
+      ["client", "status", "--json"],
+      ["clients", "wrappers", "--json"],
+    ],
+    [
+      ["client", "sync"],
+      ["clients", "sync"],
+    ],
+    [
+      ["install", "claude", "--yes"],
+      ["clients", "install", "claude", "--yes"],
+    ],
+    [
+      ["intent", "classify", "do x"],
+      ["run", "--op", "--dry", "do x"],
+    ],
+    [
+      ["distill", "--week", "--yes"],
+      ["day", "week", "--yes"],
+    ],
+    [
+      ["distill", "--month", "--yes"],
+      ["day", "month", "--yes"],
+    ],
+    [
+      ["skill", "list"],
+      ["skills", "list"],
+    ],
+    [
+      ["lifecycle", "--complete"],
+      ["policy", "checkpoint", "--complete"],
+    ],
+  ];
+  for (const [input, output] of cases)
+    assert.deepEqual(
+      resolveAlias(input[0], input.slice(1)),
+      output,
+      input.join(" "),
+    );
+});
+
+test("an old command name runs the new command and, on a terminal, says what it became", () => {
+  const result = spawnSync(process.execPath, [cli, "skill", "--help"], {
+    encoding: "utf8",
+    env: { ...process.env, OCEAN_ALIAS_NOTICE: "1" },
+  });
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /^Usage: ocean skills\b/);
+  assert.match(result.stderr, /ocean skill is now: ocean skills --help/);
+  const quiet = spawnSync(process.execPath, [cli, "skill", "--help"], {
+    encoding: "utf8",
+    env: { ...process.env, OCEAN_ALIAS_NOTICE: "" },
+  });
+  assert.equal(quiet.stderr, "");
 });
