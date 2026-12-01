@@ -54,7 +54,7 @@ Corrections are additive evidence. A correction writes a new record with an expl
 ## CLI and MCP
 
 Simple deterministic reads use the local CLI/application operation path and do not
-require an MCP round trip. `ocean operate <request>` classifies the request and executes
+require an MCP round trip. `ocean run --op <request>` classifies the request and executes
 only the mapped bounded operation. Writes remain refused unless the caller supplies the
 existing explicit approval contract.
 

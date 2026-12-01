@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { containsKnownSecret } from "../redaction/redaction.js";
+import { containsKnownSecret } from "./redaction.js";
 
 // T-339 P3 (plan §3.1): one entry per external service. An entry says where a connector comes
 // from and how it signs in; it never carries a credential. Live copies sit under

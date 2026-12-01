@@ -84,9 +84,9 @@ lifecycle (see [sessions.md](sessions.md#status-lifecycle)); `cancelled` is term
 
 ## Installation and bypass boundaries
 
-`ocean install` uses only cataloged package-manager recipes and requires `--yes`. Unknown
-clients and arbitrary URLs are rejected. `ocean update` repeats the approved recipe; `ocean
-remove` removes only Ocean registration, wrappers, and receipts. Provider binaries, user data,
+`ocean clients install` uses only cataloged package-manager recipes and requires `--yes`. Unknown
+clients and arbitrary URLs are rejected. `ocean clients update` repeats the approved recipe; `ocean
+clients remove` removes only Ocean registration, wrappers, and receipts. Provider binaries, user data,
 and provider-owned credentials remain outside Ocean ownership.
 
 Native desktop clients, absolute-path launches, unconfigured shells, and operating-system

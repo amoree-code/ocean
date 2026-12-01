@@ -1,7 +1,7 @@
 import type {
   HeadlessResult,
   RuntimeEvent,
-} from "@ocean/core/domain/process/process-events.js";
+} from "@ocean/core/domain/process-events.js";
 import type {
   ChatReply,
   ChatRequest,
@@ -9,7 +9,7 @@ import type {
   CompletionProvider,
   CompletionRequest,
 } from "@ocean/core/domain/providers/provider.js";
-import { redactRuntimeText } from "@ocean/core/domain/redaction/redaction.js";
+import { redactRuntimeText } from "@ocean/core/domain/redaction.js";
 import { DEFAULT_MAX_OUTPUT_BYTES } from "../process/cli-process.js";
 
 // OpenAI-compatible chat completions over built-in fetch (T-245 Phase 4). Endpoints and

@@ -41,7 +41,7 @@ lifecycle, and evidence, but it does not claim provider-native policy control.
 Context transport is provider-specific. Hermes currently receives a partial
 environment hint; Claude's verified context injection is limited to print mode;
 the other provider adapters are proven for headless prompt transport, not for
-interactive context injection. `ocean client status` and `ocean session show`
+interactive context injection. `ocean clients wrappers` and `ocean sessions show`
 expose the actual entry contract instead of treating every interactive CLI as a
 full Ocean head.
 

@@ -4,7 +4,7 @@ import {
   RECORD_TYPES,
   recordFolder,
 } from "@ocean/brain/memory/fact-routing.js";
-import { redactSecrets } from "@ocean/core/domain/redaction/redaction.js";
+import { redactSecrets } from "@ocean/core/domain/redaction.js";
 import { atomicWrite } from "@ocean/core/shared/fs-utils.js";
 import {
   INBOX_DIR,

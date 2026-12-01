@@ -7,7 +7,7 @@ import {
   isValidPrefix,
   parseTaskId,
   taskIdSpellings,
-} from "@ocean/core/domain/tasks/task-id.js";
+} from "@ocean/core/domain/task-id.js";
 
 test("parseTaskId reads any case and normalises the prefix", () => {
   assert.deepEqual(parseTaskId("T-45"), { prefix: "T", number: 45 });

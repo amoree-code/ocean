@@ -164,8 +164,8 @@ frontmatter, directory name, and `skills/index.json` entry. It is a development 
 runtime skill loading does not invoke CI tooling.
 
 Completed sessions can produce a bounded, redacted skill candidate with
-`ocean skill learn <session-id>`. The candidate is stored privately with its source session
-and remains inactive until an owner explicitly runs `ocean skill review <id> promoted`.
+`ocean skills learn <session-id>`. The candidate is stored privately with its source session
+and remains inactive until an owner explicitly runs `ocean skills review <id> promoted`.
 
 ## Suggesting a profile for a task (T-296)
 

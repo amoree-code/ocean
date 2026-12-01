@@ -1,9 +1,6 @@
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
-import {
-  parseTaskId,
-  taskIdSpellings,
-} from "@ocean/core/domain/tasks/task-id.js";
+import { parseTaskId, taskIdSpellings } from "@ocean/core/domain/task-id.js";
 import { parseFrontmatter } from "@ocean/core/shared/fs-utils.js";
 import {
   BRAIN_RECORD_DIRS,

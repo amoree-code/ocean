@@ -77,7 +77,7 @@ stops at 1.1.0 and points here.
   Windows) that keeps the local runtime running.
 
 It never writes inside the installed package. `ocean setup --help` shows its options. Running
-`ocean` with no command starts a short first-run guide; `ocean onboard --status` shows its
+`ocean` with no command starts a short first-run guide; `ocean setup onboard --status` shows its
 steps without running them.
 
 ## First useful workflow
@@ -209,15 +209,15 @@ by name from any registered client. The core loop:
 
 Alongside them: `business-logic`, `design-thinking`, `graft`, `loop`, and `use-browser`.
 See [skills/index.json](packages/cli/skills/index.json) for the current catalog.
-`ocean skill learn <completed-session-id>` extracts a candidate skill from a finished
-session, and `ocean skill review <candidate-id> promoted` activates it.
+`ocean skills learn <completed-session-id>` extracts a candidate skill from a finished
+session, and `ocean skills review <candidate-id> promoted` activates it.
 
 Skills reach every client by themselves. At each session start Ocean copies any new or updated
 skill — the engine's core skills, and the ones in the skill hub (`bridge/skills/`, where
-`ocean market install` puts a skill and where you can make your own) — into Claude, Codex,
-Gemini and Hermes. `ocean market install|update` copies at once, and `ocean market uninstall`
+`ocean connectors market install` puts a skill and where you can make your own) — into Claude, Codex,
+Gemini and Hermes. `ocean connectors market install|update` copies at once, and `ocean connectors market uninstall`
 removes the copies it made. A copy you edited inside a client after Ocean's version is left as
-you wrote it. `ocean skill sync` still does the core skills by hand.
+you wrote it. `ocean skills sync` still does the core skills by hand.
 
 ## Public engine, private workspace, machine state
 
@@ -253,7 +253,7 @@ privacy scan flags (home paths, e-mail addresses, credential shapes). The source
 - Text Ocean keeps from a session — summaries, promoted results, handoffs — passes through
   redaction of secret shapes and your home-directory paths first.
 - The MCP server is local `stdio` only; nothing listens on the network unless you start
-  `ocean gateway` (127.0.0.1, token required).
+  `ocean service webhook` (127.0.0.1, token required).
 
 See [Security](docs/security.md) for the workspace boundary and access control.
 

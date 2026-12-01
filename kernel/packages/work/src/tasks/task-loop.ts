@@ -7,7 +7,7 @@ import {
   guardProblems,
   type LoopGuard,
 } from "@ocean/core/domain/runs/loop-guard.js";
-import { TASK_ID } from "@ocean/core/domain/tasks/task-id.js";
+import { TASK_ID } from "@ocean/core/domain/task-id.js";
 import {
   oceanPath,
   projectDir,

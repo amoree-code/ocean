@@ -3,14 +3,14 @@ import type {
   HeadlessRequest,
   HeadlessResult,
   RuntimeEvent,
-} from "@ocean/core/domain/process/process-events.js";
+} from "@ocean/core/domain/process-events.js";
 import { ownsGroup, superviseProcess } from "./process-supervisor.js";
 
 // Process contracts live in the domain layer; re-exported here for existing callers.
 export type {
   HeadlessRequest,
   HeadlessResult,
-} from "@ocean/core/domain/process/process-events.js";
+} from "@ocean/core/domain/process-events.js";
 
 // Applied whenever a caller doesn't pass an explicit maxOutputBytes, so a headless run
 // without a budget contract can never buffer unbounded output (disk/memory exhaustion,

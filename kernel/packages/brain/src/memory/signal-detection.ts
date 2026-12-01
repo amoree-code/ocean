@@ -1,4 +1,4 @@
-import { redactRuntimeText } from "@ocean/core/domain/redaction/redaction.js";
+import { redactRuntimeText } from "@ocean/core/domain/redaction.js";
 import type { SessionEvent } from "@ocean/core/domain/sessions/session.js";
 
 // What a session shows that is worth remembering (T-230). Pure: reads events, writes nothing.

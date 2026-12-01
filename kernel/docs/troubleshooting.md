@@ -36,7 +36,7 @@ as the prompt text (`src/main.ts`), so pass it last.
 
 `resumeAgent` only supports sessions whose `provider` is `claude` and that already recorded
 a `providerSessionId` from a prior run (see [sessions.md](sessions.md#cli-usage)). Check
-`ocean session show <id>` — if `providerSessionId` is `null`, the original run never
+`ocean sessions show <id>` — if `providerSessionId` is `null`, the original run never
 reported one (the provider's stdout never emitted a `session_id` field), and that session
 cannot be resumed.
 
@@ -49,7 +49,7 @@ cannot be resumed.
   check credentials.
 - The default subprocess timeout is 60,000 ms; a run that legitimately needs longer will be
   killed with `SIGTERM` and reported as exit code `124`. Inspect
-  `ocean session show <id>` and its events for the `process_exit` payload.
+  `ocean sessions show <id>` and its events for the `process_exit` payload.
 
 ## Workspace ends up in the wrong place
 

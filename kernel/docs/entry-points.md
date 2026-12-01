@@ -39,11 +39,11 @@ conversation capture for raw terminal bytes.
 Inspect the boundary with:
 
 ```bash
-ocean client status
-ocean client doctor
-ocean client doctor /absolute/path/to/native/provider
-ocean session show <session-id>
-ocean session events <session-id>
+ocean clients wrappers
+ocean clients doctor
+ocean clients doctor /absolute/path/to/native/provider
+ocean sessions show <session-id>
+ocean sessions events <session-id>
 ```
 
 ### Managed interactive session
@@ -56,8 +56,8 @@ complete merely because a PTY starts successfully.
 Start the managed boundary explicitly with:
 
 ```bash
-ocean client open hermes
-ocean client open claude
+ocean clients open hermes
+ocean clients open claude
 ```
 
 The command owns the PTY and records a `managed-partial` entry contract. The
@@ -78,7 +78,7 @@ desktop integration is governed only when its supported wrapper setting points t
 an Ocean shim and a real process inspection verifies the result. Otherwise the
 session is `bypass` or `not proven`.
 
-Passing an observed native path to `ocean client doctor` reports the bypass
+Passing an observed native path to `ocean clients doctor` reports the bypass
 explicitly; it does not rewrite client configuration or credentials.
 
 ## Session contract

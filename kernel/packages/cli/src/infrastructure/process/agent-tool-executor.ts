@@ -1,6 +1,6 @@
 import { mkdir, readdir, readFile, stat } from "node:fs/promises";
 import path from "node:path";
-import { containsKnownSecret } from "@ocean/core/domain/redaction/redaction.js";
+import { containsKnownSecret } from "@ocean/core/domain/redaction.js";
 import type {
   ToolArguments,
   ToolName,

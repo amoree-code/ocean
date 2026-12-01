@@ -5,7 +5,7 @@ import {
   isValidPrefix,
   LEGACY_PREFIX,
   parseTaskId,
-} from "@ocean/core/domain/tasks/task-id.js";
+} from "@ocean/core/domain/task-id.js";
 import { atomicWrite } from "@ocean/core/shared/fs-utils.js";
 import {
   isWorkspaceProject,

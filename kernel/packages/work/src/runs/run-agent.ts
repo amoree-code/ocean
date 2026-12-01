@@ -12,7 +12,7 @@ import type { ContextReference } from "@ocean/core/domain/context/context.js";
 import { validateContextManifest } from "@ocean/core/domain/context/context-validator.js";
 import type { AgentRuntimeDeps } from "@ocean/core/domain/ports/runtime-ports.js";
 import type { SessionStorePort } from "@ocean/core/domain/ports/session-store-port.js";
-import type { RuntimeEvent } from "@ocean/core/domain/process/process-events.js";
+import type { RuntimeEvent } from "@ocean/core/domain/process-events.js";
 import {
   isApiClient,
   profileIdentity,
@@ -23,7 +23,7 @@ import type {
   CompletionProvider,
   HeadlessProvider,
 } from "@ocean/core/domain/providers/provider.js";
-import { redactRuntimeText } from "@ocean/core/domain/redaction/redaction.js";
+import { redactRuntimeText } from "@ocean/core/domain/redaction.js";
 import {
   buildExecutionPlan,
   type ExecutionPlan,
