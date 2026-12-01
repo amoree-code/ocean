@@ -3,7 +3,7 @@ import { mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
-import { promoteSessionToKnowledge } from "@ocean/brain/memory/session-promotion.js";
+import { promoteSessionToKnowledge } from "@ocean/brain/sessions-capture/session-promotion.js";
 import { KNOWLEDGE_DIR, PERSONAL_DIR } from "@ocean/core/shared/paths.js";
 import { openSessionStore } from "@ocean/work/infrastructure/persistence/session-store.js";
 import { defaultSessionStoreFactory } from "../dist/composition/runtime.js";

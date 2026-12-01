@@ -6,7 +6,7 @@ import {
   brainNeighbors,
   brainRead,
   brainSearch,
-} from "@ocean/brain/brain/brain-service.js";
+} from "@ocean/brain/brain-service.js";
 import { memorySettings } from "@ocean/brain/memory/memory-audit.js";
 import {
   fileProposal,
@@ -22,8 +22,8 @@ import {
   readMemoryRecord,
   writeMemoryRecord,
 } from "@ocean/brain/memory/memory-write.js";
-import { lookupPerson } from "@ocean/brain/memory/people.js";
-import { promoteSessionToKnowledge } from "@ocean/brain/memory/session-promotion.js";
+import { lookupPerson } from "@ocean/brain/people/people.js";
+import { promoteSessionToKnowledge } from "@ocean/brain/sessions-capture/session-promotion.js";
 import { isValidProjectId } from "@ocean/core/domain/context/project-id.js";
 import type { McpTool } from "@ocean/core/domain/mcp/mcp-contract.js";
 import {

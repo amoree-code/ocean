@@ -11,13 +11,13 @@ import {
   appendExtractionLog,
   extractedBefore,
   type TokenUsage,
-} from "./extraction-log.js";
+} from "../memory/extraction-log.js";
 import {
   clearExtractionPause,
   type FailureReason,
   readExtractionPause,
   setExtractionPause,
-} from "./extraction-retry.js";
+} from "../memory/extraction-retry.js";
 import {
   FACT_TYPES,
   type FactType,
@@ -26,14 +26,17 @@ import {
   listedProject,
   type ProjectScope,
   projectListLine,
-} from "./fact-routing.js";
-import { readAudit, sha256 } from "./memory-audit.js";
-import { sessionFactsLedgerFile, unroutedFile } from "./memory-paths.js";
+} from "../memory/fact-routing.js";
+import { readAudit, sha256 } from "../memory/memory-audit.js";
+import {
+  sessionFactsLedgerFile,
+  unroutedFile,
+} from "../memory/memory-paths.js";
 import {
   checkContent,
   proposeMemory,
   writeMemoryRecord,
-} from "./memory-write.js";
+} from "../memory/memory-write.js";
 import { type FactTurn, type Triage, triageTurns } from "./session-triage.js";
 
 // Automatic fact capture at the end of a session and before a compaction (T-313). The industry

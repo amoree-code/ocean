@@ -1,8 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { appendFile, mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { syncCaptureInbox } from "@ocean/brain/capture/inbox-sync.js";
 import { syncMemoryIndexes } from "@ocean/brain/memory/index-sync.js";
+import { syncCaptureInbox } from "@ocean/brain/sessions-capture/inbox-sync.js";
 import { validateSessionEntryContract } from "@ocean/core/domain/sessions/entry-contract.js";
 import { localDate } from "@ocean/core/shared/local-date.js";
 import {

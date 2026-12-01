@@ -47,9 +47,9 @@ import {
   gitBranch,
   repoRelative,
 } from "@ocean/core/shared/project-resolution.js";
+import type { SessionDigest } from "../sessions-capture/session-facts.js";
 import type { LearnedSignal } from "./lesson-learning.js";
 import { isTrivialSession, type ModelNarrative } from "./model-narrative.js";
-import type { SessionDigest } from "./session-facts.js";
 
 // Same fallback title stamped on a session with no explicit title — never meaningful
 // content on its own.
