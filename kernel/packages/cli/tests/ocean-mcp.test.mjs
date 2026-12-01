@@ -4,7 +4,7 @@ import { access, mkdir, mkdtemp, realpath, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
-import { reindexBrain } from "@ocean/brain/brain/brain-reindex.js";
+import { reindexBrain } from "@ocean/brain/brain-reindex.js";
 import {
   PROJECTS_DIR,
   STORE_DIR,

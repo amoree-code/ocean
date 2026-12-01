@@ -3,7 +3,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
-import { reindexBrain } from "@ocean/brain/brain/brain-reindex.js";
+import { reindexBrain } from "@ocean/brain/brain-reindex.js";
 import {
   queryTokens,
   selectActiveLessons,

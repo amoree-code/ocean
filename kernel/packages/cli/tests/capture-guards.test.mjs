@@ -234,7 +234,7 @@ test("Codex hook trust: each Ocean hook is matched to its trust key; other hooks
 const WRITERS = [
   "packages/brain/src/memory/brain-dump.ts",
   "packages/brain/src/memory/fact-routing.ts",
-  "packages/brain/src/memory/session-facts.ts",
+  "packages/brain/src/sessions-capture/session-facts.ts",
   "packages/work/src/sessions/hooks/desktop-facts.ts",
   "packages/work/src/sessions/hooks/session-end-hook.ts",
   "packages/work/src/sessions/hooks/session-facts-hook.ts",

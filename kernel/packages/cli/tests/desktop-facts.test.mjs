@@ -211,7 +211,7 @@ test("--since leaves older conversations alone", async () => {
 
 test("the same call returns a digest; the conversation becomes a session record the harvest reads", async () => {
   const { parseDigest, buildFactsPrompt } = await import(
-    "@ocean/brain/memory/session-facts.js"
+    "@ocean/brain/sessions-capture/session-facts.js"
   );
   const { harvestDay, harvestItems } = await import(
     "@ocean/services/harvest/harvest.js"
@@ -415,7 +415,9 @@ test("--latest reads only the newest conversation, at once, and keeps its raw tr
 });
 
 test("free triage: a trivial chat costs no model call and gets a one-line record", async () => {
-  const { triageTurns } = await import("@ocean/brain/memory/session-triage.js");
+  const { triageTurns } = await import(
+    "@ocean/brain/sessions-capture/session-triage.js"
+  );
   await inWorkspace(async (root) => {
     const prompts = [];
     const run = await runDesktopFacts({
@@ -467,7 +469,7 @@ test("free triage: a trivial chat costs no model call and gets a one-line record
 
 test("evidence: a tool-result quote grounds a tool fact; a quote from nowhere is unverified", async () => {
   const { checkedEvidence, isGrounded, parseDigest, itemEvidence, untagged } =
-    await import("@ocean/brain/memory/session-facts.js");
+    await import("@ocean/brain/sessions-capture/session-facts.js");
   const turns = [
     { role: "user", text: "Which Node version does the project pin?" },
     {

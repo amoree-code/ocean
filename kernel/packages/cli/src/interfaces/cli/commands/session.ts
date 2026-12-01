@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
-import { promoteSessionToKnowledge } from "@ocean/brain/memory/session-promotion.js";
+import { promoteSessionToKnowledge } from "@ocean/brain/sessions-capture/session-promotion.js";
 import { oceanPath, oceanRoot, SYSTEM_DIR } from "@ocean/core/shared/paths.js";
 import { resumeAgent } from "@ocean/work/runs/run-agent.js";
 import {

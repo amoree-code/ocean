@@ -3,7 +3,7 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
-import { reindexBrain as reindexBrainRaw } from "@ocean/brain/brain/brain-reindex.js";
+import { reindexBrain as reindexBrainRaw } from "@ocean/brain/brain-reindex.js";
 import {
   planContextRead,
   resolveLadderRung,
@@ -363,7 +363,7 @@ test("context-ladder.ts imports only node:fs/promises, node:path, and the existi
     "node:path",
     "@ocean/core/shared/paths.js",
     "./intent-router.js",
-    "@ocean/brain/brain/brain-service.js",
+    "@ocean/brain/brain-service.js",
     "@ocean/core/domain/ports/brain-index-port.js",
     "@ocean/core/domain/brain/record-scope.js",
     "@ocean/core/shared/fs-utils.js",

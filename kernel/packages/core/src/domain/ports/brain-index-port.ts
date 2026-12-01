@@ -1,7 +1,7 @@
 import type { BrainConformance } from "../brain/brain-record.js";
 
 // Port for the brain (T-228) index driver. application/brain/* depends only on this — the
-// concrete node:sqlite + sqlite-vec implementation lives in infrastructure/brain/brain-index.ts
+// concrete node:sqlite + sqlite-vec implementation lives in brain/src/brain-index.ts
 // and is wired in through composition/runtime.js, never imported directly by application
 // code (enforced by tests/architecture.test.mjs).
 
