@@ -7,14 +7,14 @@ RUN apt-get update \
 WORKDIR /app
 
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
-COPY packages/harness/package.json ./packages/harness/package.json
+COPY packages/cli/package.json ./packages/cli/package.json
 COPY packages/core/package.json ./packages/core/package.json
 COPY packages/connect/package.json ./packages/connect/package.json
 COPY packages/brain/package.json ./packages/brain/package.json
 COPY packages/context/package.json ./packages/context/package.json
 COPY packages/work/package.json ./packages/work/package.json
 COPY packages/services/package.json ./packages/services/package.json
-RUN mkdir -p scripts packages/harness/scripts packages/core
+RUN mkdir -p scripts packages/cli/scripts packages/core
 COPY scripts/prepare-hooks.mjs ./scripts/
 RUN corepack enable && pnpm install --frozen-lockfile
 

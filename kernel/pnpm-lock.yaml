@@ -238,7 +238,7 @@ importers:
         specifier: ^7.0.2
         version: 7.0.2
 
-  packages/harness:
+  packages/cli:
     dependencies:
       '@anthropic-ai/claude-agent-sdk':
         specifier: 0.3.289

@@ -67,7 +67,7 @@ per client and tool; it is how a client's in-app use of Ocean is shown, from Oce
 self-reported name is attribution, not authentication.
 
 Each summary row keeps that raw name and adds `oceanClient` when the name is known (`mcpClients` in
-`packages/harness/src/application/clients/registry.ts`), plus `mode` when the client sends one name
+`packages/cli/src/application/clients/registry.ts`), plus `mode` when the client sends one name
 per mode. Claude Desktop sends two names but no modes: older builds sent `claude-ai` from chat and
 `local-agent-mode-ocean` from agent mode, while current builds send `local-agent-mode-ocean` from
 plain chat too (T-328), so either name is evidence for the one Desktop row. An
@@ -392,7 +392,7 @@ what the user asks for explicitly ("remember this", "forget that").
   an answer, capture is off and `ocean doctor` reports `SESSION_FACTS_UNSET`.
   `ocean memory session-facts [on|off]` shows or changes the answer, and `OCEAN_SESSION_FACTS=on|off`
   overrides it for one process.
-- **Quality.** `harness/tests/fixtures/session-facts/` holds conversations with the facts they
+- **Quality.** `cli/tests/fixtures/session-facts/` holds conversations with the facts they
   should and should not yield: durable facts, none, an invented quote, a corrected assistant guess,
   a pasted key, and an answer in prose. The tests run them against recorded answers.
   `OCEAN_FACTS_EVAL=claude|codex` runs the same fixtures against the live model and prints the
@@ -439,7 +439,7 @@ store. Three things reach it instead:
   install from one, since Desktop keeps a marketplace plugin local and Claude Code already has the
   skill from the sync below.
 - **The same skill in every other client.** `ocean-memory` is also one of the engine's core skills
-  (`packages/harness/skills/core/ocean-memory/`, the same file the upload carries), so the session-start
+  (`packages/cli/skills/core/ocean-memory/`, the same file the upload carries), so the session-start
   skill sync copies it into Claude Code, Codex, Gemini, Cursor, Hermes and Antigravity with no step.
   Only Claude chat and Cowork need the upload above.
 - **The authority line in a tool result.** Hosts that drop `instructions` still show tool results

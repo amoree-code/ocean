@@ -1,7 +1,7 @@
 # The engine marketplace index pins these payloads by content digest
-# (packages/harness/ocean-marketplace.json); CRLF on checkout would change every digest.
-packages/harness/skills/core/** text eol=lf
-packages/harness/market/** text eol=lf
-packages/harness/ocean-marketplace.json text eol=lf
+# (packages/cli/ocean-marketplace.json); CRLF on checkout would change every digest.
+packages/cli/skills/core/** text eol=lf
+packages/cli/market/** text eol=lf
+packages/cli/ocean-marketplace.json text eol=lf
 # kernel/plugins/ocean is generated as a byte copy of the core skill (generate-claude-plugin.mjs).
 plugins/** text eol=lf

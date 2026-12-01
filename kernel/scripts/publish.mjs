@@ -255,7 +255,7 @@ const gateCommands = {
     args: [
       templatePurity,
       "--root",
-      path.join(scratch, "packages", "harness", "templates", "workspace"),
+      path.join(scratch, "packages", "cli", "templates", "workspace"),
       "--optional",
     ],
     findingsExit: 1,

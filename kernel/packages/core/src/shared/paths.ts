@@ -12,16 +12,16 @@ import {
 // The engine root is the `ocean` package root — skills/, templates/, dist/main.js. Core
 // cannot find it from its own location (in an installed tree the two packages can sit
 // anywhere), so the CLI publishes it under this global key before core loads
-// (packages/harness/src/engine-root.ts) — early enough for the module-level layout
+// (packages/cli/src/engine-root.ts) — early enough for the module-level layout
 // constants below. Without it (tests, or core imported directly) it is the workspace
-// sibling packages/harness.
+// sibling packages/cli.
 const ENGINE_ROOT_KEY = Symbol.for("ocean.engineRoot");
 const workspaceEngineRoot = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
   "..",
   "..",
   "..",
-  "harness",
+  "cli",
 );
 
 export function registerEngineRoot(directory: string): void {
@@ -44,7 +44,7 @@ export function liveEngineEntry(root = engineRoot()): string {
 }
 
 // The pnpm workspace root (kernel/), two directories above the engine root
-// (packages/harness → packages → kernel). Repo-wide tooling that lives outside any
+// (packages/cli → packages → kernel). Repo-wide tooling that lives outside any
 // workspace package (e.g. scripts/ shared across packages) is anchored here, not on
 // engineRoot(), which is this package's own root.
 export function repoRoot(): string {
@@ -358,7 +358,7 @@ export function oceanRoot(): string {
   return root ? path.resolve(root) : defaultOceanRoot();
 }
 
-// A dev checkout (~/ocean/kernel/packages/harness) serves the workspace three directories up,
+// A dev checkout (~/ocean/kernel/packages/cli) serves the workspace three directories up,
 // once that holds one; a global npm install sits under the npm prefix, so it uses ~/ocean.
 function defaultOceanRoot(): string {
   const checkoutParent = path.resolve(engineRoot(), "..", "..", "..");

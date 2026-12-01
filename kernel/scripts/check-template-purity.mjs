@@ -26,7 +26,7 @@ const repoRoot = path.resolve(
 const DEFAULT_TEMPLATE = path.join(
   repoRoot,
   "packages",
-  "harness",
+  "cli",
   "templates",
   "workspace",
 );

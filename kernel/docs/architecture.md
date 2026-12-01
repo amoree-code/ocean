@@ -21,7 +21,7 @@ in every package. `pnpm check:unused` (knip) keeps every export, file and depend
 
 | package | path | holds |
 | --- | --- | --- |
-| `ocean` | `packages/harness` | CLI (`src/main.ts`, `src/interfaces/cli/`), composition root, providers, process spawning, wrappers, desktop readers, auth, install, profiles distribution, gateway, scheduler, onboarding |
+| `ocean` | `packages/cli` | CLI (`src/main.ts`, `src/interfaces/cli/`), composition root, providers, process spawning, wrappers, desktop readers, auth, install, profiles distribution, gateway, scheduler, onboarding |
 | `@ocean/services` | `packages/services` | brief, browser, curator, day, distill, doctor, express, harvest, hygiene, journey (failures), obsidian, onboarding, projects, scorecard, upkeep |
 | `@ocean/work` | `packages/work` | tasks, handoff, runs (`runAgent`), loops, sessions, operations (incl. the write guard), hooks, the SQLite session store |
 | `@ocean/context` | `packages/context` | context ladder, packet, intent router, resource injection, references, cost |
@@ -29,31 +29,31 @@ in every package. `pnpm check:unused` (knip) keeps every export, file and depend
 | `@ocean/connect` | `packages/connect` | skills (hub, core-skill sync), MCP connection wiring, connectors, registry, install, security |
 | `@ocean/core` | `packages/core` | domain types and ports (`domain/`), and `shared/` — paths, fs-utils, project resolution, task lookup |
 
-Dependency order, lowest first: `core ← market ← brain ← context ← loop ← services ← harness`.
+Dependency order, lowest first: `core ← connect ← brain ← context ← work ← services ← cli`.
 
 ## Layers inside a package
 
-- **Interfaces** — `packages/harness/src/main.ts` performs top-level dispatch; focused
-  handlers and the canonical help catalog are under `packages/harness/src/interfaces/cli/`.
+- **Interfaces** — `packages/cli/src/main.ts` performs top-level dispatch; focused
+  handlers and the canonical help catalog are under `packages/cli/src/interfaces/cli/`.
   Run `ocean --help` for the current command surface.
 - **Application** — use cases. `runAgent` in `packages/work/src/runs/run-agent.ts` is the
   orchestration entry point; the rest of the CLI use cases are in
-  `packages/harness/src/application/`.
+  `packages/cli/src/application/`.
 - **Domain** — types, ports and validators in `packages/core/src/domain/` (profiles,
   sessions, runs, tasks, evidence, skills, providers, redaction, …).
-- **Infrastructure** — mechanics: `packages/harness/src/infrastructure/providers/`
+- **Infrastructure** — mechanics: `packages/cli/src/infrastructure/providers/`
   (provider CLI invocations), `.../process/cli-process.ts` (`runHeadless`, spawns and streams
   a child process), and `packages/work/src/infrastructure/persistence/session-store.ts`
   (SQLite via `node:sqlite`).
 
 ```mermaid
 flowchart TB
-    Main["harness: main.ts → interfaces/cli"] --> Run["loop: runs/run-agent.ts"]
-    Main --> App["harness: application/*"]
+    Main["cli: main.ts → interfaces/cli"] --> Run["work: runs/run-agent.ts"]
+    Main --> App["cli: application/*"]
     Run --> Domain["core: domain/*"]
     Run --> Ctx["context: ladder, packet, references"]
-    Run --> Providers["harness: infrastructure/providers"]
-    Providers --> Headless["harness: infrastructure/process/cli-process.ts"]
+    Run --> Providers["cli: infrastructure/providers"]
+    Providers --> Headless["cli: infrastructure/process/cli-process.ts"]
     Run --> Store["loop: persistence/session-store.ts (SQLite)"]
     App --> Services["services: browser, doctor, upkeep, …"]
     App --> Brain["brain: memory, index"]
@@ -89,7 +89,7 @@ and [context.md](context.md) for detail on each stage.
 ## Adding a capability
 
 1. Propose one narrow operation with its authority, idempotency, and verification contract.
-2. Implement provider mechanics under `packages/harness/src/infrastructure/` without adding
+2. Implement provider mechanics under `packages/cli/src/infrastructure/` without adding
    business rules.
 3. Enforce profile/session allowlists and explicit approval for writes.
 4. Add denied, timeout, and post-condition tests before exposing the operation through MCP.

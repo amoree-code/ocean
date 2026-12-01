@@ -14,8 +14,8 @@ import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const KERNEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const HARNESS = path.join(KERNEL, "packages", "harness");
-const TESTS_DIR = "packages/harness/tests";
+const CLI_DIR = path.join(KERNEL, "packages", "cli");
+const TESTS_DIR = "packages/cli/tests";
 // More than this many selected files is most of the suite: run all of it.
 const MAX_SELECTED = 40;
 
@@ -27,7 +27,7 @@ const RUNS_EVERYTHING = [
   /^tsconfig[^/]*\.json$/,
   /^packages\/[^/]+\/package\.json$/,
   /^packages\/[^/]+\/tsconfig[^/]*\.json$/,
-  /^packages\/harness\/tests\/(?:clear-ocean-env\.mjs|fixtures\/)/,
+  /^packages\/cli\/tests\/(?:clear-ocean-env\.mjs|fixtures\/)/,
 ];
 
 /**
@@ -149,17 +149,17 @@ function main() {
   console.log(`pre-push tests: ${plan.files.length} file(s)`);
   const build = run("pnpm", ["build"], KERNEL);
   if (build !== 0) return build;
-  // The same flags as the full suite: one `test:files` script in packages/harness/package.json.
+  // The same flags as the full suite: one `test:files` script in packages/cli/package.json.
   return run(
     "pnpm",
     [
       "run",
       "test:files",
       ...plan.files.map((file) =>
-        path.relative(HARNESS, path.join(KERNEL, file)),
+        path.relative(CLI_DIR, path.join(KERNEL, file)),
       ),
     ],
-    HARNESS,
+    CLI_DIR,
   );
 }
 

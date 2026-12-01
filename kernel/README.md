@@ -198,7 +198,7 @@ in `bridge/state/mcp/calls.jsonl`; `ocean clients ledger` summarizes it. See [MC
 
 ## Agent skills
 
-Ocean ships provider-neutral Agent Skills under `packages/harness/skills/core/`, invoked
+Ocean ships provider-neutral Agent Skills under `packages/cli/skills/core/`, invoked
 by name from any registered client. The core loop:
 
 - `catch-up` — reconstruct project state, completed work, blockers, and the next action.
@@ -208,7 +208,7 @@ by name from any registered client. The core loop:
 - `session-handoff` — produce a compact continuation packet for the next session.
 
 Alongside them: `business-logic`, `design-thinking`, `graft`, `loop`, and `use-browser`.
-See [skills/index.json](packages/harness/skills/index.json) for the current catalog.
+See [skills/index.json](packages/cli/skills/index.json) for the current catalog.
 `ocean skill learn <completed-session-id>` extracts a candidate skill from a finished
 session, and `ocean skill review <candidate-id> promoted` activates it.
 
@@ -277,7 +277,7 @@ git clone https://github.com/amoree-code/ocean.git ~/ocean/kernel
 cd ~/ocean/kernel
 pnpm install
 pnpm build
-node packages/harness/dist/main.js setup
+node packages/cli/dist/main.js setup
 pnpm test
 pnpm check
 ```

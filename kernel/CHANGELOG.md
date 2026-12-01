@@ -419,4 +419,4 @@ with `!` (`feat!: …`). Each push to `main` releases what is under Unreleased (
 
 ## Earlier
 
-Older changes: `git log --merges` and `packages/harness/CHANGELOG.md`.
+Older changes: `git log --merges` and `packages/cli/CHANGELOG.md`.

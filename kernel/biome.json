@@ -7,7 +7,7 @@
       "!!node_modules",
       "!!graft",
       "!!graphify-out",
-      "!!packages/harness/tests/_tmp",
+      "!!packages/cli/tests/_tmp",
       "!!bridge",
       "!!.claude/helpers",
       "!!.cursor/hooks",
@@ -16,7 +16,7 @@
       "!!.gemini/settings.json",
       "!!.mcp.json",
       "!!opencode.json",
-      "!!packages/harness/ocean-marketplace.json"
+      "!!packages/cli/ocean-marketplace.json"
     ]
   },
   "formatter": {

@@ -27,7 +27,7 @@ import {
 } from "@ocean/core/shared/project-resolution.js";
 
 // Fact capture from Claude Desktop's plain chat (T-315). Desktop has no hooks, so a run reads
-// the conversations the app keeps locally (the reader is injected: it lives in harness) and
+// the conversations the app keeps locally (the reader is injected: it lives in cli) and
 // sends the new turns of each conversation that has gone quiet to the same extraction T-313
 // uses. A per-conversation cursor — the creation time of the newest message already claimed,
 // which the app's store and the official export both carry — makes every turn read once,

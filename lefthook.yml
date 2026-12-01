@@ -18,7 +18,7 @@ pre-commit:
       run: node scripts/gitleaks-staged.mjs
     skills:
       root: kernel/
-      glob: "kernel/packages/harness/skills/**"
+      glob: "kernel/packages/cli/skills/**"
       run: pnpm check:skills
 
 pre-push:
