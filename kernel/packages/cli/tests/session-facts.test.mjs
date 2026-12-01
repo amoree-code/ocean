@@ -41,7 +41,7 @@ import {
   scopeFact,
   selectTurns,
   TOOL_LINE_CHARS,
-} from "@ocean/brain/memory/session-facts.js";
+} from "@ocean/brain/sessions-capture/session-facts.js";
 import { MemoryContractError } from "@ocean/core/domain/mcp/memory-contract.js";
 import { INBOX_DIR, STORE_DIR, SYSTEM_DIR } from "@ocean/core/shared/paths.js";
 import { registerNamedProject } from "@ocean/core/shared/project-resolution.js";

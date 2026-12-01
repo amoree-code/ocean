@@ -3,11 +3,8 @@ import { mkdir, mkdtemp, readFile, stat, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
-import { reindexBrain } from "@ocean/brain/brain/brain-reindex.js";
-import {
-  brainSearch,
-  relativeStorePath,
-} from "@ocean/brain/brain/brain-service.js";
+import { reindexBrain } from "@ocean/brain/brain-reindex.js";
+import { brainSearch, relativeStorePath } from "@ocean/brain/brain-service.js";
 import { permanentRecord } from "@ocean/brain/memory/memory-paths.js";
 import { MemoryContractError } from "@ocean/core/domain/mcp/memory-contract.js";
 import {
