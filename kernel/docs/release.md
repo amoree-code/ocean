@@ -101,7 +101,7 @@ CI's `linux-install` job runs it too):
 sh scripts/linux-install-smoke.sh <tarball>   # ends with "smoke: ok"
 ```
 
-Do not run `ocean client sync`, `ocean service restart` or `ocean clients apply` in this
+Do not run `ocean clients sync`, `ocean service restart` or `ocean clients apply` in this
 sandbox: the login service's label is per user, not per home directory, so they can act on
 the real service.
 

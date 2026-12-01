@@ -14,7 +14,7 @@ the MCP entry is stored.
 ## Your signed-in Chrome, in every client
 
 ```text
-AI client -> ocean market exec dev.ocean/chrome-devtools -> ocean-browser-mcp (chrome-devtools-mcp --autoConnect) -> running Chrome
+AI client -> ocean connectors market exec dev.ocean/chrome-devtools -> ocean-browser-mcp (chrome-devtools-mcp --autoConnect) -> running Chrome
 ```
 
 Each client starts its own stdio server per session; there is no extension. The server is the
@@ -27,7 +27,7 @@ background connection (upstream's daemon) that every later session reuses; it di
 Setup, once:
 
 1. In Chrome, open `chrome://inspect/#remote-debugging` and enable the debugging server.
-2. `ocean market install dev.ocean/chrome-devtools --yes` (shows the permissions it asks for).
+2. `ocean connectors market install dev.ocean/chrome-devtools --yes` (shows the permissions it asks for).
 3. `ocean clients apply --yes` adds a `chrome-devtools` entry to every supported client
    (`ocean clients plan` shows what would change first). Restart a client that is open.
 4. **Chrome asks to allow the connection.** The first browser tool call raises Chrome's prompt;
@@ -87,7 +87,7 @@ name the tool or ask for "the chrome-devtools tools".
 **Recovery.** A client restart starts a new server; the shared connection stays. Page ids do not survive a reconnect, so
 call `list_pages` again before acting on a page.
 
-**Turning it off.** `ocean market uninstall dev.ocean/chrome-devtools`, then `ocean clients
+**Turning it off.** `ocean connectors market uninstall dev.ocean/chrome-devtools`, then `ocean clients
 apply --yes` removes the entries; or turn the debugging server off in Chrome to cut access at
 once. `ocean clients restore` undoes an apply batch.
 
@@ -102,7 +102,7 @@ default 2828); it then sees that profile's cookies and logins. Firefox accepts o
 time. Needs Firefox installed; the first run downloads geckodriver from GitHub.
 
 ```bash
-ocean market install dev.ocean/firefox-devtools --yes
+ocean connectors market install dev.ocean/firefox-devtools --yes
 ocean browser use firefox
 ocean clients apply --yes
 ```

@@ -49,7 +49,7 @@ where memory lives, a model answers from Ocean instead of listing two equal stor
 | `ocean_context` | the bounded start line (256 bytes or less: project bound to `cwd`, or the `project` named, operations) for clients without a session-start hook, then, when the user has rules, one line naming the `ocean_policy` names that hold them, then the project's start brief; read-only, no records |
 | `ocean_policy` | the user's own rules: `core` (`charter/core.md`: language, direction, working style) or one policy module such as `response` (report shape); the same reader as `ocean policy`; an unknown or malformed name is refused |
 | `ocean_projects_list` | project ids and names |
-| `ocean_project_link` | Claude Desktop chat: binds this chat, and the Claude project it sits in (as an alias), to `project`, or to a new project from `name` with `create: true`; the project is resolved now, the binding runs as a detached `ocean desktop link <id>` once the app has stored the chat (T-333) |
+| `ocean_project_link` | Claude Desktop chat: binds this chat, and the Claude project it sits in (as an alias), to `project`, or to a new project from `name` with `create: true`; the project is resolved now, the binding runs as a detached `ocean capture desktop link <id>` once the app has stored the chat (T-333) |
 | `ocean_handoff_create` | a new cross-client handoff on the user's request: summary + next action, 4 KB at most, secrets and home paths redacted, the calling client recorded as provider; never overwrites; read back with `ocean_handoffs_list` / `ocean_handoff_get` |
 
 An approved candidate's write is audited with its original `origin` (`imported` or `inferred`) and
@@ -87,7 +87,7 @@ Nothing is hard-deleted over MCP. `ocean memory purge` (CLI) lists stored copies
 retention period and removes them only with `--yes`. `bridge/config/memory.json` holds
 `{"mcpWrites": "on" | "off", "retentionDays": 90, "pullAutoApprove": "off" | "on", "proposeAutoApprove": "off" | "project"}`; `mcpWrites: off`
 refuses every mutating tool. `pullAutoApprove: on` (default `off`, for a machine whose accounts are
-all the owner's) lets `ocean pull --yes` approve what it just proposed through the same write path,
+all the owner's) lets `ocean capture import --yes` approve what it just proposed through the same write path,
 as new records only: a candidate with no target, one that would add to an existing record, a
 similar record or a refusal stays for `ocean memory review`; the run's record says which.
 
@@ -126,7 +126,7 @@ that project's scope, and `brain_read` takes their workspace path.
 The same refresh keeps each claude.ai conversation's title and Claude project in
 `bridge/state/clients/claude-conversations.json` (owner-only, grow-only). A Desktop chat's
 session record is filed under one project, decided once: a hand binding (`ocean_project_link`,
-`ocean_session_save` with `project`, `ocean desktop capture --latest --project <id>`), else the
+`ocean_session_save` with `project`, `ocean capture desktop capture --latest --project <id>`), else the
 project its Claude project's name answers to, else none — never a model guess. The record carries
 `conversation_title` and `claude_project` beside `project`, and the chat's title as its heading.
 
@@ -185,7 +185,7 @@ Every client registers Ocean under the one key `ocean`, so its tools carry one p
 with `systemMessage: "🌊 Ocean connected: <project>"`, which Claude Code, Codex, Gemini CLI and
 Qwen Code show the user, not the model; `<project>` is the same id as the model's start line, or
 `unbound`. The hook also records the folder and its project in
-`bridge/state/visibility.json`, and `ocean client sync` stamps `syncedAt` there when it finishes.
+`bridge/state/visibility.json`, and `ocean clients sync` stamps `syncedAt` there when it finishes.
 The file holds folder paths, project ids and ISO timestamps only, keeps the 50 most recent folders,
 and is never fatal to a session. A status line reads it with `jq` rather than starting the CLI:
 the longest folder that contains the current directory names the project, and `syncedAt` gives
@@ -217,7 +217,7 @@ from that copy, used only when it still hashes to the journaled value; without i
 remove Ocean's entry. An undo writes no backup. `ocean clients restore [--batch <id>]` undoes an
 apply; an entry the user changed since is reported as a conflict and left alone. `ocean uninstall`
 undoes every batch, then deletes the backups, keeping only those of a client with a conflict. `ocean clients
-repair` (run by `ocean client sync`) re-applies only clients approved by an earlier `apply --yes`.
+repair` (run by `ocean clients sync`) re-applies only clients approved by an earlier `apply --yes`.
 `ocean clients verify [<id>]` starts each client's configured command and checks it answers as the
 brain server and answers a real `ocean_ping` call — proof the entry launches and serves, not that
 the app connects; the check runs as `ocean-verify`, which the call ledger does not record. `ocean
@@ -246,18 +246,18 @@ hour. It shows one notification per newly installed client that Ocean can wire, 
 that connects it (`ocean clients apply --client <id> --yes`); it never edits a client itself. The
 clients installed when it is set up are recorded as seen in `bridge/state/clients/detected.json`
 (0600, ids and times only), so only a client installed later is offered, and each is offered once.
-A whole `ocean clients apply` adds it (never one with `--client`), `ocean onboard` asks for it on
+A whole `ocean clients apply` adds it (never one with `--client`), `ocean setup onboard` asks for it on
 its own yes, `ocean clients restore` and `ocean uninstall` remove it, and `ocean doctor` warns when
 it is missing (`CLIENT_DETECT_MISSING`) or a plist Ocean did not write is in its place
 (`CLIENT_DETECT_MANUAL`). Its PATH is the folders of the client CLIs plus the usual install folders,
 since launchd's own PATH would hide every CLI.
 
-`ocean onboard` runs the same plan as its `connect` step: one consolidated review of every detected
+`ocean setup onboard` runs the same plan as its `connect` step: one consolidated review of every detected
 client, one confirmation that applies all of them, then `verify` per written client and the in-app
 check to do by hand. Without a terminal (or with `--yes`) the step writes nothing and prints the
-commands instead. A completed `connect` step reopens on the next `ocean onboard` only when a new,
+commands instead. A completed `connect` step reopens on the next `ocean setup onboard` only when a new,
 not yet approved client needs a change; an approved client that drifted is repaired by `ocean
-client sync` without asking. `apply` refuses an engine that lives in a temporary directory (a scratch
+clients sync` without asking. `apply` refuses an engine that lives in a temporary directory (a scratch
 worktree): every client wired to it would stop starting Ocean once that directory is gone.
 
 Session hooks go through the same plan, apply and restore, for every client whose events are
@@ -294,7 +294,7 @@ batch as the MCP entries and hooks (journal op `native-set`, before/after of the
 | Codex | disable | `[memories] generate_memories = false, use_memories = false` in `~/.codex/config.toml` |
 | Gemini CLI, Qwen Code | disable | `save_memory` added to `tools.exclude` |
 | Hermes | disable (manual) | `memory.memory_enabled: false`, `memory.user_profile_enabled: false` — YAML is not rewritten |
-| Claude Desktop / claude.ai, ChatGPT | capture | nothing: memory stays on; the daily `ocean pull` proposes it from Claude Desktop's and the browsers' caches |
+| Claude Desktop / claude.ai, ChatGPT | capture | nothing: memory stays on; the daily `ocean capture import` proposes it from Claude Desktop's and the browsers' caches |
 | Xcode Claude Agent, Codex, Gemini | as their CLI | the same switch as the standalone CLI, in the agent's own `CodingAssistant/<agent>` folder |
 | Cursor | uncaptured | nothing: memory stays on; its Memories (no settings page since 2.1) live on Cursor's servers; its sessions reach Ocean through the session hooks, so status shows capture as partial |
 | VS Code, Warp | uncaptured | nothing: Copilot Memory lives on GitHub's servers (never switched off) and the local `/memories` tool in VS Code's storage; Warp's rules and memory sync through Warp Drive |
@@ -387,7 +387,7 @@ what the user asks for explicitly ("remember this", "forget that").
     `ocean sessions cost [--days N] [--weeks N] [--json]` sums calls, input characters, estimated
     tokens and time per day and week. The model stays `sonnet` (`OCEAN_SESSION_FACTS_MODEL`
     overrides it).
-- **The owner's choice.** `ocean client apply` asks once whether to capture, because it costs one
+- **The owner's choice.** `ocean clients apply` asks once whether to capture, because it costs one
   small model call per session. `--session-facts on|off` answers without a terminal. Until there is
   an answer, capture is off and `ocean doctor` reports `SESSION_FACTS_UNSET`.
   `ocean memory session-facts [on|off]` shows or changes the answer, and `OCEAN_SESSION_FACTS=on|off`
@@ -480,7 +480,7 @@ keep one.
 
 **Claude Desktop chat capture.** The app keeps the conversations it has open, or opened
 recently, in a Chromium IndexedDB under `~/Library/Application Support/Claude/IndexedDB/`.
-`ocean desktop capture` copies that LevelDB folder aside, reads the copy (never the app's files in
+`ocean capture desktop capture` copies that LevelDB folder aside, reads the copy (never the app's files in
 place, never its lock), and sends the new turns of each conversation quiet for 10 minutes to the
 same extraction as above. A per-user LaunchAgent, `com.ocean.desktop-capture`, runs it when the
 app writes the store (at most every 5 minutes) and every 15 minutes. `ocean clients apply` adds it
@@ -494,14 +494,14 @@ read. The app keeps only conversations it has opened, so a conversation from ano
 captured once it is opened in the app, or from an export:
 
 ```bash
-ocean desktop capture --dry-run                   # what Ocean can read: ids and message counts
-ocean desktop capture --export ~/Downloads/data-… # an unpacked claude.ai export, same cursor
+ocean capture desktop capture --dry-run                   # what Ocean can read: ids and message counts
+ocean capture desktop capture --export ~/Downloads/data-… # an unpacked claude.ai export, same cursor
 ```
 
 An export holds every conversation, and each one is a model call, so limit a first run with
 `--since <date>`.
 
-`ocean pull` still reads titles, dates and project names of claude.ai conversations from the
+`ocean capture import` still reads titles, dates and project names of claude.ai conversations from the
 app's and the browsers' HTTP caches when they hold them.
 
 ### A server that kept running through an upgrade
@@ -522,8 +522,8 @@ ocean mcp gateway-config
 ```
 
 - **Members:** the engine's first-party servers (`dev.ocean/ocean`, `dev.ocean/obsidian`) and
-  every MCP server installed with `ocean market install`. An installed server is started by the
-  same launcher as `ocean market exec`: declared permissions, only its declared environment
+  every MCP server installed with `ocean connectors market install`. An installed server is started by the
+  same launcher as `ocean connectors market exec`: declared permissions, only its declared environment
   variables, inside the macOS sandbox. A third-party server joins only by being installed, never
   by editing a client config.
 - **Remote servers:** an installed server with no stdio package is reached at its first
@@ -568,7 +568,7 @@ ocean mcp status --json
 
 For each installed server it shows how it runs (npm, pypi, oci, remote), whether it can start
 and, if not, why (a missing value, an undeclared permission), each value it takes and where
-that comes from (environment, keychain, missing) with the `ocean market secret set` command for
+that comes from (environment, keychain, missing) with the `ocean connectors market secret set` command for
 a missing one, the gateway-wired clients that see it, and the clients that get their own entry
 for it. Values are never printed. `--check` starts servers for real: a browser server makes
 Chrome ask to allow the connection.
@@ -576,7 +576,7 @@ Chrome ask to allow the connection.
 ### Wiring a client through the gateway
 
 A client reaches installed servers either through one `ocean-gateway` entry or through one
-`ocean market exec` entry per server. A machine onboarded fresh (`ocean onboard`, no client
+`ocean connectors market exec` entry per server. A machine onboarded fresh (`ocean setup onboard`, no client
 approved yet) starts with the gateway as the default for every client; a machine wired before
 keeps per-server entries until its owner switches. The choice lives in
 `bridge/state/clients/gateway.json`:
@@ -637,16 +637,16 @@ is not a boundary against another local process, which can start the gateway wit
 ### Adding a server: from the registry or your own file
 
 ```sh
-ocean market search github                        # the official MCP registry
-ocean market add io.github.github/github-mcp-server        # shows the permissions, installs nothing
-ocean market add io.github.github/github-mcp-server --yes  # grants them and installs
-ocean market add ./server.json --yes                       # your own server.json
+ocean connectors market search github                        # the official MCP registry
+ocean connectors market add io.github.github/github-mcp-server        # shows the permissions, installs nothing
+ocean connectors market add io.github.github/github-mcp-server --yes  # grants them and installs
+ocean connectors market add ./server.json --yes                       # your own server.json
 ```
 
-`ocean market search` lists matching servers from the official MCP registry
+`ocean connectors market search` lists matching servers from the official MCP registry
 (`registry.modelcontextprotocol.io`; `OCEAN_MCP_REGISTRY` points at a mirror with the same API,
 https or loopback), each with how it runs here (npm, pypi, oci or remote) and the values it
-needs. Only the search term is sent. `ocean market add` takes a registry name (latest version,
+needs. Only the search term is sent. `ocean connectors market add` takes a registry name (latest version,
 or `--version <v>`) or a path to a `server.json` in the same format. A deleted registry entry is
 refused; a deprecated one is installed with a warning. Registry names may carry capitals; the
 capability name is the lowercase form.
@@ -657,22 +657,22 @@ under `bridge/market/own/`) with the permissions its launch needs and nothing mo
 the same install as any server: the description scan, consent, the lock. A refused server (scan
 finding, no `--yes`, a `dev.ocean` name) is removed from the index again, so it is never
 installed and never started. Adding the same server again is a no-op; a changed one is an
-update. `ocean market uninstall <name>` removes it.
+update. `ocean connectors market uninstall <name>` removes it.
 
 ### Keys and tokens
 
 A server's values are its declared environment variables, every `{placeholder}` in its
 arguments or headers (`GITHUB_PERSONAL_ACCESS_TOKEN={token}`, `Bearer {api_key}`), and any
 header that is a secret by itself (`Authorization`). Each is a declared `env` permission, shown
-at consent. At launch, through the gateway or `ocean market exec`, each is taken from the
+at consent. At launch, through the gateway or `ocean connectors market exec`, each is taken from the
 environment, then from the secret store. A required value that is missing stops that server
 with the command that sets it; an optional one is left out, together with the argument or
 header that carries it, so a literal `{token}` is never passed.
 
 ```sh
-ocean market secret list io.github.github/github-mcp-server    # each value: environment, keychain or missing
-ocean market secret set io.github.github/github-mcp-server token   # reads the value from stdin
-ocean market secret remove io.github.github/github-mcp-server token
+ocean connectors market secret list io.github.github/github-mcp-server    # each value: environment, keychain or missing
+ocean connectors market secret set io.github.github/github-mcp-server token   # reads the value from stdin
+ocean connectors market secret remove io.github.github/github-mcp-server token
 ```
 
 The store is the macOS login keychain (service `ocean-mcp`, account `<capability>:<name>`).

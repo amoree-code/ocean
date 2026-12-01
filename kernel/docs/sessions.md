@@ -1,6 +1,6 @@
 # Sessions
 
-Every `ocean run` or `ocean session resume` creates or continues a session record: what
+Every `ocean run` or `ocean sessions resume` creates or continues a session record: what
 was run, for which profile, its provider-side session id, its status, and its event log.
 Sessions are persisted in SQLite so they survive process restarts and can be listed,
 inspected, or resumed later.
@@ -35,10 +35,10 @@ is recorded as a `lesson_scored` event. Runs pick active lessons through the bra
 `ocean memory reindex` after a lesson changes. Review with:
 
 ```bash
-ocean skill list [candidate|active|retired]
-ocean skill observe <session-id>
-ocean skill review <lesson-id> promoted|rejected
-ocean skill migrate    # fold the legacy skills/observations.json and candidates.json into lessons
+ocean skills list [candidate|active|retired]
+ocean skills observe <session-id>
+ocean skills review <lesson-id> promoted|rejected
+ocean skills migrate    # fold the legacy skills/observations.json and candidates.json into lessons
 ```
 
 `openSessionStore()` ensures the `bridge/sessions/` directory exists and returns a `SessionStore`;
@@ -136,16 +136,16 @@ secrets, private home paths, prompts, and provider documents are redacted or exc
 ## Cross-client handoff
 
 ```bash
-ocean handoff create --task T-193 --session <session-id> --next "Run verification"
-ocean handoff context <handoff-id>
-ocean handoff list --task T-193
+ocean sessions handoff create --task T-193 --session <session-id> --next "Run verification"
+ocean sessions handoff context <handoff-id>
+ocean sessions handoff list --task T-193
 ocean run --profile reviewer --client codex --task T-193 --handoff <handoff-id> --prompt "Continue"
-ocean client open hermes --task T-193 --handoff <handoff-id>
+ocean clients open hermes --task T-193 --handoff <handoff-id>
 ```
 
 The handoff contains compact task metadata, decisions, changed files, verification, limitations,
 permissions, context manifest, profile identity, and one next action. It never copies the source
 provider transcript or credentials. MCP exposes the same bounded retrieval path.
 
-`ocean idea save` is the explicit raw-idea path; it does not create an inbox file. `ocean daily
+`ocean capture idea save` is the explicit raw-idea path; it does not create an inbox file. `ocean day
 start` previews one dated brief and `--apply` writes it only when that day's file is empty.
