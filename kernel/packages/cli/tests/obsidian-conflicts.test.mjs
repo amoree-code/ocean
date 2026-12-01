@@ -7,7 +7,7 @@ import {
   appendConflict,
   parseConflictSide,
   resolveConflict,
-} from "@ocean/services/obsidian/conflict-log.js";
+} from "@ocean/services/integrations/obsidian/conflict-log.js";
 
 test("a conflict side is vault or ocean, and nothing else", () => {
   assert.equal(parseConflictSide("vault"), "vault");

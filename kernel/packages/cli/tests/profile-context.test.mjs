@@ -6,7 +6,7 @@ import test from "node:test";
 import {
   buildContextReferences,
   CONTEXT_REFERENCE_MAX_BYTES,
-} from "@ocean/context/context/context-references.js";
+} from "@ocean/context/context-references.js";
 import { validateContextManifest } from "@ocean/core/domain/context/context-validator.js";
 import { selectProfileClient } from "@ocean/core/domain/profiles/profile.js";
 import { executionPolicy } from "@ocean/core/domain/profiles/profile-policy.js";

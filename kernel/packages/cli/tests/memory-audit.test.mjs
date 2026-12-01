@@ -11,7 +11,7 @@ import {
   readAudit,
 } from "@ocean/brain/memory/memory-audit.js";
 import { STORE_DIR } from "@ocean/core/shared/paths.js";
-import { handleOceanMcpRequest } from "@ocean/services/infrastructure/mcp/ocean-server.js";
+import { handleOceanMcpRequest } from "@ocean/services/integrations/mcp/ocean-server.js";
 import {
   defaultBrainIndexPort,
   defaultSessionStoreFactory,

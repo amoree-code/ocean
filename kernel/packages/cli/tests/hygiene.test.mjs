@@ -15,7 +15,7 @@ import {
   stampFor,
   verdictOf,
   writeHygieneReport,
-} from "@ocean/services/hygiene/hygiene.js";
+} from "@ocean/services/health/hygiene.js";
 
 // T-322: memory hygiene (C1) re-checks environment claims and stamps records; drift (F6) finds
 // records that changed with no audited write.

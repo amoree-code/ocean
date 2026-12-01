@@ -1,7 +1,7 @@
 import type { Dirent } from "node:fs";
 import { readdir, stat } from "node:fs/promises";
 import path from "node:path";
-import type { Freshness } from "@ocean/context/context/context-packet.js";
+import type { Freshness } from "@ocean/context/context-packet.js";
 import {
   FRONTMATTER_READ_BYTES,
   readFrontmatterFile as readFrontmatterFileWithLimit,

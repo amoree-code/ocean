@@ -12,12 +12,12 @@ import { keychainStore } from "@ocean/connect/security/secrets.js";
 import {
   BrowserService,
   type ClickExpectation,
-} from "@ocean/services/browser/browser-service.js";
+} from "@ocean/services/integrations/browser/browser-service.js";
 import {
   BrowserSessionManager,
   browserDownloadsPath,
-} from "@ocean/services/browser/browser-session.js";
-import { BrowserTaskRunner } from "@ocean/services/browser/browser-task-runner.js";
+} from "@ocean/services/integrations/browser/browser-session.js";
+import { BrowserTaskRunner } from "@ocean/services/integrations/browser/browser-task-runner.js";
 import { openSessionStore } from "@ocean/work/infrastructure/persistence/session-store.js";
 import { PlaywrightBrowserProvider } from "../../infrastructure/providers/playwright-browser-provider.js";
 import {

@@ -3,7 +3,7 @@ import { access, mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
-import { measureContextCost } from "@ocean/context/context/context-cost.js";
+import { measureContextCost } from "@ocean/context/context-size.js";
 import { syncSkillFilter } from "../dist/application/integrations/skill-filter.js";
 
 // A throwaway HOME (client files) and OCEAN_ROOT (Ocean's own state); never the real ones.

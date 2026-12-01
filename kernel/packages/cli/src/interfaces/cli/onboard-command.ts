@@ -1,5 +1,5 @@
 import { createInterface } from "node:readline/promises";
-import { readCallLedger } from "@ocean/services/infrastructure/mcp/call-ledger.js";
+import { readCallLedger } from "@ocean/services/integrations/mcp/call-ledger.js";
 import {
   applyClientDetect,
   planClientDetect,

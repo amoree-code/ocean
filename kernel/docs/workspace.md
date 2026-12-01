@@ -139,7 +139,7 @@ is narrowed by the interest's keywords; a releases feed is taken whole. A seen-l
 `bridge/state/brief/` keeps an item from coming back; a source that fails is listed, not fatal.
 
 `ocean interests discover [--yes]` reads the `package.json` of every registered project and
-maps known packages (`packages/services/src/brief/source-registry.json`) to their release
+maps known packages (`packages/services/src/day/source-registry.json`) to their release
 feeds; each topic without an interest file becomes a review candidate (`origin: discovered`),
 never a file. `ocean interests signals [--weeks N] [--yes]` does the same for a registry topic
 named in at least three session records of the last four weeks (`origin: signal`), and the

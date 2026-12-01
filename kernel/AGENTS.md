@@ -42,7 +42,7 @@ pnpm check:style      # biome check .
 Headless prompts carry references, not bodies: a skill index with SKILL.md paths, a compact
 profile contract, a facts digest (<= 2 KB, with a pointer) and context references (paths + why),
 assembled in `packages/work/src/runs/prompt-assembly.ts` and
-`packages/context/src/context/context-references.ts`. `ocean context cost` reports each
+`packages/context/src/context-references.ts`. `ocean context cost` reports each
 client's always-on bytes (rules, memory index, skill frontmatter).
 
 The section below applies only on a machine where `graft` is installed (`command -v graft`).

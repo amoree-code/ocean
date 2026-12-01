@@ -4,13 +4,13 @@ import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 import { approveCandidate } from "@ocean/brain/memory/memory-review.js";
-import { pickResurface } from "@ocean/services/brief/brief.js";
+import { pickResurface } from "@ocean/services/day/brief.js";
 import {
   analyzeSessions,
   errorShape,
   failureSignature,
   proposeTelemetry,
-} from "@ocean/services/journey/telemetry.js";
+} from "@ocean/services/health/telemetry.js";
 
 // T-314 journey: telemetry proposes backlog lines; the brief resurfaces one old thing.
 

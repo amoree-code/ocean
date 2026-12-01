@@ -1,5 +1,5 @@
 import { localDate } from "@ocean/core/shared/local-date.js";
-import { distillWeek, reviewMonth } from "@ocean/services/distill/distill.js";
+import { distillWeek, reviewMonth } from "@ocean/services/day/distill.js";
 import { weekFailures } from "./week-failures.js";
 
 const USAGE =

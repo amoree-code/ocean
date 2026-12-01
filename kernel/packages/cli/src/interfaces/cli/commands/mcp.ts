@@ -5,8 +5,8 @@ import {
 } from "@ocean/connect/mcp/mcp-connection.js";
 import { GATEWAY_CAPABILITY } from "@ocean/connect/mcp/mcp-gateway.js";
 import type { EmbedderPort } from "@ocean/core/domain/ports/embedder-port.js";
-import { createMcpSessionRecorder } from "@ocean/services/infrastructure/mcp/mcp-session.js";
-import { runOceanMcpServer } from "@ocean/services/infrastructure/mcp/ocean-server.js";
+import { createMcpSessionRecorder } from "@ocean/services/integrations/mcp/mcp-session.js";
+import { runOceanMcpServer } from "@ocean/services/integrations/mcp/ocean-server.js";
 import {
   MCP_ONLY_CLIENTS,
   mcpClientOf,

@@ -1,4 +1,4 @@
-import { classifyIntent } from "@ocean/context/context/intent-router.js";
+import { classifyIntent } from "@ocean/context/intent-router.js";
 import { oceanRoot } from "@ocean/core/shared/paths.js";
 import { knownTaskPrefixes } from "@ocean/core/shared/project-resolution.js";
 import { openSessionStore } from "@ocean/work/infrastructure/persistence/session-store.js";

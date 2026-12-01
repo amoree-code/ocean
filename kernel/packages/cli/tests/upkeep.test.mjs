@@ -10,7 +10,7 @@ import {
   runUpkeepJobs,
   scorecardMoves,
   writeDigest,
-} from "@ocean/services/upkeep/upkeep.js";
+} from "@ocean/services/health/upkeep.js";
 
 // T-322: the nightly jobs, their failures and caps, and the morning digest.
 

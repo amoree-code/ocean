@@ -2,16 +2,16 @@ import {
   failureRecurrence,
   ladderFindings,
   listFailures,
-} from "@ocean/services/journey/failures.js";
+} from "@ocean/services/health/failures.js";
 import {
   lessonEffects,
   retirementFindings,
-} from "@ocean/services/journey/lesson-effect.js";
+} from "@ocean/services/health/lesson-effect.js";
 import {
   analyzeSessions,
   proposeTelemetry,
   signatureStats,
-} from "@ocean/services/journey/telemetry.js";
+} from "@ocean/services/health/telemetry.js";
 import { openSessionStore } from "@ocean/work/infrastructure/persistence/session-store.js";
 
 // `ocean telemetry [--days N] [--yes]` (T-314): recurring errors and failing providers in the

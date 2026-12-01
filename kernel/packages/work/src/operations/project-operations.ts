@@ -1,6 +1,6 @@
 import { mkdir } from "node:fs/promises";
 import path from "node:path";
-import type { IntentClassification } from "@ocean/context/context/intent-router.js";
+import type { IntentClassification } from "@ocean/context/intent-router.js";
 import {
   oceanPath,
   PROJECTS_DIR,
