@@ -1,7 +1,7 @@
 import type { BrainIndexPort } from "@ocean/core/domain/ports/brain-index-port.js";
 import type { ActiveLessonRef } from "@ocean/core/domain/ports/runtime-ports.js";
 import { truncateUtf8 } from "@ocean/core/shared/fs-utils.js";
-import { brainSearch } from "../brain/brain-service.js";
+import { brainSearch } from "../brain-service.js";
 import { effectiveConfidence, readLesson } from "./lessons.js";
 
 // Which lessons a run starts with (T-230 P3). Candidates come from the brain index, not a

@@ -3,7 +3,7 @@ import path from "node:path";
 import {
   BrainIndexStaleError,
   brainSearch,
-} from "@ocean/brain/brain/brain-service.js";
+} from "@ocean/brain/brain-service.js";
 import {
   normalizeScope,
   scopeVisible,

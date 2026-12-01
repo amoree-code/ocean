@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { mkdir, rm, stat } from "node:fs/promises";
 import path from "node:path";
-import { writeSessionSummary } from "@ocean/brain/memory/session-summary.js";
+import { writeSessionSummary } from "@ocean/brain/sessions-capture/session-summary.js";
 import type {
   SessionStoreOpener,
   SessionStorePort,

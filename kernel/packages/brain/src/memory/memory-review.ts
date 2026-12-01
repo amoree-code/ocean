@@ -13,6 +13,7 @@ import {
   findProject,
   registerNamedProject,
 } from "@ocean/core/shared/project-register.js";
+import { isSessionFactSource } from "../sessions-capture/session-facts.js";
 import { FACT_TYPES, factTarget, isFactType } from "./fact-routing.js";
 import {
   appendAudit,
@@ -33,7 +34,6 @@ import {
   readMemoryRecord,
   writeMemoryRecord,
 } from "./memory-write.js";
-import { isSessionFactSource } from "./session-facts.js";
 
 // Owner review of proposed memory (T-296 §3.10): every approval goes through the same validated
 // write path as an explicit save (roots, secrets, similarity), and a reviewed candidate is moved

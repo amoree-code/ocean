@@ -13,7 +13,7 @@ import {
   filedFromSessions,
   itemEvidence,
   untagged,
-} from "@ocean/brain/memory/session-facts.js";
+} from "@ocean/brain/sessions-capture/session-facts.js";
 import { isValidProjectId } from "@ocean/core/domain/context/project-id.js";
 import { containsKnownSecret } from "@ocean/core/domain/redaction/redaction.js";
 import type {

@@ -1,18 +1,15 @@
 import { readFile } from "node:fs/promises";
-import {
-  evaluateRecall,
-  parseEvalCases,
-} from "@ocean/brain/brain/brain-eval.js";
+import { evaluateRecall, parseEvalCases } from "@ocean/brain/brain-eval.js";
 import {
   brainIndexPath,
   computeCorpusHash,
   reindexBrain,
-} from "@ocean/brain/brain/brain-reindex.js";
+} from "@ocean/brain/brain-reindex.js";
 import {
   brainNeighbors,
   brainRead,
   brainSearch,
-} from "@ocean/brain/brain/brain-service.js";
+} from "@ocean/brain/brain-service.js";
 import { migrateBrainDumps } from "@ocean/brain/memory/brain-dump.js";
 import { flattenWorkspace } from "@ocean/brain/memory/frontmatter-flatten.js";
 import {
@@ -51,7 +48,7 @@ import {
   readProfileFacts,
   writeProfileFact,
 } from "@ocean/brain/memory/profile-facts.js";
-import { filedFromSessions } from "@ocean/brain/memory/session-facts.js";
+import { filedFromSessions } from "@ocean/brain/sessions-capture/session-facts.js";
 import { isValidProjectId } from "@ocean/core/domain/context/project-id.js";
 import { folderProject } from "@ocean/core/shared/project-resolution.js";
 import { defaultBrainIndexPort } from "../../composition/runtime.js";
