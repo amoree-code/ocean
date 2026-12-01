@@ -10,7 +10,7 @@ import {
   setFailureStatus,
 } from "@ocean/services/health/failures.js";
 import { signatureStats } from "@ocean/services/health/telemetry.js";
-import { openSessionStoreReadOnly } from "@ocean/work/infrastructure/persistence/session-store.js";
+import { openSessionStoreReadOnly } from "@ocean/work/sessions/session-store.js";
 
 const USAGE = [
   "Usage: ocean failures [list] [--json]",

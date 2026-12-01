@@ -1,7 +1,7 @@
 import { access } from "node:fs/promises";
 import { oceanPath, SYSTEM_DIR } from "@ocean/core/shared/paths.js";
-import { openSessionStore } from "@ocean/work/infrastructure/persistence/session-store.js";
 import { backfillSessionProjects } from "@ocean/work/sessions/session-projects.js";
+import { openSessionStore } from "@ocean/work/sessions/session-store.js";
 
 export async function runMigrateCommand(apply: boolean): Promise<void> {
   const database = oceanPath(SYSTEM_DIR, "sessions", "sessions.sqlite");

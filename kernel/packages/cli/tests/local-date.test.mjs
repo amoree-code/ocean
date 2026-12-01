@@ -40,7 +40,7 @@ test("a session closed after local midnight files its session record and summary
     import { mkdirSync, readdirSync } from "node:fs";
     import path from "node:path";
     import { DAILY_DIR, SYSTEM_DIR } from "@ocean/core/shared/paths.js";
-    import { SessionStore } from "@ocean/work/infrastructure/persistence/session-store.js";
+    import { SessionStore } from "@ocean/work/sessions/session-store.js";
     import { finalizeSession } from "@ocean/work/sessions/session-closeout.js";
     const at = Date.UTC(2026, 9, 29, 21, 30);
     globalThis.Date = class extends Date {

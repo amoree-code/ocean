@@ -12,7 +12,7 @@ import {
   proposeTelemetry,
   signatureStats,
 } from "@ocean/services/health/telemetry.js";
-import { openSessionStore } from "@ocean/work/infrastructure/persistence/session-store.js";
+import { openSessionStore } from "@ocean/work/sessions/session-store.js";
 
 // `ocean telemetry [--days N] [--yes]` (T-314): recurring errors and failing providers in the
 // last N days (30) of sessions, proposed as backlog lines for review; a dry run until --yes.

@@ -2,7 +2,7 @@ import {
   createHandoff,
   getHandoff,
   listHandoffs,
-} from "@ocean/work/handoff/handoff-service.js";
+} from "@ocean/work/sessions/handoff-service.js";
 import { defaultSessionStoreFactory } from "../../composition/runtime.js";
 
 export async function runHandoffCommand(

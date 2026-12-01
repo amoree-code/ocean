@@ -4,8 +4,8 @@ import path from "node:path";
 import { buildOceanBootstrap } from "@ocean/context/resource-injection.js";
 import { enginePath, oceanPath, SYSTEM_DIR } from "@ocean/core/shared/paths.js";
 import { resolveProject } from "@ocean/core/shared/project-resolution.js";
-import { claudeNativeHookStatus } from "@ocean/work/hooks/session-start-hook.js";
-import { openSessionStore } from "@ocean/work/infrastructure/persistence/session-store.js";
+import { claudeNativeHookStatus } from "@ocean/work/sessions/hooks/session-start-hook.js";
+import { openSessionStore } from "@ocean/work/sessions/session-store.js";
 import {
   findProvider,
   loadProviderRegistry,

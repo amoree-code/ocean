@@ -19,7 +19,7 @@ import {
   projectsWithTasks,
 } from "@ocean/core/shared/project-resolution.js";
 import { resolveTaskReference } from "@ocean/core/shared/task-reference.js";
-import { openSessionStore } from "@ocean/work/infrastructure/persistence/session-store.js";
+import { openSessionStore } from "@ocean/work/sessions/session-store.js";
 import {
   archiveDoneTasks,
   completeTask,

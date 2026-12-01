@@ -8,12 +8,12 @@ import {
   PROJECTS_DIR,
   SYSTEM_DIR,
 } from "@ocean/core/shared/paths.js";
+import { runAgent as runAgentRaw } from "@ocean/work/runs/run-agent.js";
 import {
   createHandoff,
   getHandoff,
-} from "@ocean/work/handoff/handoff-service.js";
-import { SessionStore } from "@ocean/work/infrastructure/persistence/session-store.js";
-import { runAgent as runAgentRaw } from "@ocean/work/runs/run-agent.js";
+} from "@ocean/work/sessions/handoff-service.js";
+import { SessionStore } from "@ocean/work/sessions/session-store.js";
 import {
   createAgentRuntime,
   defaultSessionStoreFactory,
