@@ -22,12 +22,12 @@ in every package. `pnpm check:unused` (knip) keeps every export, file and depend
 | package | path | holds |
 | --- | --- | --- |
 | `ocean` | `packages/cli` | CLI (`src/main.ts`, `src/interfaces/cli/`), composition root, providers, process spawning, wrappers, desktop readers, auth, install, profiles distribution, gateway, scheduler, onboarding |
-| `@ocean/services` | `packages/services` | brief, browser, curator, day, distill, doctor, express, harvest, hygiene, journey (failures), obsidian, onboarding, projects, scorecard, upkeep |
-| `@ocean/work` | `packages/work` | tasks, handoff, runs (`runAgent`), loops, sessions, operations (incl. the write guard), hooks, the SQLite session store |
-| `@ocean/context` | `packages/context` | context ladder, packet, intent router, resource injection, references, cost |
-| `@ocean/brain` | `packages/brain` | brain index and service, memory (facts, lessons, signal detection, narrative), capture |
+| `@ocean/services` | `packages/services` | `day/` (brief, day, distill, express, harvest, note, onboarding), `health/` (doctor, curator, failures, hygiene, scorecard, telemetry, upkeep), `integrations/` (browser, MCP servers, Obsidian), `projects/` (project doctor, overview, snippet) |
+| `@ocean/work` | `packages/work` | `runs/` (`runAgent`, prompt assembly, tool loop, operations incl. the write guard), `sessions/` (the SQLite session store, closeout, `hooks/`), `tasks/` (task lifecycle, task loop, verification, handoff) |
+| `@ocean/context` | `packages/context` | context ladder, packet, intent router, resource injection, references, size — flat files in `src/` |
+| `@ocean/brain` | `packages/brain` | brain index and service (flat in `src/`), `memory/` (facts, lessons, signal detection, narrative), `people/`, `sessions-capture/` |
 | `@ocean/connect` | `packages/connect` | skills (hub, core-skill sync), MCP connection wiring, connectors, registry, install, security |
-| `@ocean/core` | `packages/core` | domain types and ports (`domain/`), and `shared/` — paths, fs-utils, project resolution, task lookup |
+| `@ocean/core` | `packages/core` | domain types and ports (`domain/`), `profiles/` (profile files, loader, session profile), and `shared/` — paths, fs-utils, project manifest/legacy/resolution/register, task lookup |
 
 Dependency order, lowest first: `core ← connect ← brain ← context ← work ← services ← cli`.
 
@@ -54,7 +54,7 @@ flowchart TB
     Run --> Ctx["context: ladder, packet, references"]
     Run --> Providers["cli: infrastructure/providers"]
     Providers --> Headless["cli: infrastructure/process/cli-process.ts"]
-    Run --> Store["loop: persistence/session-store.ts (SQLite)"]
+    Run --> Store["work: sessions/session-store.ts (SQLite)"]
     App --> Services["services: browser, doctor, upkeep, …"]
     App --> Brain["brain: memory, index"]
     Store -.reads/writes.-> Bridge["workspace: bridge/ (machine-local, git-ignored)"]
