@@ -4,7 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 import { PROJECTS_DIR } from "@ocean/core/shared/paths.js";
-import { getTask } from "@ocean/work/handoff/handoff-service.js";
+import { getTask } from "@ocean/work/sessions/handoff-service.js";
 import {
   archiveDoneTasks,
   completeTask,

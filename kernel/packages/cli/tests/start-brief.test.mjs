@@ -8,7 +8,7 @@ import {
   lastProjectSession,
   START_BRIEF_MAX_BYTES,
   startBrief,
-} from "@ocean/work/hooks/start-brief.js";
+} from "@ocean/work/sessions/hooks/start-brief.js";
 
 // T-329 phase 5: a few pointer lines at session start, and the weekly digest's counts.
 

@@ -19,12 +19,12 @@ import {
   resolveTaskReference,
   type TaskLocation,
 } from "@ocean/core/shared/task-reference.js";
+import { afterGuardedRun, writeEscalation } from "../runs/guard-runtime.js";
 import { runAgent } from "../runs/run-agent.js";
-import { checkpointTask } from "../tasks/checkpoint-task.js";
-import { type CommandRunner, verifyTask } from "../tasks/verify-task.js";
-import { afterGuardedRun, writeEscalation } from "./guard-runtime.js";
+import { checkpointTask } from "./checkpoint-task.js";
 import type { IterationSteps } from "./iteration-graph.js";
 import type { TaskLoop } from "./task-loop-record.js";
+import { type CommandRunner, verifyTask } from "./verify-task.js";
 
 export type { TaskLoop } from "./task-loop-record.js";
 

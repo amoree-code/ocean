@@ -11,7 +11,7 @@ import {
   oceanPath,
   SYSTEM_DIR,
 } from "@ocean/core/shared/paths.js";
-import type { SessionEndClient } from "@ocean/work/hooks/session-end-hook.js";
+import type { SessionEndClient } from "@ocean/work/sessions/hooks/session-end-hook.js";
 import { resolveOriginalExecutable } from "./provider-registry.js";
 import { runProvider } from "./providers.js";
 

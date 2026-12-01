@@ -3,7 +3,7 @@ import path from "node:path";
 import { readMetadata } from "@ocean/core/domain/sessions/session-metadata.js";
 import { parseFrontmatter } from "@ocean/core/shared/fs-utils.js";
 import { DAILY_DIR, oceanPath } from "@ocean/core/shared/paths.js";
-import { listTasks } from "../tasks/list-tasks.js";
+import { listTasks } from "../../tasks/list-tasks.js";
 
 // The start brief (T-329 phase 5): where the project stands, in a few pointer lines beside the
 // bootstrap — its live tasks with their next action, and the last session's next step. Pointers

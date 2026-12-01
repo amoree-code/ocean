@@ -35,13 +35,13 @@ import {
 import {
   type SessionEndClient,
   TRANSCRIPT_CLIENTS,
-} from "../hooks/session-end-hook.js";
+} from "./hooks/session-end-hook.js";
 import {
   FACTS_CLAIM_EVENT,
   readTranscriptSlice,
   recordActivity,
   transcriptStart,
-} from "../hooks/session-facts-hook.js";
+} from "./hooks/session-facts-hook.js";
 
 // `ocean sessions relink` (T-337): old session records brought to what a new session writes —
 // the project from the store (or the Desktop conversation's Claude project), never a folder

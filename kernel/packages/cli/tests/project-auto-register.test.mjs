@@ -14,7 +14,7 @@ import {
   resolveProject,
   unbindProjectPath,
 } from "@ocean/core/shared/project-resolution.js";
-import { claudeSessionStartHook } from "@ocean/work/hooks/session-start-hook.js";
+import { claudeSessionStartHook } from "@ocean/work/sessions/hooks/session-start-hook.js";
 
 // OCEAN_ROOT and one code root, both throwaway. A repo is a folder with a .git entry.
 async function withWorkspace(run) {

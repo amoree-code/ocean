@@ -7,9 +7,9 @@ import test from "node:test";
 import {
   claudeSessionEndHook,
   isHeadlessRun,
-} from "@ocean/work/hooks/session-end-hook.js";
-import { runSessionFacts } from "@ocean/work/hooks/session-facts-hook.js";
-import { openSessionStore } from "@ocean/work/infrastructure/persistence/session-store.js";
+} from "@ocean/work/sessions/hooks/session-end-hook.js";
+import { runSessionFacts } from "@ocean/work/sessions/hooks/session-facts-hook.js";
+import { openSessionStore } from "@ocean/work/sessions/session-store.js";
 import {
   codexHookTrust,
   trustedHookKeys,
@@ -235,9 +235,9 @@ const WRITERS = [
   "packages/brain/src/memory/brain-dump.ts",
   "packages/brain/src/memory/fact-routing.ts",
   "packages/brain/src/memory/session-facts.ts",
-  "packages/work/src/hooks/desktop-facts.ts",
-  "packages/work/src/hooks/session-end-hook.ts",
-  "packages/work/src/hooks/session-facts-hook.ts",
+  "packages/work/src/sessions/hooks/desktop-facts.ts",
+  "packages/work/src/sessions/hooks/session-end-hook.ts",
+  "packages/work/src/sessions/hooks/session-facts-hook.ts",
   "packages/work/src/sessions/session-closeout.ts",
   "packages/work/src/sessions/session-projects.ts",
   "packages/work/src/sessions/session-relink.ts",

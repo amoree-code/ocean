@@ -11,7 +11,7 @@ import {
   SYSTEM_DIR,
 } from "@ocean/core/shared/paths.js";
 import { handleOceanMcpRequest } from "@ocean/services/infrastructure/mcp/ocean-server.js";
-import { SessionStore } from "@ocean/work/infrastructure/persistence/session-store.js";
+import { SessionStore } from "@ocean/work/sessions/session-store.js";
 import {
   defaultBrainIndexPort,
   defaultSessionStoreFactory,

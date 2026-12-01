@@ -5,12 +5,12 @@ import path from "node:path";
 import test from "node:test";
 import { proposeMemory } from "@ocean/brain/memory/memory-write.js";
 import { parseFrontmatter } from "@ocean/core/shared/fs-utils.js";
-import { FACTS_CLAIM_EVENT } from "@ocean/work/hooks/session-facts-hook.js";
-import { openSessionStore } from "@ocean/work/infrastructure/persistence/session-store.js";
+import { FACTS_CLAIM_EVENT } from "@ocean/work/sessions/hooks/session-facts-hook.js";
 import {
   applyRelink,
   planRelink,
 } from "@ocean/work/sessions/session-relink.js";
+import { openSessionStore } from "@ocean/work/sessions/session-store.js";
 
 // T-337: old session records brought to what new sessions write, idempotently, with backups.
 

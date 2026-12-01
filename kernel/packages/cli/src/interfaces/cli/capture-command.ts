@@ -15,8 +15,8 @@ import {
   PROJECTS_DIR,
   WORKSPACE_PROJECT_ID,
 } from "@ocean/core/shared/paths.js";
-import { openSessionStore } from "@ocean/work/infrastructure/persistence/session-store.js";
 import { sessionProjectId } from "@ocean/work/sessions/session-projects.js";
+import { openSessionStore } from "@ocean/work/sessions/session-store.js";
 import { redactRuntimeText } from "../../infrastructure/observability/runtime-logger.js";
 
 export async function runCaptureCommand(

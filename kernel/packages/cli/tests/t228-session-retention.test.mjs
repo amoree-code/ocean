@@ -6,12 +6,12 @@ import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import test from "node:test";
 import { SYSTEM_DIR } from "@ocean/core/shared/paths.js";
-import { SessionStore } from "@ocean/work/infrastructure/persistence/session-store.js";
 import {
   applyRetention,
   planRetention,
   simulateRetention,
 } from "@ocean/work/sessions/session-retention.js";
+import { SessionStore } from "@ocean/work/sessions/session-store.js";
 
 const openStore = (file) => new SessionStore(file);
 
