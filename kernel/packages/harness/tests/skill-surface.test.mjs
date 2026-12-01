@@ -7,8 +7,8 @@ import test from "node:test";
 import {
   coreSkillNames,
   syncCoreSkills,
-} from "@ocean/market/skills/core-skill-sync.js";
-import { skillSurfaceReport } from "@ocean/market/skills/skill-hub.js";
+} from "@ocean/connect/skills/core-skill-sync.js";
+import { skillSurfaceReport } from "@ocean/connect/skills/skill-hub.js";
 
 // T-319 C5: one check that every installed client holds the skills Ocean keeps for it. Temp
 // homes and hubs only.

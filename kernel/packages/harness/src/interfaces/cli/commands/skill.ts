@@ -7,11 +7,10 @@ import {
   readLesson,
   setLessonStatus,
 } from "@ocean/brain/memory/lessons.js";
-import { projectSignals } from "@ocean/core/shared/repo-signals.js";
 import {
   coreSkillReports,
   syncCoreSkills,
-} from "@ocean/market/skills/core-skill-sync.js";
+} from "@ocean/connect/skills/core-skill-sync.js";
 import {
   copyClientSkills,
   linkClientSkills,
@@ -19,7 +18,8 @@ import {
   skillDuplicates,
   skillProfileReport,
   skillSurfaceReport,
-} from "@ocean/market/skills/skill-hub.js";
+} from "@ocean/connect/skills/skill-hub.js";
+import { projectSignals } from "@ocean/core/shared/repo-signals.js";
 import {
   buildSkillIndex,
   loadSkillIndex,

@@ -1,27 +1,27 @@
 import { existsSync, readFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
-import { mcpServerFile } from "@ocean/market/adapters/mcp-adapter.js";
+import { mcpServerFile } from "@ocean/connect/adapters/mcp-adapter.js";
 import {
   createDefaultMarketplace,
   marketplacePaths,
-} from "@ocean/market/install/default-marketplace.js";
-import { addOwnMcpServer } from "@ocean/market/install/own-server.js";
-import { sensitivityOf } from "@ocean/market/mcp/mcp-gateway.js";
+} from "@ocean/connect/install/default-marketplace.js";
+import { addOwnMcpServer } from "@ocean/connect/install/own-server.js";
+import { sensitivityOf } from "@ocean/connect/mcp/mcp-gateway.js";
 import {
   type InstalledMcpServer,
   launchInputs,
-} from "@ocean/market/mcp/mcp-launch.js";
-import { runInstalledMcp } from "@ocean/market/mcp/mcp-runner.js";
+} from "@ocean/connect/mcp/mcp-launch.js";
+import { runInstalledMcp } from "@ocean/connect/mcp/mcp-runner.js";
 import {
   fetchRegistryServer,
   searchRegistry,
-} from "@ocean/market/registry/official-registry.js";
-import { keychainStore } from "@ocean/market/security/secrets.js";
+} from "@ocean/connect/registry/official-registry.js";
+import { keychainStore } from "@ocean/connect/security/secrets.js";
 import {
   hubSkillHashes,
   pruneClientSkills,
-} from "@ocean/market/skills/skill-hub.js";
+} from "@ocean/connect/skills/skill-hub.js";
 import { autoSyncSkills } from "../../application/integrations/skill-auto-sync.js";
 import { oceanVersion } from "../../version.js";
 

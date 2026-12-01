@@ -1,19 +1,19 @@
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
-import { marketplacePaths } from "@ocean/market/install/default-marketplace.js";
+import { marketplacePaths } from "@ocean/connect/install/default-marketplace.js";
 import {
   canSee,
   type GatewayMember,
   gatewayMembers,
   readGatewayAccess,
   sensitivityOf,
-} from "@ocean/market/mcp/mcp-gateway.js";
+} from "@ocean/connect/mcp/mcp-gateway.js";
 import {
   type InstalledMcpServer,
   launchInputs,
   stdioPackage,
-} from "@ocean/market/mcp/mcp-launch.js";
-import { keychainStore } from "@ocean/market/security/secrets.js";
+} from "@ocean/connect/mcp/mcp-launch.js";
+import { keychainStore } from "@ocean/connect/security/secrets.js";
 import {
   gatewayDefault,
   readGatewayClients,

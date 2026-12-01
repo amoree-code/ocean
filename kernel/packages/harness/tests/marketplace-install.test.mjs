@@ -4,16 +4,16 @@ import { mkdir, mkdtemp, readFile, stat, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
-import { createMcpAdapter } from "@ocean/market/adapters/mcp-adapter.js";
-import { createPluginAdapter } from "@ocean/market/adapters/plugin-adapter.js";
-import { createSkillAdapter } from "@ocean/market/adapters/skill-adapter.js";
+import { createMcpAdapter } from "@ocean/connect/adapters/mcp-adapter.js";
+import { createPluginAdapter } from "@ocean/connect/adapters/plugin-adapter.js";
+import { createSkillAdapter } from "@ocean/connect/adapters/skill-adapter.js";
 import {
   CapabilityCatalog,
   LocalIndexSource,
-} from "@ocean/market/capability/catalog.js";
-import { contentDigest } from "@ocean/market/capability/content-digest.js";
-import { CapabilityRegistry } from "@ocean/market/capability/registry.js";
-import { MarketplaceService } from "@ocean/market/install/marketplace-service.js";
+} from "@ocean/connect/capability/catalog.js";
+import { contentDigest } from "@ocean/connect/capability/content-digest.js";
+import { CapabilityRegistry } from "@ocean/connect/capability/registry.js";
+import { MarketplaceService } from "@ocean/connect/install/marketplace-service.js";
 
 const cli = path.resolve("dist/main.js");
 const exists = (file) =>

@@ -4,7 +4,7 @@ import { mkdtemp, readdir, readFile, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
-import { permissionsFor } from "@ocean/market/install/own-server.js";
+import { permissionsFor } from "@ocean/connect/install/own-server.js";
 
 const cli = path.resolve("dist/main.js");
 

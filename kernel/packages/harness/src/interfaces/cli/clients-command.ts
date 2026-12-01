@@ -3,8 +3,8 @@ import {
   memorySettings,
   setSessionFacts,
 } from "@ocean/brain/memory/memory-audit.js";
-import { marketplacePaths } from "@ocean/market/install/default-marketplace.js";
-import { updateGatewayAccess } from "@ocean/market/mcp/mcp-gateway.js";
+import { marketplacePaths } from "@ocean/connect/install/default-marketplace.js";
+import { updateGatewayAccess } from "@ocean/connect/mcp/mcp-gateway.js";
 import {
   readCallLedger,
   summarizeCallLedger,

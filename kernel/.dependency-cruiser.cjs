@@ -2,7 +2,7 @@
 // packages below it, and nothing may form a cycle.
 const LAYERS = [
   "core",
-  "market",
+  "connect",
   "brain",
   "context",
   "work",
@@ -14,7 +14,7 @@ const upward = LAYERS.map(([name, paths], rank) => {
   const above = LAYERS.slice(rank + 1).flatMap(([, p]) => p);
   return {
     name: `${name}-imports-upward`,
-    comment: `${name} may only import layers below it (core ← market ← brain ← context ← work ← services ← harness)`,
+    comment: `${name} may only import layers below it (core ← connect ← brain ← context ← work ← services ← harness)`,
     severity: "error",
     from: { path: paths },
     to: {

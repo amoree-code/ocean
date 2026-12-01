@@ -14,7 +14,7 @@ import {
   linkClientSkills,
   populateSkillHub,
   retireCoreFromHub,
-} from "@ocean/market/skills/skill-hub.js";
+} from "@ocean/connect/skills/skill-hub.js";
 
 async function fixture() {
   const base = await mkdtemp(path.join(os.tmpdir(), "ocean-hub-"));

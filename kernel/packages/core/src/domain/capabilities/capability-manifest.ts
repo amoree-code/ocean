@@ -2,7 +2,7 @@ import { z } from "zod";
 
 // The `ocean.capability.json` envelope (T-229). It is kind-agnostic on purpose: `kind` is an
 // open string and `spec` is opaque here, so a new kind is added by registering an adapter in
-// `@ocean/market`, never by editing this file.
+// `@ocean/connect`, never by editing this file.
 
 const sha256 = z
   .string()
@@ -85,7 +85,7 @@ export type CapabilityManifest = z.infer<typeof capabilityManifestSchema>;
 export type CapabilityPermissions = z.infer<typeof capabilityPermissionsSchema>;
 
 // `ocean-marketplace.json`: one index, many manifests. Several indexes (local, cached, the
-// official MCP registry) are merged by the catalog in `@ocean/market`.
+// official MCP registry) are merged by the catalog in `@ocean/connect`.
 export const marketplaceIndexSchema = z
   .object({
     schemaVersion: z.literal(1),

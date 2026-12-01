@@ -13,8 +13,8 @@ import {
   errorHint,
   gatewayManifestStore,
   McpGateway,
-} from "@ocean/market/mcp/mcp-gateway.js";
-import { planMcpLaunch } from "@ocean/market/mcp/mcp-launch.js";
+} from "@ocean/connect/mcp/mcp-gateway.js";
+import { planMcpLaunch } from "@ocean/connect/mcp/mcp-launch.js";
 import { McpClient } from "@ocean/services/infrastructure/mcp/mcp-client.js";
 import { gatewayClientFor } from "../dist/interfaces/cli/mcp-gateway-command.js";
 

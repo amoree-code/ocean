@@ -211,9 +211,9 @@ importers:
       '@ocean/core':
         specifier: workspace:*
         version: link:../core
-      '@ocean/market':
+      '@ocean/connect':
         specifier: workspace:*
-        version: link:../market
+        version: link:../connect
     devDependencies:
       '@types/node':
         specifier: ^22.0.0
@@ -261,9 +261,9 @@ importers:
       '@ocean/work':
         specifier: workspace:*
         version: link:../work
-      '@ocean/market':
+      '@ocean/connect':
         specifier: workspace:*
-        version: link:../market
+        version: link:../connect
       '@ocean/services':
         specifier: workspace:*
         version: link:../services
@@ -313,7 +313,7 @@ importers:
         specifier: ^7.0.2
         version: 7.0.2
 
-  packages/market:
+  packages/connect:
     dependencies:
       '@ocean/core':
         specifier: workspace:*

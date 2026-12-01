@@ -1,21 +1,11 @@
 import { mkdirSync, watch } from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { MEMORY_INSTRUCTIONS } from "@ocean/core/domain/mcp/memory-contract.js";
-import { resolveProject } from "@ocean/core/shared/project-resolution.js";
-import {
-  profileCatalog,
-  sessionProfile,
-} from "@ocean/core/shared/session-profile.js";
-import {
-  readToolSelection,
-  selectionPath,
-} from "@ocean/core/shared/tool-groups.js";
 import {
   ConnectorHub,
   connectorsForProfile,
-} from "@ocean/market/connectors/connector-hub.js";
-import { marketplacePaths } from "@ocean/market/install/default-marketplace.js";
+} from "@ocean/connect/connectors/connector-hub.js";
+import { marketplacePaths } from "@ocean/connect/install/default-marketplace.js";
 import {
   type GatewayClient,
   type GatewayClientContext,
@@ -26,9 +16,19 @@ import {
   McpGateway,
   readGatewayAccess,
   serveMcpGateway,
-} from "@ocean/market/mcp/mcp-gateway.js";
-import { pinNpmPackage } from "@ocean/market/mcp/mcp-launch.js";
-import { keychainStore } from "@ocean/market/security/secrets.js";
+} from "@ocean/connect/mcp/mcp-gateway.js";
+import { pinNpmPackage } from "@ocean/connect/mcp/mcp-launch.js";
+import { keychainStore } from "@ocean/connect/security/secrets.js";
+import { MEMORY_INSTRUCTIONS } from "@ocean/core/domain/mcp/memory-contract.js";
+import { resolveProject } from "@ocean/core/shared/project-resolution.js";
+import {
+  profileCatalog,
+  sessionProfile,
+} from "@ocean/core/shared/session-profile.js";
+import {
+  readToolSelection,
+  selectionPath,
+} from "@ocean/core/shared/tool-groups.js";
 import { McpClient } from "@ocean/services/infrastructure/mcp/mcp-client.js";
 import { RemoteMcpClient } from "../../infrastructure/mcp/remote-mcp-client.js";
 import { oceanVersion } from "../../version.js";

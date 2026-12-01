@@ -426,7 +426,7 @@ test("a newly bound project gets its profile from the repository, and an edit is
 // or a skill only a client holds, only warns.
 test("skillProfileReport flags a missing skill and lists hub skills in no profile", async () => {
   const { skillProfileReport } = await import(
-    "@ocean/market/skills/skill-hub.js"
+    "@ocean/connect/skills/skill-hub.js"
   );
   const root = await mkdtemp(path.join(os.tmpdir(), "ocean-t338-doctor-"));
   const previous = process.env.OCEAN_ROOT;
@@ -467,7 +467,9 @@ test("skillProfileReport flags a missing skill and lists hub skills in no profil
 });
 
 test("skillDuplicates names a skill a client loads twice, an enabled plugin's included", async () => {
-  const { skillDuplicates } = await import("@ocean/market/skills/skill-hub.js");
+  const { skillDuplicates } = await import(
+    "@ocean/connect/skills/skill-hub.js"
+  );
   const home = await mkdtemp(path.join(os.tmpdir(), "ocean-t338-dup-"));
   const skill = async (dir, name) => {
     await mkdir(path.join(dir, name), { recursive: true });

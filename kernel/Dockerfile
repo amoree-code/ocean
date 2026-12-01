@@ -9,7 +9,7 @@ WORKDIR /app
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY packages/harness/package.json ./packages/harness/package.json
 COPY packages/core/package.json ./packages/core/package.json
-COPY packages/market/package.json ./packages/market/package.json
+COPY packages/connect/package.json ./packages/connect/package.json
 COPY packages/brain/package.json ./packages/brain/package.json
 COPY packages/context/package.json ./packages/context/package.json
 COPY packages/work/package.json ./packages/work/package.json

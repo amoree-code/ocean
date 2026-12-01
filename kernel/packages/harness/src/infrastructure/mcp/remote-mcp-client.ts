@@ -1,16 +1,16 @@
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { SSEClientTransport } from "@modelcontextprotocol/sdk/client/sse.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
+import type {
+  GatewayClient,
+  RemoteGatewayMember,
+} from "@ocean/connect/mcp/mcp-gateway.js";
 import {
   type McpPrompt,
   type McpResource,
   type McpTool,
   mcpToolSchema,
 } from "@ocean/core/domain/mcp/mcp-contract.js";
-import type {
-  GatewayClient,
-  RemoteGatewayMember,
-} from "@ocean/market/mcp/mcp-gateway.js";
 
 // The gateway's client for a remote member (streamable HTTP or the older SSE transport).
 // Redirects stay on the same origin, so a call never leaves the host the capability declared.

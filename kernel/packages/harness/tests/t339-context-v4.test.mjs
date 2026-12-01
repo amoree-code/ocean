@@ -350,7 +350,7 @@ const { BUILTIN_CONNECTORS, connectorProblems } = await import(
   "@ocean/core/domain/connectors/connector-entry.js"
 );
 const { ConnectorHub, connectorsForProfile } = await import(
-  "@ocean/market/connectors/connector-hub.js"
+  "@ocean/connect/connectors/connector-hub.js"
 );
 const { runScoutCommand } = await import(
   "../dist/interfaces/cli/connectors-command.js"

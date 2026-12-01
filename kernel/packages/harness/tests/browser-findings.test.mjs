@@ -4,7 +4,7 @@ import { createServer } from "node:net";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
-import { mcpServerFile } from "@ocean/market/adapters/mcp-adapter.js";
+import { mcpServerFile } from "@ocean/connect/adapters/mcp-adapter.js";
 import {
   browserProfileRoot,
   chromeDebuggingListening,
@@ -12,8 +12,8 @@ import {
   listeningBrowsers,
   resolveBrowserChoice,
   selectedBrowserProfile,
-} from "@ocean/market/mcp/chrome-debugging.js";
-import { memoryStore } from "@ocean/market/security/secrets.js";
+} from "@ocean/connect/mcp/chrome-debugging.js";
+import { memoryStore } from "@ocean/connect/security/secrets.js";
 import {
   browserFindings,
   browserMajorVersion,

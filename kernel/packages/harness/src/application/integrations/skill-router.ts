@@ -1,6 +1,7 @@
 import { mkdir, readdir, readFile, stat } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
+import { clientSkillRoots } from "@ocean/connect/skills/core-skill-sync.js";
 import {
   type PolicyMatch,
   policyCatalog,
@@ -27,7 +28,6 @@ import {
   TOOL_GROUPS,
   writeToolSelection,
 } from "@ocean/core/shared/tool-groups.js";
-import { clientSkillRoots } from "@ocean/market/skills/core-skill-sync.js";
 
 // Skill router (T-325). A client only picks a skill by itself when the skill's description sits
 // in its always-on context, which every request pays for; the owner hides most skills for that

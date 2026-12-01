@@ -12,6 +12,7 @@ import { appendFile, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { clientJournalFile } from "@ocean/brain/memory/memory-paths.js";
+import { marketplacePaths } from "@ocean/connect/install/default-marketplace.js";
 import { SELF_CHECK_CLIENT } from "@ocean/core/domain/mcp/memory-contract.js";
 import { containsKnownSecret } from "@ocean/core/domain/redaction/redaction.js";
 import { atomicWrite, withFileLock } from "@ocean/core/shared/fs-utils.js";
@@ -20,7 +21,6 @@ import {
   oceanPath,
   SYSTEM_DIR,
 } from "@ocean/core/shared/paths.js";
-import { marketplacePaths } from "@ocean/market/install/default-marketplace.js";
 import {
   ENTRY_KEYS,
   ManualEdit,

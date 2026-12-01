@@ -1,10 +1,10 @@
-import type { EmbedderPort } from "@ocean/core/domain/ports/embedder-port.js";
 import {
   mcpClientConfig,
   oceanMcpConfig,
   playwrightMcpConfig,
-} from "@ocean/market/mcp/mcp-connection.js";
-import { GATEWAY_CAPABILITY } from "@ocean/market/mcp/mcp-gateway.js";
+} from "@ocean/connect/mcp/mcp-connection.js";
+import { GATEWAY_CAPABILITY } from "@ocean/connect/mcp/mcp-gateway.js";
+import type { EmbedderPort } from "@ocean/core/domain/ports/embedder-port.js";
 import { createMcpSessionRecorder } from "@ocean/services/infrastructure/mcp/mcp-session.js";
 import { runOceanMcpServer } from "@ocean/services/infrastructure/mcp/ocean-server.js";
 import {
