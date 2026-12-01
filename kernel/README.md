@@ -122,69 +122,58 @@ folder name; it refuses a workspace that is a git checkout or holds the running 
 
 `ocean --help` lists every command; `ocean <command> --help` (or `-h`, anywhere before `--`)
 prints its usage and never runs it. To hand `--help` to a wrapped client, put it after `--`:
-`ocean client open claude -- --help`. **Reads** only reads. **Writes** changes the workspace, or files outside it where noted.
+`ocean clients open claude -- --help`. **Reads** only reads. **Writes** changes the workspace, or files outside it where noted.
 **Runs** starts a process: an agent, a provider CLI, a browser, a server or an installer.
 **Approval** is the flag a command needs before it acts; without it, the command previews.
 
 | Command | What it does | Kind |
 | --- | --- | --- |
-| `ocean setup` | create the workspace, shims, shell line and login service | Writes (also outside: shell profile, login service) |
+| `ocean setup` | create the workspace, shims, shell line and login service; `onboard` runs the pending first-run steps (`--status` reads); `path` prints the shell line that puts the shims on `PATH` | Writes (also outside: shell profile, login service); `path`, `onboard --status` read |
 | `ocean uninstall` | undo `setup` and `clients apply` outside the workspace; `--purge` also deletes the workspace | Reads; `--yes` writes (also outside: client configs, shell profile, login service) |
-| `ocean onboard` | run the pending first-run steps | Writes; `--status` reads |
+| `ocean doctor` | health check of workspace, clients and integrations; an area (`tasks`, `sessions`, `profiles`, `connectors`, `clients`, `memory`, `project`, `skills`) narrows it; `repair` shows what it can fix | Reads; `repair --fix` writes |
+| `ocean policy` | list the charter's policies or print one; `checkpoint` decides whether work should checkpoint now | Reads |
 | `ocean context` | the workspace context for this folder; `cost` measures each client's always-on context | Reads |
 | `ocean project` | resolve, bind, register, rename, move and index projects; `status`: each one's git state, open tasks, last session and next action | Reads; `bind`, `register`, `rename`, `unbind`, `--write` write |
-| `ocean tasks` | list, create, claim, checkpoint, verify and complete tasks | Reads; `new`, `claim`, `checkpoint`, `complete`, `archive --apply` write |
-| `ocean loop` | repeated agent runs on one task, each loop with a guard (verifier, run cap, token budget, no-progress exit, escalation) | Runs; `start` needs `--approve` and the guard |
-| `ocean policy` | list the charter's policies or print one | Reads |
-| `ocean lifecycle` | decide whether work should checkpoint now | Reads |
-| `ocean doctor` | health check of workspace, clients and integrations | Reads |
-| `ocean repair` | what `doctor` can fix | Reads; `--apply` writes |
-| `ocean run` | run a headless agent with a profile | Runs |
+| `ocean tasks` | list, create, claim, checkpoint, verify and complete tasks; `loop`: repeated agent runs on one task, each loop with a guard (verifier, run cap, token budget, no-progress exit, escalation) | Reads; `new`, `claim`, `checkpoint`, `complete`, `archive --apply` write; `loop start` runs and needs `--approve` and the guard |
+| `ocean sessions` | list, show, resume, promote and compact sessions; `handoff` hands work from one session or client to another; `cost`: what session capture's extraction calls cost per day and week, from `bridge/state/extraction-log.jsonl` | Reads; `resume` runs; `promote` needs `--approve`; `compact --apply`, `handoff create` write |
+| `ocean run` | run a headless agent with a profile; `--op <text>` classifies a plain-language request and runs the matching operation (`--dry` only classifies) | Runs |
 | `ocean profiles` | validate, upgrade or suggest agent profiles | Reads; `upgrade --apply` writes |
-| `ocean session` | list, show, resume, promote and compact sessions | Reads; `resume` runs; `promote` needs `--approve`; `compact --apply` writes |
-| `ocean service` | the background runtime (the login service starts it) | Runs |
-| `ocean intercept` | run an AI CLI with session capture (the shims call it) | Runs |
-| `ocean operate` | classify a plain-language request and run the matching operation | Runs |
-| `ocean intent` | classify a plain-language request | Reads |
-| `ocean gateway` | local webhook gateway on 127.0.0.1 (needs `OCEAN_GATEWAY_TOKEN`) | Runs |
 | `ocean schedule` | scheduled agent runs, each with a guard (verifier, run cap, token budget, no-progress exit, escalation); `add` refuses one without it; the service runs due ones hourly | Writes; `run-now`, `worker` run |
-| `ocean client` | inspect, open, register and sync AI clients | Reads; `open` runs; `sync`, `register`, `enable`, `disable` write |
-| `ocean clients` | connect installed AI clients to Ocean | Reads; `apply` needs `--yes` and writes client config outside the workspace |
-| `ocean install` / `update` / `remove` | install, update or remove an AI client CLI | Runs an installer; needs `--yes` |
-| `ocean auth` | show or start an AI client's login | Reads; `login` runs |
+| `ocean service` | the background runtime (the login service starts it); `webhook` is the local gateway on 127.0.0.1 (needs `OCEAN_GATEWAY_TOKEN`) | Runs |
+| `ocean cost` | what Claude use cost over the last N days at API list price, by day, hour, client, project, model, session or kind, from local transcripts, the extraction log and the Desktop app's plan meter; flags spike days, sessions over $15, capture spend while you are away, failure runs, and names what local files cannot see | Reads |
+| `ocean clients` | connect installed AI clients to Ocean (`status`, `plan`, `apply`, `verify`); inspect, open, register and sync them (`list`, `open`, `sync`, `register`, `wrappers`); `install` / `update` / `remove` their CLIs; `catalog` lists what Ocean can install; `auth` shows or starts a login | Reads; `open` runs; `sync`, `register`, `enable`, `disable` write; `apply` needs `--yes` and writes client config outside the workspace; `install`, `update`, `remove` run an installer and need `--yes`; `auth login` runs |
+| `ocean connectors` | connector entries: list, check, add, remove, sign-in help; `market`: marketplace skills and MCP servers; `scout <profile>`: search for servers a profile could use | Reads; `add` writes with `--approve`, `remove` deletes a live entry; `market install`, `update`, `uninstall` write and permissions need `--yes`; `market exec` runs; `scout` writes one report under `bridge/state/scout/` and installs nothing |
 | `ocean mcp` | print MCP client configs, or serve Ocean's MCP server and gateway | Reads; `serve`, `gateway`, `probe-client` run; `browser-service uninstall` removes the retired browser bridge's service |
-| `ocean market` | marketplace skills and MCP servers | Reads; `install`, `update`, `uninstall` write; `exec` runs; permissions need `--yes` |
-| `ocean connectors` | connector entries: list, check, add, remove, sign-in help | Reads; `add` writes with `--approve`, `remove` deletes a live entry |
-| `ocean scout` | search for servers a profile could use | Writes one report under `bridge/state/scout/`; installs nothing |
+| `ocean skills` | sync, list, add, review and learn skills | Reads; `add`, `review`, `learn`, `sync` write |
 | `ocean browser` | drive a browser session | Runs; `upload`, `submit` need `--approve` |
 | `ocean memory` | search, read, review and maintain memory; `hygiene` re-checks records' paths, URLs and repos, `drift` finds records changed without an audited write | Reads; `approve`, `delete`, `restore`, `reindex`, `sync --apply`, `purge --yes`, `hygiene --yes`, `drift --yes` write |
-| `ocean pull` | pull what AI clients hold into Ocean as review candidates | Reads (dry run); `--yes` writes |
-| `ocean desktop` | capture facts from Claude Desktop's chat, read from the app's local store, as review candidates | Reads (`--dry-run`); a run writes candidates |
-| `ocean sessions` | `cost`: what session capture's extraction calls cost per day and week (calls, failures, repeats skipped, input characters, the tokens each call reported, time), from `bridge/state/extraction-log.jsonl` | Reads |
-| `ocean cost` | what Claude use cost over the last N days at API list price, by day, hour, client, project, model, session or kind, from local transcripts, the extraction log and the Desktop app's plan meter; flags spike days, sessions over $15, capture spend while you are away, failure runs, and names what local files cannot see | Reads |
-| `ocean observe` | run a command and record its output | Runs |
-| `ocean capture` / `idea` | capture ideas, then promote or discard them | Writes |
-| `ocean note` | `ocean note "<text>"`: capture a thought into `00-inbox/captures/` with frontmatter | Writes |
-| `ocean brief` | write the daily or weekly brief from your interests' feeds | Writes |
-| `ocean interests` | propose interests from your projects or recurring session topics (as candidates), decay, keep/skip | Writes |
-| `ocean distill` | `--week`: a weekly digest, decisions and lessons as candidates; `--month`: last month against your goals | Writes |
-| `ocean harvest` | a day's sessions from every client into its summary; decisions, fixes and lessons filed into knowledge (undo per day); archive after 30 days | Writes |
-| `ocean rhythm` | the day's rhythm, once per period and with no model: morning note, harvest, archive, last week's digest, last month's review, then the nightly upkeep (the service runs it) | Writes |
-| `ocean upkeep` | the nightly jobs with no model — doctor, telemetry, reindex, search eval, drift, curator, scorecard, and memory hygiene once a month — then the morning digest in `01-daily/digest/` | Writes with `--yes` |
-| `ocean curator` | marks lessons and skills stale after 30 days unused (or 90 unreviewed) and archives them after 90; `review` undoes a mark | Writes with `--yes` |
-| `ocean telemetry` | recurring session errors (each named by a signature) and failing providers, as proposed backlog lines; also proposes a guardrail climb for an absorbed failure that came back and retiring a lesson that does no better than without it | Writes |
-| `ocean failures` | failure records by signature in `05-knowledge/lessons/`: status `open → fix-landing → absorbed → superseded-by`, guardrail ladder `lesson → doctor → test`, recurrence counted from sessions | Reads; `open`, `status`, `climb` write |
-| `ocean scorecard` | Ocean's health numbers from real data: clients working, sessions verified and linked to tasks, attributed memory writes, search mode, schedules, lessons applied, failures at zero | Reads; `--write` saves `01-daily/scorecard/` |
-| `ocean express` | draft a CV section, LinkedIn post or scholarship paragraph from milestones | Writes |
-| `ocean handoff` | hand work from one session or client to another | Reads; `create` writes |
-| `ocean daily` | the morning half of today's note: focus, coming up, open loops, your hours, what waits on you, the brief | Reads; `--apply` writes |
-| `ocean skill` | sync, add, review and learn skills | Reads; `add`, `review`, `learn`, `sync` write |
-| `ocean catalog` | the AI clients Ocean can install | Reads |
+| `ocean capture` | put things into Ocean: `note "<text>"` (into `00-inbox/captures/` with frontmatter), `idea` (save, list, classify, discard), `observe -- <command>` (run and record output), `import` (what AI clients hold, as review candidates), `desktop` (facts from Claude Desktop's chat, from the app's local store); `add`, `scan`, `list`, `promote`, `discard` work the idea inbox | Writes; `import` reads as a dry run and `--yes` writes; `desktop --dry-run` reads; `observe` runs |
+| `ocean day` | the day's notes: `start` the morning half of today's note (`--apply` writes); `end` harvests a day's sessions into knowledge (undo per day; archive after 30 days); `week` a weekly digest; `month` last month against your goals; `brief` the daily or weekly brief from your interests' feeds; `interests` propose, decay, keep, skip; `express` draft a CV section, LinkedIn post or scholarship paragraph; `auto` runs the rhythm once per period with no model (the service runs it) | Writes; `start` reads without `--apply` |
+| `ocean health` | Ocean's health numbers from real data (`scorecard`, the default; `--write` saves `01-daily/scorecard/`); `failures` records by signature in `05-knowledge/lessons/` (`open → fix-landing → absorbed → superseded-by`, guardrail ladder `lesson → doctor → test`); `telemetry` recurring session errors and failing providers, as proposed backlog lines; `curator` marks lessons and skills stale after 30 days unused (or 90 unreviewed) and archives them after 90; `nightly` the nightly jobs with no model, then the morning digest in `01-daily/digest/` | Reads; `failures open`, `status`, `climb`, `telemetry`, `curator --yes`, `nightly --yes` write |
 | `ocean obsidian` | connect, sync and write to an Obsidian vault | Writes; vault writes need `--read-write` and `--apply` |
 | `ocean hook` | session hooks the AI clients call | Writes session records |
 | `ocean migrate` | migrate the session store | Reads (dry run); `--apply` writes |
+| `ocean intercept` | run an AI CLI with session capture (the shims call it) | Runs |
 | `ocean layout` | move the workspace to the current layout | Reads (`plan`); `apply --yes`, `rollback --yes` write outside |
-| `ocean env` | print the shell line that puts the shims on `PATH` | Reads |
+
+`hook`, `migrate`, `intercept` and `layout` are called by clients, shims and migrations; `ocean
+--help` lists them last, as internal. The names that were commands of their own before the merge still
+work and, on a terminal, say what they became:
+
+| Old name | Now |
+| --- | --- |
+| `onboard`, `env` | `setup onboard`, `setup path` |
+| `repair`, `lifecycle` | `doctor repair`, `policy checkpoint` |
+| `loop` | `tasks loop` |
+| `session`, `handoff` | `sessions`, `sessions handoff` |
+| `operate`, `intent` | `run --op`, `run --op --dry` |
+| `gateway` | `service webhook` |
+| `client`, `install`, `update`, `remove`, `catalog`, `auth` | `clients` (`client status` is `clients wrappers`), `clients install`, `clients update`, `clients remove`, `clients catalog`, `clients auth` |
+| `market`, `scout` | `connectors market`, `connectors scout` |
+| `skill` | `skills` |
+| `note`, `idea`, `observe`, `pull`, `desktop` | `capture note`, `capture idea`, `capture observe`, `capture import`, `capture desktop` |
+| `daily`, `harvest`, `distill`, `brief`, `interests`, `express`, `rhythm` | `day`, `day end`, `day week` / `day month`, `day brief`, `day interests`, `day express`, `day auto` |
+| `failures`, `telemetry`, `scorecard`, `curator`, `upkeep` | `health failures`, `health telemetry`, `health scorecard`, `health curator`, `health nightly` |
 
 No `ocean` command publishes anything. Publishing the engine (`scripts/publish.mjs`) and the
 npm package are maintainer steps, each with its own confirmation ([publishing](docs/publishing.md),

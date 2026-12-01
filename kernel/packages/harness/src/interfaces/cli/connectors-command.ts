@@ -189,7 +189,7 @@ export async function runScoutCommand(
   } = {},
 ): Promise<string> {
   const name = args[0];
-  if (!name) throw new Error("Usage: ocean scout <profile>");
+  if (!name) throw new Error("Usage: ocean connectors scout <profile>");
   const profiles = options.profiles ?? (await profileCatalog()).profiles;
   const profile = profiles.find((candidate) => candidate.name === name);
   if (!profile)

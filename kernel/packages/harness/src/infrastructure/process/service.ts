@@ -78,10 +78,14 @@ function startAutoReindex(): void {
 export function startBackgroundPull(): void {
   if (process.env.OCEAN_NO_PULL_ON_START === "1") return;
   try {
-    spawn(process.execPath, [process.argv[1], "pull", "--yes", "--daily"], {
-      detached: true,
-      stdio: "ignore",
-    })
+    spawn(
+      process.execPath,
+      [process.argv[1], "capture", "import", "--yes", "--daily"],
+      {
+        detached: true,
+        stdio: "ignore",
+      },
+    )
       .on("error", () => {})
       .unref();
   } catch {
@@ -94,7 +98,7 @@ export function startBackgroundPull(): void {
 export function startBackgroundRhythm(): void {
   if (process.env.OCEAN_NO_PULL_ON_START === "1") return;
   try {
-    spawn(process.execPath, [process.argv[1], "rhythm", "--yes"], {
+    spawn(process.execPath, [process.argv[1], "day", "auto", "--yes"], {
       detached: true,
       stdio: "ignore",
     })
