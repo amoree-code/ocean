@@ -3,7 +3,7 @@ import type {
   HeadlessResult,
   InteractiveProcessRequest,
   InteractiveProcessResult,
-} from "../process/process-events.js";
+} from "../process-events.js";
 import type { ProviderRecord } from "../providers/provider.js";
 
 // Ports for the platform boundaries the install / auth / doctor flows depend on:

@@ -3,10 +3,7 @@
 // knows what Ocean operation — if any — a request maps to, without guessing an identifier or
 // a project when the request does not name one clearly. See T-198 slice 4.
 
-import {
-  extractTaskIds,
-  LEGACY_PREFIX,
-} from "@ocean/core/domain/tasks/task-id.js";
+import { extractTaskIds, LEGACY_PREFIX } from "@ocean/core/domain/task-id.js";
 
 type IntentCategory =
   | "task-lookup"

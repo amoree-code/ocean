@@ -300,9 +300,9 @@ test("intent-router.ts imports only the pure task-id module — structurally no 
   const imports = [...source.matchAll(/from "([^"]+)";/g)].map(
     (match) => match[1],
   );
-  assert.deepEqual(imports, ["@ocean/core/domain/tasks/task-id.js"]);
+  assert.deepEqual(imports, ["@ocean/core/domain/task-id.js"]);
   const taskId = await readFile(
-    path.resolve("../core/src/domain/tasks/task-id.ts"),
+    path.resolve("../core/src/domain/task-id.ts"),
     "utf8",
   );
   assert.doesNotMatch(taskId, /^import /m);

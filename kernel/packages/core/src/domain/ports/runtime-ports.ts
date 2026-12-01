@@ -1,4 +1,4 @@
-import type { HeadlessResult } from "../process/process-events.js";
+import type { HeadlessResult } from "../process-events.js";
 import type { Profile } from "../profiles/profile.js";
 import type {
   ChatReply,

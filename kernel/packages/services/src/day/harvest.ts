@@ -15,7 +15,7 @@ import {
   untagged,
 } from "@ocean/brain/sessions-capture/session-facts.js";
 import { isValidProjectId } from "@ocean/core/domain/context/project-id.js";
-import { containsKnownSecret } from "@ocean/core/domain/redaction/redaction.js";
+import { containsKnownSecret } from "@ocean/core/domain/redaction.js";
 import type {
   Session,
   SessionEvent,

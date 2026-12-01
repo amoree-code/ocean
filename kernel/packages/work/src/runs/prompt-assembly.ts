@@ -1,7 +1,7 @@
 import path from "node:path";
 import type { ActiveLessonRef } from "@ocean/core/domain/ports/runtime-ports.js";
 import type { Profile } from "@ocean/core/domain/profiles/profile.js";
-import { redactRuntimeText } from "@ocean/core/domain/redaction/redaction.js";
+import { redactRuntimeText } from "@ocean/core/domain/redaction.js";
 import type { SkillIndexEntry } from "@ocean/core/domain/skills/skill.js";
 import { truncateUtf8 } from "@ocean/core/shared/fs-utils.js";
 

@@ -1,4 +1,4 @@
-import { redactSecrets } from "../redaction/redaction.js";
+import { redactSecrets } from "../redaction.js";
 import { isApiClient, type Profile, selectProfileClient } from "./profile.js";
 import { validateProfile } from "./profile-validator.js";
 

@@ -9,7 +9,7 @@ import {
   scoutReport,
 } from "@ocean/connect/connectors/connector-hub.js";
 import { searchRegistry } from "@ocean/connect/registry/official-registry.js";
-import type { ConnectorEntry } from "@ocean/core/domain/connectors/connector-entry.js";
+import type { ConnectorEntry } from "@ocean/core/domain/connector-entry.js";
 import {
   type ProfileSummary,
   profileCatalog,

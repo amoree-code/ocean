@@ -1,6 +1,6 @@
 import { execFile as execFileCallback } from "node:child_process";
 import { promisify } from "node:util";
-import { redactRuntimeText } from "@ocean/core/domain/redaction/redaction.js";
+import { redactRuntimeText } from "@ocean/core/domain/redaction.js";
 import type {
   Session,
   SessionEvent,

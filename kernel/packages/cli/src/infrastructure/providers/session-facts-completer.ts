@@ -3,7 +3,7 @@ import os from "node:os";
 import type { TokenUsage } from "@ocean/brain/memory/extraction-log.js";
 import type { FailureReason } from "@ocean/brain/memory/extraction-retry.js";
 import type { CompleteText } from "@ocean/brain/sessions-capture/session-facts.js";
-import type { RuntimeEvent } from "@ocean/core/domain/process/process-events.js";
+import type { RuntimeEvent } from "@ocean/core/domain/process-events.js";
 import type { HeadlessProvider } from "@ocean/core/domain/providers/provider.js";
 import {
   oceanEnv,

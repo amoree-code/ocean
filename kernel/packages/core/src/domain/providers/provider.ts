@@ -1,7 +1,4 @@
-import type {
-  HeadlessResult,
-  RuntimeEvent,
-} from "../process/process-events.js";
+import type { HeadlessResult, RuntimeEvent } from "../process-events.js";
 
 // Pure provider contracts (no behavior) — the set of headless providers and the
 // request/adapter shapes. Live in the domain layer; infrastructure/providers

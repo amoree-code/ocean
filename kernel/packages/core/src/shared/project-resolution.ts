@@ -8,7 +8,7 @@ import {
   NO_PROJECT,
   type ProjectDecision,
 } from "../domain/sessions/session-identity.js";
-import { formatTaskId, LEGACY_PREFIX } from "../domain/tasks/task-id.js";
+import { formatTaskId, LEGACY_PREFIX } from "../domain/task-id.js";
 import {
   listProjectDirs,
   oceanPath,

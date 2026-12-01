@@ -9,7 +9,7 @@ import {
   scopeVisible,
 } from "@ocean/core/domain/brain/record-scope.js";
 import type { BrainIndexPort } from "@ocean/core/domain/ports/brain-index-port.js";
-import { parseTaskId } from "@ocean/core/domain/tasks/task-id.js";
+import { parseTaskId } from "@ocean/core/domain/task-id.js";
 import { readFrontmatterFile } from "@ocean/core/shared/fs-utils.js";
 import {
   KNOWLEDGE_DIR,

@@ -6,7 +6,7 @@ import type {
   RecordType,
 } from "@ocean/context/context-packet.js";
 import type { IntentClassification } from "@ocean/context/intent-router.js";
-import { TASK_ID } from "@ocean/core/domain/tasks/task-id.js";
+import { TASK_ID } from "@ocean/core/domain/task-id.js";
 import {
   engineRoot,
   oceanRoot,

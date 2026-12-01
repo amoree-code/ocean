@@ -5,13 +5,13 @@ import path from "node:path";
 import type {
   InteractiveProcessRequest,
   InteractiveProcessResult,
-} from "@ocean/core/domain/process/process-events.js";
+} from "@ocean/core/domain/process-events.js";
 import type { IPty } from "node-pty";
 
 export type {
   InteractiveProcessRequest,
   InteractiveProcessResult,
-} from "@ocean/core/domain/process/process-events.js";
+} from "@ocean/core/domain/process-events.js";
 
 // node-pty is optional: it has no Linux prebuild, so npm compiles it there and skips it when no
 // compiler toolchain is present. Without it, a provider still runs, attached to this terminal

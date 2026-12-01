@@ -4,7 +4,7 @@ import type { Options } from "@anthropic-ai/claude-agent-sdk";
 import type {
   HeadlessResult,
   RuntimeEvent,
-} from "@ocean/core/domain/process/process-events.js";
+} from "@ocean/core/domain/process-events.js";
 import type { ProviderRequest } from "@ocean/core/domain/providers/provider.js";
 import { DEFAULT_MAX_OUTPUT_BYTES } from "../process/cli-process.js";
 import { ownsGroup, superviseProcess } from "../process/process-supervisor.js";

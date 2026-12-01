@@ -5,7 +5,7 @@ import {
   type ConnectorEntry,
   connectorEntrySchema,
   connectorProblems,
-} from "@ocean/core/domain/connectors/connector-entry.js";
+} from "@ocean/core/domain/connector-entry.js";
 import { atomicWrite } from "@ocean/core/shared/fs-utils.js";
 
 // T-339 P3 (plan §3.1–3.4): the connector hub. Entries are the built-in ones plus live copies

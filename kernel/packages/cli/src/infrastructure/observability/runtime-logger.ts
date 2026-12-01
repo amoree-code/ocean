@@ -3,7 +3,7 @@ import path from "node:path";
 import {
   redactRuntimeText,
   redactSecrets,
-} from "@ocean/core/domain/redaction/redaction.js";
+} from "@ocean/core/domain/redaction.js";
 import { oceanPath, SYSTEM_DIR } from "@ocean/core/shared/paths.js";
 
 // Redaction is a pure domain transform; re-exported here so existing infrastructure

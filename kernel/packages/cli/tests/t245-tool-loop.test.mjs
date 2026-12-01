@@ -698,7 +698,7 @@ test("credential shapes the first review found unrefused are refused; ordinary c
 
 test("secret detection stays fast on hostile 64 KB inputs", async () => {
   const { containsKnownSecret, redactSecrets } = await import(
-    "@ocean/core/domain/redaction/redaction.js"
+    "@ocean/core/domain/redaction.js"
   );
   const size = 64 * 1024;
   const fill = (unit) =>

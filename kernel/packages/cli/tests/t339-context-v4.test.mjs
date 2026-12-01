@@ -347,7 +347,7 @@ test("probe-client changes its list after the first call and the report reads th
 // ---- P3: connector entries, the hub, scout ----
 
 const { BUILTIN_CONNECTORS, connectorProblems } = await import(
-  "@ocean/core/domain/connectors/connector-entry.js"
+  "@ocean/core/domain/connector-entry.js"
 );
 const { ConnectorHub, connectorsForProfile } = await import(
   "@ocean/connect/connectors/connector-hub.js"

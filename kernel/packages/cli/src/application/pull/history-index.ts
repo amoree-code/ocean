@@ -15,7 +15,7 @@ import { DatabaseSync } from "node:sqlite";
 import type { Transform } from "node:stream";
 import { fileURLToPath } from "node:url";
 import zlib from "node:zlib";
-import { redactSecrets } from "@ocean/core/domain/redaction/redaction.js";
+import { redactSecrets } from "@ocean/core/domain/redaction.js";
 import { atomicWrite } from "@ocean/core/shared/fs-utils.js";
 import { oceanPath, SYSTEM_DIR } from "@ocean/core/shared/paths.js";
 import { loadProjectIndex, placeFolder } from "./project-match.js";

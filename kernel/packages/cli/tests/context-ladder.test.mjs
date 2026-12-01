@@ -367,7 +367,7 @@ test("context-ladder.ts imports only node:fs/promises, node:path, and the existi
     "@ocean/core/domain/ports/brain-index-port.js",
     "@ocean/core/domain/brain/record-scope.js",
     "@ocean/core/shared/fs-utils.js",
-    "@ocean/core/domain/tasks/task-id.js",
+    "@ocean/core/domain/task-id.js",
     "@ocean/core/shared/task-reference.js",
     "@ocean/core/shared/project-resolution.js",
   ]);

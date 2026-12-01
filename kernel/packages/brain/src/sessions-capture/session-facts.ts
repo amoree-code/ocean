@@ -1,7 +1,7 @@
 import { mkdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import { MemoryContractError } from "@ocean/core/domain/mcp/memory-contract.js";
-import { redactSecrets } from "@ocean/core/domain/redaction/redaction.js";
+import { redactSecrets } from "@ocean/core/domain/redaction.js";
 import type { ExtractionCost } from "@ocean/core/domain/sessions/session-metadata.js";
 import { atomicWrite, withFileLock } from "@ocean/core/shared/fs-utils.js";
 import { localDate } from "@ocean/core/shared/local-date.js";

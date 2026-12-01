@@ -40,7 +40,7 @@ import type { BrainIndexPort } from "@ocean/core/domain/ports/brain-index-port.j
 import type { EmbedderPort } from "@ocean/core/domain/ports/embedder-port.js";
 import type { WrapperManagerPort } from "@ocean/core/domain/ports/platform-ports.js";
 import type { SessionStoreFactory } from "@ocean/core/domain/ports/session-store-port.js";
-import { redactSecrets } from "@ocean/core/domain/redaction/redaction.js";
+import { redactSecrets } from "@ocean/core/domain/redaction.js";
 import {
   profileBundle,
   profileCatalog,

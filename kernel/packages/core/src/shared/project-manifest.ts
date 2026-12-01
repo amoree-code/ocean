@@ -14,7 +14,7 @@ import {
   derivePrefix,
   isValidPrefix,
   LEGACY_PREFIX,
-} from "../domain/tasks/task-id.js";
+} from "../domain/task-id.js";
 import { atomicWrite } from "./fs-utils.js";
 import {
   isWorkspaceProject,

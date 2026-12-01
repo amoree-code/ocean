@@ -14,7 +14,7 @@ import path from "node:path";
 import { clientJournalFile } from "@ocean/brain/memory/memory-paths.js";
 import { marketplacePaths } from "@ocean/connect/install/default-marketplace.js";
 import { SELF_CHECK_CLIENT } from "@ocean/core/domain/mcp/memory-contract.js";
-import { containsKnownSecret } from "@ocean/core/domain/redaction/redaction.js";
+import { containsKnownSecret } from "@ocean/core/domain/redaction.js";
 import { atomicWrite, withFileLock } from "@ocean/core/shared/fs-utils.js";
 import {
   liveEngineEntry,

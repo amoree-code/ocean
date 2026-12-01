@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { validateEvidence } from "@ocean/core/domain/evidence/evidence.js";
+import { validateEvidence } from "@ocean/core/domain/evidence.js";
 
 const record = (result, id = "e1") =>
   validateEvidence({

@@ -5,12 +5,12 @@ import type {
 import type {
   HeadlessResult,
   RuntimeEvent,
-} from "@ocean/core/domain/process/process-events.js";
+} from "@ocean/core/domain/process-events.js";
 import type {
   ChatMessage,
   CompletionProvider,
 } from "@ocean/core/domain/providers/provider.js";
-import { redactRuntimeText } from "@ocean/core/domain/redaction/redaction.js";
+import { redactRuntimeText } from "@ocean/core/domain/redaction.js";
 import {
   decideToolCall,
   type ToolLimits,

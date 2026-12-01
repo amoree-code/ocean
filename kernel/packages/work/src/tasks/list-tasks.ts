@@ -1,10 +1,7 @@
 import type { Dirent } from "node:fs";
 import { readdir, readFile, stat } from "node:fs/promises";
 import path from "node:path";
-import {
-  parseTaskId,
-  taskIdSpellings,
-} from "@ocean/core/domain/tasks/task-id.js";
+import { parseTaskId, taskIdSpellings } from "@ocean/core/domain/task-id.js";
 import {
   oceanPath,
   PROJECTS_DIR,

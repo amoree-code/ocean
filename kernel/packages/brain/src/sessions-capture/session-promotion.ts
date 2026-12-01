@@ -1,7 +1,7 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import type { SessionStoreFactory } from "@ocean/core/domain/ports/session-store-port.js";
-import { redactRuntimeText } from "@ocean/core/domain/redaction/redaction.js";
+import { redactRuntimeText } from "@ocean/core/domain/redaction.js";
 import { KNOWLEDGE_DIR, oceanPath } from "@ocean/core/shared/paths.js";
 import { syncMemoryIndexes } from "../memory/index-sync.js";
 import { isProvingEvidence } from "../memory/lesson-learning.js";
