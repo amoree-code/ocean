@@ -23,14 +23,14 @@ import {
   repoRelative,
 } from "@ocean/core/shared/project-resolution.js";
 import { weeklyPatterns } from "@ocean/services/day/patterns.js";
-import { runDesktopFacts } from "@ocean/work/hooks/desktop-facts.js";
+import { runDesktopFacts } from "@ocean/work/sessions/hooks/desktop-facts.js";
 import {
   readTranscriptSlice,
   recordActivity,
   runSessionFacts,
-} from "@ocean/work/hooks/session-facts-hook.js";
-import { lastProjectSession } from "@ocean/work/hooks/start-brief.js";
-import { openSessionStore } from "@ocean/work/infrastructure/persistence/session-store.js";
+} from "@ocean/work/sessions/hooks/session-facts-hook.js";
+import { lastProjectSession } from "@ocean/work/sessions/hooks/start-brief.js";
+import { openSessionStore } from "@ocean/work/sessions/session-store.js";
 import {
   defaultBrainIndexPort,
   defaultSessionStoreFactory,

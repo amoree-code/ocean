@@ -31,12 +31,12 @@ import {
   operationForIntent,
   validateTaskIdentifier,
   validateWriteTarget,
-} from "@ocean/work/operations/operation-contract.js";
-import { runOperation } from "@ocean/work/operations/record-operations.js";
+} from "@ocean/work/runs/operations/operation-contract.js";
+import { runOperation } from "@ocean/work/runs/operations/record-operations.js";
 import {
   createGrant,
   guardedRunOperation,
-} from "@ocean/work/operations/write-guard.js";
+} from "@ocean/work/runs/operations/write-guard.js";
 import { defaultBrainIndexPort } from "../dist/composition/runtime.js";
 
 const reindexBrain = (options) =>

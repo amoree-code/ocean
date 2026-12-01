@@ -5,7 +5,7 @@ import {
   pendingDays,
   undoDay,
 } from "@ocean/services/day/harvest.js";
-import { openSessionStore } from "@ocean/work/infrastructure/persistence/session-store.js";
+import { openSessionStore } from "@ocean/work/sessions/session-store.js";
 
 const USAGE =
   "Usage: ocean harvest [--date YYYY-MM-DD | --pending] [--yes] | archive [--days N] [--yes] | undo <YYYY-MM-DD>";

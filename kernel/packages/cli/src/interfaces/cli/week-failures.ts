@@ -1,7 +1,7 @@
 import type { WeekFailure } from "@ocean/services/day/patterns.js";
 import { listFailures } from "@ocean/services/health/failures.js";
 import { signatureStats } from "@ocean/services/health/telemetry.js";
-import { openSessionStoreReadOnly } from "@ocean/work/infrastructure/persistence/session-store.js";
+import { openSessionStoreReadOnly } from "@ocean/work/sessions/session-store.js";
 
 // Telemetry signatures seen in a week's sessions, named by their failure record when one exists
 // (T-329 phase 5). No session store (a fresh install, a test) is no failures, never a failed digest.

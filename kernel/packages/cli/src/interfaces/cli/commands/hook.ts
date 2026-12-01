@@ -3,13 +3,13 @@ import {
   claudeSessionEndHook,
   isSessionEndClient,
   SESSION_END_CLIENTS,
-} from "@ocean/work/hooks/session-end-hook.js";
+} from "@ocean/work/sessions/hooks/session-end-hook.js";
 import {
   isSessionStartClient,
   readBoundedStdin,
   SESSION_START_CLIENTS,
   sessionStartHookForClient,
-} from "@ocean/work/hooks/session-start-hook.js";
+} from "@ocean/work/sessions/hooks/session-start-hook.js";
 import {
   PROMPT_HOOK_CLIENTS,
   skillRouterHook,

@@ -18,7 +18,7 @@ import {
   resetCallLedgerForTests,
 } from "@ocean/services/integrations/mcp/call-ledger.js";
 import { handleOceanMcpRequest } from "@ocean/services/integrations/mcp/ocean-server.js";
-import { claudeSessionStartHook } from "@ocean/work/hooks/session-start-hook.js";
+import { claudeSessionStartHook } from "@ocean/work/sessions/hooks/session-start-hook.js";
 import {
   defaultBrainIndexPort,
   defaultSessionStoreFactory,

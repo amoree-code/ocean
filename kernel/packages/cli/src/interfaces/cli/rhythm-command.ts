@@ -16,7 +16,7 @@ import {
 } from "@ocean/services/day/harvest.js";
 import { hasBlock, noteFile } from "@ocean/services/day/note.js";
 import { readCallLedger } from "@ocean/services/integrations/mcp/call-ledger.js";
-import { openSessionStore } from "@ocean/work/infrastructure/persistence/session-store.js";
+import { openSessionStore } from "@ocean/work/sessions/session-store.js";
 import { runUpkeepCommand } from "./upkeep-command.js";
 import { weekFailures } from "./week-failures.js";
 

@@ -7,7 +7,7 @@ import test from "node:test";
 import { promisify } from "node:util";
 import { scoreSession } from "@ocean/brain/memory/lesson-learning.js";
 import { parseFrontmatter } from "@ocean/core/shared/fs-utils.js";
-import { SessionStore } from "@ocean/work/infrastructure/persistence/session-store.js";
+import { SessionStore } from "@ocean/work/sessions/session-store.js";
 import { completeTask } from "@ocean/work/tasks/archive-tasks.js";
 import { claimTask, releaseTask } from "@ocean/work/tasks/claim-task.js";
 import {

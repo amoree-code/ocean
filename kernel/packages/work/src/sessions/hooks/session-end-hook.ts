@@ -6,12 +6,12 @@ import type {
   SessionStorePort,
 } from "@ocean/core/domain/ports/session-store-port.js";
 import type { Session } from "@ocean/core/domain/sessions/session.js";
-import { finalizeSession } from "../sessions/session-closeout.js";
+import { resolveSessionTask } from "../../tasks/session-task.js";
+import { finalizeSession } from "../session-closeout.js";
 import {
   recordProjectDecision,
   sessionProjectDecision,
-} from "../sessions/session-projects.js";
-import { resolveSessionTask } from "../tasks/session-task.js";
+} from "../session-projects.js";
 
 // The documented Claude Code SessionEnd hook contract (same family as the
 // SessionStart payload in session-start-hook.ts): a small JSON payload on

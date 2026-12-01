@@ -1,16 +1,16 @@
 import { classifyIntent } from "@ocean/context/intent-router.js";
 import { oceanRoot } from "@ocean/core/shared/paths.js";
 import { knownTaskPrefixes } from "@ocean/core/shared/project-resolution.js";
-import { openSessionStore } from "@ocean/work/infrastructure/persistence/session-store.js";
 import {
   type OperationName,
   operationForIntent,
-} from "@ocean/work/operations/operation-contract.js";
-import { runOperation } from "@ocean/work/operations/record-operations.js";
+} from "@ocean/work/runs/operations/operation-contract.js";
+import { runOperation } from "@ocean/work/runs/operations/record-operations.js";
 import {
   type GuardScope,
   guardedRunOperation,
-} from "@ocean/work/operations/write-guard.js";
+} from "@ocean/work/runs/operations/write-guard.js";
+import { openSessionStore } from "@ocean/work/sessions/session-store.js";
 import { defaultBrainIndexPort } from "../../composition/runtime.js";
 
 const OPERATION_BUDGET = {

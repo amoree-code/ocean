@@ -10,7 +10,7 @@ import {
 } from "@ocean/services/integrations/browser/browser-service.js";
 import { BrowserSessionManager } from "@ocean/services/integrations/browser/browser-session.js";
 import { BrowserTaskRunner } from "@ocean/services/integrations/browser/browser-task-runner.js";
-import { SessionStore } from "@ocean/work/infrastructure/persistence/session-store.js";
+import { SessionStore } from "@ocean/work/sessions/session-store.js";
 import { FakeBrowserProvider } from "../dist/infrastructure/providers/fake-browser-provider.js";
 import {
   resolveDownloadPath,

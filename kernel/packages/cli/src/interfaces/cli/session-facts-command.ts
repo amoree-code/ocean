@@ -7,8 +7,8 @@ import {
   payloadCwd,
   type SessionEndClient,
   TRANSCRIPT_CLIENTS,
-} from "@ocean/work/hooks/session-end-hook.js";
-import { runSessionFacts } from "@ocean/work/hooks/session-facts-hook.js";
+} from "@ocean/work/sessions/hooks/session-end-hook.js";
+import { runSessionFacts } from "@ocean/work/sessions/hooks/session-facts-hook.js";
 import { defaultSessionStoreFactory } from "../../composition/runtime.js";
 import {
   FACTS_CALL_ENV,

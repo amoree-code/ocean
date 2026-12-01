@@ -43,7 +43,7 @@ Dependency order, lowest first: `core ← connect ← brain ← context ← work
   sessions, runs, tasks, evidence, skills, providers, redaction, …).
 - **Infrastructure** — mechanics: `packages/cli/src/infrastructure/providers/`
   (provider CLI invocations), `.../process/cli-process.ts` (`runHeadless`, spawns and streams
-  a child process), and `packages/work/src/infrastructure/persistence/session-store.ts`
+  a child process), and `packages/work/src/sessions/session-store.ts`
   (SQLite via `node:sqlite`).
 
 ```mermaid
