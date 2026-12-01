@@ -80,8 +80,7 @@ Ocean does not scan all sessions, tasks, personal files, daily files, or transcr
 
 `contextCompression` stays in the profile schema and in the profile identity hash, but it has no
 effect on headless prompts now that no context body is inlined, and the profile contract does
-not mention it. `packages/context/src/context/context-compression.ts` has no production caller; only its
-unit tests exercise it.
+not mention it. The unused `context-compression` module was removed (T-342).
 
 Read access: the prompt points the provider at files it must be able to open. `runAgent` passes
 these directories outside the run cwd as `readDirectories` on the provider request:

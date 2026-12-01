@@ -18,13 +18,13 @@ pnpm check:style      # biome check .
 - No credentials, no personal data — anywhere in source, config, logs, tests, docs.
 - Public code only under `packages/*/src/`. Provider execution only under
   `packages/harness/src/infrastructure/providers/`.
-- Private personal/project data (`brain/`) lives as a sibling of this repo, outside it
-  entirely. Machine-local state (`bridge/` — profiles, sessions, config, registry,
-  integrations, archive) is physically nested inside this repo but git-ignored; never
-  commit any of it.
-- `sessions/sessions.sqlite` holds session metadata/events/links only — nothing else.
+- One repo at the workspace root (`~/ocean`); only `kernel/` (this directory) is committed.
+  Private personal/project data (`01-daily/`, `02-personal/`, `04-projects/`, …) and
+  machine-local state (`bridge/` — profiles, sessions, config, registry, integrations,
+  archive) sit beside `kernel/`, git-ignored; never commit any of it.
+- `bridge/sessions/sessions.sqlite` holds session metadata/events/links only — nothing else.
 - Never add: `Adapters`, `Handoff`, `Mission`, `Coordinator`, the legacy Python/Bash
-  runtime, hosted services, Postgres, Redis, dashboards.
+  runtime, hosted services, Postgres, Redis. Dashboards read the local API; no logic in UI.
 - Never touch `.mcp.json`, `.cursor/`, `.gemini/`, `.claude/settings.json`, or any
   `pnpm-lock.yaml` entry without asking first.
 

@@ -78,11 +78,12 @@ available:
 OCEAN_BROWSER_INTEGRATION=1 pnpm test
 ```
 
-The integration test is opt-in and does not run in CI by default.
+The integration test is opt-in and does not run in CI by default. Native cross-platform
+browser proof remains separate from the default CI gates.
 
 ## Safety and rollback
 
-The browser provider is isolated under `src/infrastructure/providers/`; domain and
+The browser provider is isolated under `packages/harness/src/infrastructure/providers/`; domain and
 application code use only JSON-safe browser types. Downloads sanitize remote filenames
 and stay inside their destination directory. Removing the browser CLI, provider files,
 tests, and `playwright-core` dependency is the rollback boundary; private runtime data

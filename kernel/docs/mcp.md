@@ -1,6 +1,6 @@
 # Ocean MCP connection
 
-Ocean exposes the governed Obsidian tools through one provider-neutral stdio MCP server. Generate the native client configuration with:
+Ocean exposes its memory, brain, task and session tools through one provider-neutral stdio MCP server, keyed `ocean`. A second server, `ocean-obsidian`, carries the governed Obsidian tools. Generate the native client configuration with:
 
 ```sh
 ocean mcp config
