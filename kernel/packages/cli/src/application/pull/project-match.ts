@@ -6,7 +6,7 @@ import {
   listProjectManifests,
   projectFormerPaths,
   projectTags,
-} from "@ocean/core/shared/project-resolution.js";
+} from "@ocean/core/shared/project-manifest.js";
 
 // Which of the owner's projects a pulled conversation or memory belongs to (T-305), so a pull
 // lands sorted instead of in one pile. A folder matches the project bound to it or to a folder

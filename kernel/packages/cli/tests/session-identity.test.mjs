@@ -8,8 +8,8 @@ import {
   PROJECT_IDENTITY_EVENT,
   sessionIdentity,
 } from "@ocean/core/domain/sessions/session-identity.js";
+import { bindProject } from "@ocean/core/shared/project-register.js";
 import {
-  bindProject,
   projectDecision,
   resolveProject,
 } from "@ocean/core/shared/project-resolution.js";

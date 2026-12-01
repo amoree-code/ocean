@@ -12,7 +12,7 @@ import {
   expandHome,
   projectVerify,
   readProjectManifest,
-} from "@ocean/core/shared/project-resolution.js";
+} from "@ocean/core/shared/project-manifest.js";
 import { declaredVerificationCommands } from "./verify-task.js";
 
 // Whether `ocean tasks complete` will be able to verify this task, checked early and without

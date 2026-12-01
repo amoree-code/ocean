@@ -8,9 +8,11 @@ import { validateContextManifest } from "@ocean/core/domain/context/context-vali
 import type { Profile } from "@ocean/core/domain/profiles/profile.js";
 import { oceanRoot } from "@ocean/core/shared/paths.js";
 import {
-  knownTaskPrefixes,
   projectRules,
   readProjectManifest,
+} from "@ocean/core/shared/project-manifest.js";
+import {
+  knownTaskPrefixes,
   resolveProject,
 } from "@ocean/core/shared/project-resolution.js";
 import { resolveLadderRung } from "./context-ladder.js";

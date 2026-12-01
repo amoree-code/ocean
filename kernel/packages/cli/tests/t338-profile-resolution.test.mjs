@@ -376,8 +376,11 @@ test("the 14 shipped v3 profiles load, extend base, and resolve from their own t
 // Registering a project writes the profile its repository points at into project.json, once.
 test("a newly bound project gets its profile from the repository, and an edit is never replaced", async () => {
   const { cp } = await import("node:fs/promises");
-  const { bindProject, listProjectManifests, writeManifest } = await import(
-    "@ocean/core/shared/project-resolution.js"
+  const { bindProject } = await import(
+    "@ocean/core/shared/project-register.js"
+  );
+  const { listProjectManifests, writeManifest } = await import(
+    "@ocean/core/shared/project-manifest.js"
   );
   const { fillProjectProfiles } = await import(
     "@ocean/core/shared/project-profile-fill.js"

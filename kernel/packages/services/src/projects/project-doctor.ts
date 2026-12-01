@@ -1,19 +1,19 @@
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import { DAILY_DIR, oceanPath } from "@ocean/core/shared/paths.js";
-import {
-  nameTypos,
-  nearName,
-  normalizeName,
-} from "@ocean/core/shared/project-names.js";
+import { readClaudeProjects } from "@ocean/core/shared/project-legacy.js";
 import {
   listProjectManifests,
   matchProject,
   type ProjectManifest,
   projectAliases,
-  readClaudeProjects,
   suggestProjects,
-} from "@ocean/core/shared/project-resolution.js";
+} from "@ocean/core/shared/project-manifest.js";
+import {
+  nameTypos,
+  nearName,
+  normalizeName,
+} from "@ocean/core/shared/project-names.js";
 
 // `ocean project doctor` (T-332): every way a project's names have drifted apart, one warning
 // each, with the command or rename that fixes it. Read-only, no model.

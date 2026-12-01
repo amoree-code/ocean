@@ -11,10 +11,8 @@ import {
 import { validateRunContract } from "@ocean/core/domain/runs/run-contract.js";
 import { validateSessionEntryContract } from "@ocean/core/domain/sessions/entry-contract.js";
 import { oceanEnvPair } from "@ocean/core/shared/paths.js";
-import {
-  projectRules,
-  resolveProject,
-} from "@ocean/core/shared/project-resolution.js";
+import { projectRules } from "@ocean/core/shared/project-manifest.js";
+import { resolveProject } from "@ocean/core/shared/project-resolution.js";
 import { boundProjectManifest } from "@ocean/work/hooks/session-start-hook.js";
 import { openSessionStore } from "@ocean/work/infrastructure/persistence/session-store.js";
 import { authorizeRun } from "@ocean/work/runs/run-authorization.js";

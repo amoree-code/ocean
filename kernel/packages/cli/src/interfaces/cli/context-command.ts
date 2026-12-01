@@ -17,8 +17,8 @@ import {
   projectRules,
   projectVerify,
   readProjectManifest,
-  resolveProject,
-} from "@ocean/core/shared/project-resolution.js";
+} from "@ocean/core/shared/project-manifest.js";
+import { resolveProject } from "@ocean/core/shared/project-resolution.js";
 import { z } from "zod";
 import {
   GATEWAY_COMMAND,

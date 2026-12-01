@@ -19,7 +19,7 @@ import {
   projectFormerPaths,
   projectTags,
   writeManifest,
-} from "@ocean/core/shared/project-resolution.js";
+} from "@ocean/core/shared/project-manifest.js";
 import {
   buildHistoryIndex,
   historyIndexFile,

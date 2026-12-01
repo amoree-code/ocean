@@ -27,11 +27,13 @@ import {
 } from "@ocean/core/shared/paths.js";
 import {
   type ClaudeConversation,
+  readClaudeConversations,
+} from "@ocean/core/shared/project-legacy.js";
+import {
   listProjectManifests,
   matchProject,
   type ProjectManifest,
-  readClaudeConversations,
-} from "@ocean/core/shared/project-resolution.js";
+} from "@ocean/core/shared/project-manifest.js";
 import {
   type SessionEndClient,
   TRANSCRIPT_CLIENTS,

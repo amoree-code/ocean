@@ -4,20 +4,22 @@ import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 import { DAILY_DIR } from "@ocean/core/shared/paths.js";
+import { claudeProjectsFile } from "@ocean/core/shared/project-legacy.js";
+import {
+  listProjectManifests,
+  matchProject,
+  projectSlug,
+  suggestProjects,
+} from "@ocean/core/shared/project-manifest.js";
 import {
   nameTypos,
   nearName,
   normalizeName,
 } from "@ocean/core/shared/project-names.js";
 import {
-  claudeProjectsFile,
   linkNewProject,
   linkProjectAlias,
-  listProjectManifests,
-  matchProject,
-  projectSlug,
-  suggestProjects,
-} from "@ocean/core/shared/project-resolution.js";
+} from "@ocean/core/shared/project-register.js";
 import { projectDoctor } from "@ocean/services/projects/project-doctor.js";
 import {
   firstTodayFor,

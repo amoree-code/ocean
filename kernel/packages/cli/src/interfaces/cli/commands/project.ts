@@ -1,23 +1,27 @@
+import { migrateProjectBindings } from "@ocean/core/shared/project-legacy.js";
+import {
+  PROJECT_CATEGORIES,
+  projectCategory,
+  scanProjectManifests,
+} from "@ocean/core/shared/project-manifest.js";
 import { fillProjectProfiles } from "@ocean/core/shared/project-profile-fill.js";
 import {
   autoRegisterProject,
   bindProject,
   createProject,
-  findGitRoot,
   findProject,
   linkNewProject,
   linkProjectAlias,
-  listProjectBindings,
-  migrateProjectBindings,
   moveProject,
-  PROJECT_CATEGORIES,
-  projectCategory,
   renameProject,
   renderProjectIndex,
-  resolveProject,
-  scanProjectManifests,
   unbindProjectPath,
   writeProjectIndex,
+} from "@ocean/core/shared/project-register.js";
+import {
+  findGitRoot,
+  listProjectBindings,
+  resolveProject,
 } from "@ocean/core/shared/project-resolution.js";
 import {
   formatNameWarnings,

@@ -50,13 +50,17 @@ import {
   SYSTEM_DIR,
 } from "@ocean/core/shared/paths.js";
 import {
-  findProject,
-  folderProject,
   listProjectManifests,
-  registerNamedProject,
-  resolveProject,
   scanProjectManifests,
   suggestProjects,
+} from "@ocean/core/shared/project-manifest.js";
+import {
+  findProject,
+  registerNamedProject,
+} from "@ocean/core/shared/project-register.js";
+import {
+  folderProject,
+  resolveProject,
 } from "@ocean/core/shared/project-resolution.js";
 import {
   profileBundle,

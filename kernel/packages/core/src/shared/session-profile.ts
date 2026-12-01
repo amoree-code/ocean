@@ -8,7 +8,7 @@ import {
 import { oceanPath, SYSTEM_DIR } from "./paths.js";
 import { listProfileNames } from "./profile-files.js";
 import { loadProfile } from "./profile-loader.js";
-import { listProjectManifests, projectProfiles } from "./project-resolution.js";
+import { listProjectManifests, projectProfiles } from "./project-manifest.js";
 import { projectSignals } from "./repo-signals.js";
 
 // The profile a session works in (T-338 P2, plan §3.2–3.3): resolveProfile() over the

@@ -6,12 +6,14 @@ import test from "node:test";
 import {
   bindConversation,
   conversationProjectDecision,
-  linkClaudeProjectName,
-  listProjectManifests,
-  matchProject,
   mergeClaudeConversations,
   readClaudeConversations,
-} from "@ocean/core/shared/project-resolution.js";
+} from "@ocean/core/shared/project-legacy.js";
+import {
+  listProjectManifests,
+  matchProject,
+} from "@ocean/core/shared/project-manifest.js";
+import { linkClaudeProjectName } from "@ocean/core/shared/project-register.js";
 import { handleOceanMcpRequest } from "@ocean/services/infrastructure/mcp/ocean-server.js";
 import { projectSnippet } from "@ocean/services/projects/project-snippet.js";
 import { runDesktopFacts } from "@ocean/work/hooks/desktop-facts.js";

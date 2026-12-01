@@ -5,15 +5,17 @@ import path from "node:path";
 import test from "node:test";
 import { projectDir, SYSTEM_DIR } from "@ocean/core/shared/paths.js";
 import {
+  canonicalPath,
+  projectSlug,
+} from "@ocean/core/shared/project-manifest.js";
+import {
   autoRegisterProject,
   bindProject,
-  canonicalPath,
   ensureProjectLayout,
-  projectSlug,
   renameProject,
-  resolveProject,
   unbindProjectPath,
-} from "@ocean/core/shared/project-resolution.js";
+} from "@ocean/core/shared/project-register.js";
+import { resolveProject } from "@ocean/core/shared/project-resolution.js";
 import { claudeSessionStartHook } from "@ocean/work/hooks/session-start-hook.js";
 
 // OCEAN_ROOT and one code root, both throwaway. A repo is a folder with a .git entry.

@@ -1,10 +1,10 @@
 import { projectDir } from "@ocean/core/shared/paths.js";
 import {
-  findProject,
   projectAliases,
   projectSlug,
   scanProjectManifests,
-} from "@ocean/core/shared/project-resolution.js";
+} from "@ocean/core/shared/project-manifest.js";
+import { findProject } from "@ocean/core/shared/project-register.js";
 import { permanentRecord } from "./memory-paths.js";
 import routing from "./routing.json" with { type: "json" };
 

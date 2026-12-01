@@ -15,7 +15,7 @@ import {
   hasControlCharacters,
   projectVerify,
   readProjectManifest,
-} from "@ocean/core/shared/project-resolution.js";
+} from "@ocean/core/shared/project-manifest.js";
 
 const execFile = promisify(execFileCallback);
 

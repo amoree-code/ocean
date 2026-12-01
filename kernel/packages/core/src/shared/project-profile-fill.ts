@@ -1,9 +1,6 @@
 import { resolveProfile } from "../domain/profiles/profile-resolution.js";
-import {
-  listProjectManifests,
-  withProjectsLock,
-  writeManifest,
-} from "./project-resolution.js";
+import { withProjectsLock } from "./project-legacy.js";
+import { listProjectManifests, writeManifest } from "./project-manifest.js";
 import { projectSignals } from "./repo-signals.js";
 import { profileCatalog } from "./session-profile.js";
 
