@@ -8,7 +8,7 @@ import { PROJECTS_DIR, STORE_DIR } from "@ocean/core/shared/paths.js";
 import {
   HANDOFF_MAX_BYTES,
   handleOceanMcpRequest,
-} from "@ocean/services/infrastructure/mcp/ocean-server.js";
+} from "@ocean/services/integrations/mcp/ocean-server.js";
 import {
   defaultBrainIndexPort,
   defaultSessionStoreFactory,

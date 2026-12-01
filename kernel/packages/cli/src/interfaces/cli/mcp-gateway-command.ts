@@ -29,7 +29,7 @@ import {
   readToolSelection,
   selectionPath,
 } from "@ocean/core/shared/tool-groups.js";
-import { McpClient } from "@ocean/services/infrastructure/mcp/mcp-client.js";
+import { McpClient } from "@ocean/services/integrations/mcp/mcp-client.js";
 import { RemoteMcpClient } from "../../infrastructure/mcp/remote-mcp-client.js";
 import { oceanVersion } from "../../version.js";
 import { connectorsDir } from "./connectors-command.js";

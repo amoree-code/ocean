@@ -14,7 +14,7 @@ import {
   updateGatewayAccess,
 } from "@ocean/connect/mcp/mcp-gateway.js";
 import { SYSTEM_DIR } from "@ocean/core/shared/paths.js";
-import { McpClient } from "@ocean/services/infrastructure/mcp/mcp-client.js";
+import { McpClient } from "@ocean/services/integrations/mcp/mcp-client.js";
 
 // A stdio MCP server that echoes every call. It also behaves the ways real servers do: a log
 // line on stdout, chatter on stderr, a server-to-client request reusing the client's id, and a

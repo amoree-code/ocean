@@ -3,12 +3,12 @@ import { syncCoreSkills } from "@ocean/connect/skills/core-skill-sync.js";
 import { copyClientSkills } from "@ocean/connect/skills/skill-hub.js";
 import type { ProviderRecord } from "@ocean/core/domain/providers/provider.js";
 import { oceanPath, PERSONAL_DIR } from "@ocean/core/shared/paths.js";
-import { connectObsidianVault } from "@ocean/services/obsidian/vault-discovery.js";
 import {
   ONBOARDING_QUESTIONS,
   type OnboardingAnswers,
   onboard,
-} from "@ocean/services/onboarding/onboarding.js";
+} from "@ocean/services/day/onboarding.js";
+import { connectObsidianVault } from "@ocean/services/integrations/obsidian/vault-discovery.js";
 import {
   CHAT_PLUGIN_STEPS,
   CHAT_SKILL_ZIP,

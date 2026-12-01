@@ -23,7 +23,7 @@ import {
   tokensRow,
   writerOf,
   writeScorecard,
-} from "@ocean/services/scorecard/scorecard.js";
+} from "@ocean/services/health/scorecard.js";
 
 // T-318: each scorecard row computed from real-shaped data; a row without a source is n/a.
 

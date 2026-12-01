@@ -18,7 +18,7 @@ import {
   pendingDays,
   sectionItems,
   undoDay,
-} from "@ocean/services/harvest/harvest.js";
+} from "@ocean/services/day/harvest.js";
 
 // T-314: a day's sessions from every client become one summary and filed knowledge, undoable,
 // archived after 30 days.

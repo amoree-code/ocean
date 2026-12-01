@@ -7,11 +7,11 @@ import {
   oceanPath,
   SYSTEM_DIR,
 } from "@ocean/core/shared/paths.js";
-import { hygieneFile } from "@ocean/services/hygiene/hygiene.js";
+import { hygieneFile } from "@ocean/services/health/hygiene.js";
 import {
   scorecardFile,
   searchEvalFile,
-} from "@ocean/services/scorecard/scorecard.js";
+} from "@ocean/services/health/scorecard.js";
 import {
   type JobResult,
   type JobRun,
@@ -22,7 +22,7 @@ import {
   scorecardMoves,
   type UpkeepJob,
   writeDigest,
-} from "@ocean/services/upkeep/upkeep.js";
+} from "@ocean/services/health/upkeep.js";
 import { listTaskLoops } from "@ocean/work/loops/task-loop.js";
 import { listSchedules } from "../scheduler/local-scheduler.js";
 

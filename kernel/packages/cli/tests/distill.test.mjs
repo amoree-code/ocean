@@ -11,7 +11,7 @@ import {
   goalNames,
   isoWeek,
   reviewMonth,
-} from "@ocean/services/distill/distill.js";
+} from "@ocean/services/day/distill.js";
 import { defaultBrainIndexPort as indexPort } from "../dist/composition/runtime.js";
 import { previousMonth } from "../dist/interfaces/cli/distill-command.js";
 

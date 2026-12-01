@@ -12,7 +12,7 @@ import {
 } from "@ocean/brain/memory/memory-review.js";
 import { STORE_DIR, SYSTEM_DIR } from "@ocean/core/shared/paths.js";
 import { claudeProjectsFile } from "@ocean/core/shared/project-resolution.js";
-import { handleOceanMcpRequest } from "@ocean/services/infrastructure/mcp/ocean-server.js";
+import { handleOceanMcpRequest } from "@ocean/services/integrations/mcp/ocean-server.js";
 import {
   defaultBrainIndexPort,
   defaultSessionStoreFactory,

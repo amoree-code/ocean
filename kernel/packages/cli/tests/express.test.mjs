@@ -7,7 +7,7 @@ import {
   draft,
   listMilestones,
   writeDraft,
-} from "@ocean/services/express/express.js";
+} from "@ocean/services/day/express.js";
 
 // T-314 express: drafts from milestones only — nothing invented, nothing sent.
 

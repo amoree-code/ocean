@@ -16,8 +16,8 @@ import {
   PERSONAL_DIR,
   REPORTS_DIR,
 } from "@ocean/core/shared/paths.js";
-import { listMilestones } from "../express/express.js";
 import { projectDoctor } from "../projects/project-doctor.js";
+import { listMilestones } from "./express.js";
 import { type WeekFailure, weeklyPatterns } from "./patterns.js";
 
 // The weekly distill (T-314): a week's session records and briefs become one digest in
