@@ -13,7 +13,7 @@ import {
 import {
   expandHome,
   listProjectManifests,
-} from "@ocean/core/shared/project-resolution.js";
+} from "@ocean/core/shared/project-manifest.js";
 import { listTasks } from "@ocean/work/tasks/list-tasks.js";
 
 const execFile = promisify(execFileCallback);

@@ -11,12 +11,14 @@ import {
 import { atomicWrite } from "@ocean/core/shared/fs-utils.js";
 import {
   type ClaudeConversation,
-  type ClaudeProjectLink,
   claudeProjectsFile,
-  linkClaudeProjectName,
   mergeClaudeConversations,
   readClaudeProjects,
-} from "@ocean/core/shared/project-resolution.js";
+} from "@ocean/core/shared/project-legacy.js";
+import {
+  type ClaudeProjectLink,
+  linkClaudeProjectName,
+} from "@ocean/core/shared/project-register.js";
 import { serverHistoryDir } from "./history-index.js";
 
 // claude.ai and ChatGPT keep their conversations, projects and memory on their servers (T-305).

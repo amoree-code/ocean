@@ -3,12 +3,12 @@ import os from "node:os";
 import path from "node:path";
 import { atomicWrite, truncateUtf8 } from "@ocean/core/shared/fs-utils.js";
 import { oceanPath, SYSTEM_DIR } from "@ocean/core/shared/paths.js";
-import { normalizeName } from "@ocean/core/shared/project-names.js";
 import {
   listProjectManifests,
-  type ProjectResolution,
   suggestProjects,
-} from "@ocean/core/shared/project-resolution.js";
+} from "@ocean/core/shared/project-manifest.js";
+import { normalizeName } from "@ocean/core/shared/project-names.js";
+import type { ProjectResolution } from "@ocean/core/shared/project-resolution.js";
 
 // One line at session start when the folder (or, from P3, the Claude project) a session runs in
 // is linked to no project (T-332): bounded, and said at most once per name per day, so it is a

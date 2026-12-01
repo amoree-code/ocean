@@ -8,10 +8,8 @@ import {
   buildOceanBootstrap,
   OCEAN_BOOTSTRAP_MAX_BYTES,
 } from "@ocean/context/resource-injection.js";
-import {
-  bindProject,
-  resolveProject,
-} from "@ocean/core/shared/project-resolution.js";
+import { bindProject } from "@ocean/core/shared/project-register.js";
+import { resolveProject } from "@ocean/core/shared/project-resolution.js";
 
 async function withTempOceanRoot(fn) {
   const root = await mkdtemp(path.join(os.tmpdir(), "ocean-bootstrap-"));

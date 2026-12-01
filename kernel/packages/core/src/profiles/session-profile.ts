@@ -9,7 +9,7 @@ import { oceanPath, SYSTEM_DIR } from "../shared/paths.js";
 import {
   listProjectManifests,
   projectProfiles,
-} from "../shared/project-resolution.js";
+} from "../shared/project-manifest.js";
 import { projectSignals } from "../shared/repo-signals.js";
 import { listProfileNames } from "./profile-files.js";
 import { loadProfile } from "./profile-loader.js";

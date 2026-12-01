@@ -19,27 +19,31 @@ import {
   projectDir,
   SYSTEM_DIR,
 } from "@ocean/core/shared/paths.js";
+import { migrateProjectBindings } from "@ocean/core/shared/project-legacy.js";
 import {
-  bindProject,
   canonicalPath,
-  createProject,
   expandHome,
-  listProjectBindings,
   listProjectManifests,
-  migrateProjectBindings,
-  moveProject,
   portablePath,
   projectCategory,
   projectRules,
   projectVerify,
   readProjectManifest,
+  scanProjectManifests,
+} from "@ocean/core/shared/project-manifest.js";
+import {
+  bindProject,
+  createProject,
+  moveProject,
   renameProject,
   renderProjectIndex,
-  resolveProject,
-  scanProjectManifests,
   unbindProjectPath,
-  withNextTaskId,
   writeProjectIndex,
+} from "@ocean/core/shared/project-register.js";
+import {
+  listProjectBindings,
+  resolveProject,
+  withNextTaskId,
 } from "@ocean/core/shared/project-resolution.js";
 
 async function withRoot(run) {

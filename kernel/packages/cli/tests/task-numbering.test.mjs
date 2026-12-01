@@ -4,10 +4,10 @@ import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 import { PROJECTS_DIR } from "@ocean/core/shared/paths.js";
+import { listProjectManifests } from "@ocean/core/shared/project-manifest.js";
+import { bindProject } from "@ocean/core/shared/project-register.js";
 import {
-  bindProject,
   knownTaskPrefixes,
-  listProjectManifests,
   peekNextTaskId,
   projectForPrefix,
   withNextTaskId,
@@ -163,7 +163,7 @@ test("a manifest with an invalid prefix or counter is reported, not trusted", as
   await writeManifest(root, "worse", { prefix: "AB", nextTask: 0 });
   await writeManifest(root, "good", { prefix: "GD", nextTask: 1 });
   const { scanProjectManifests } = await import(
-    "@ocean/core/shared/project-resolution.js"
+    "@ocean/core/shared/project-manifest.js"
   );
   const scan = await scanProjectManifests();
   assert.deepEqual(

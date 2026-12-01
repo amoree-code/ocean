@@ -10,7 +10,7 @@ import {
   expandHome,
   listProjectManifests,
   projectSlug,
-} from "@ocean/core/shared/project-resolution.js";
+} from "@ocean/core/shared/project-manifest.js";
 import { INTERESTS_DIR, listInterests } from "./brief.js";
 import registry from "./source-registry.json" with { type: "json" };
 

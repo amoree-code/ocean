@@ -39,12 +39,14 @@ import {
   workspaceTasksRoot,
 } from "@ocean/core/shared/paths.js";
 import {
-  ensureProjectLayout,
   listProjectManifests,
-  PROJECT_ROOT_ENTRIES,
   scanProjectManifests,
   UNCATEGORIZED,
-} from "@ocean/core/shared/project-resolution.js";
+} from "@ocean/core/shared/project-manifest.js";
+import {
+  ensureProjectLayout,
+  PROJECT_ROOT_ENTRIES,
+} from "@ocean/core/shared/project-register.js";
 import { projectDoctor } from "../projects/project-doctor.js";
 
 const execFile = promisify(execFileCallback);

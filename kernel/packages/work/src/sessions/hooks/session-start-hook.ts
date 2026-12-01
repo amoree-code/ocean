@@ -21,17 +21,19 @@ import { recordIssuedAck } from "@ocean/core/shared/context-ack.js";
 import { truncateUtf8 } from "@ocean/core/shared/fs-utils.js";
 import { oceanRoot, SYSTEM_DIR } from "@ocean/core/shared/paths.js";
 import {
-  autoRegisterProject,
   expandHome,
-  gitChangedFiles,
   listProjectManifests,
   matchProject,
   type ProjectManifest,
-  type ProjectResolution,
   projectRules,
   readProjectManifest,
-  resolveProject,
   scanProjectManifests,
+} from "@ocean/core/shared/project-manifest.js";
+import { autoRegisterProject } from "@ocean/core/shared/project-register.js";
+import {
+  gitChangedFiles,
+  type ProjectResolution,
+  resolveProject,
 } from "@ocean/core/shared/project-resolution.js";
 import {
   connectedLine,

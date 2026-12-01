@@ -6,7 +6,7 @@ import type { ExtractionCost } from "@ocean/core/domain/sessions/session-metadat
 import { atomicWrite, withFileLock } from "@ocean/core/shared/fs-utils.js";
 import { localDate } from "@ocean/core/shared/local-date.js";
 import { oceanPath } from "@ocean/core/shared/paths.js";
-import { projectSlug } from "@ocean/core/shared/project-resolution.js";
+import { projectSlug } from "@ocean/core/shared/project-manifest.js";
 import {
   appendExtractionLog,
   extractedBefore,

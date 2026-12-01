@@ -80,7 +80,7 @@ test("the current project can come from a folder", async () => {
   await fixture();
   const repo = await mkdtemp(path.join(os.tmpdir(), "ocean-reference-repo-"));
   const { bindProject } = await import(
-    "@ocean/core/shared/project-resolution.js"
+    "@ocean/core/shared/project-register.js"
   );
   await bindProject("shop", repo);
   const hit = await resolveTaskReference("T-1", { cwd: repo });

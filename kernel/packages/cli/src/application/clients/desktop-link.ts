@@ -1,10 +1,12 @@
 import os from "node:os";
 import {
   bindConversation,
+  readClaudeConversations,
+} from "@ocean/core/shared/project-legacy.js";
+import {
   type LinkResult,
   linkProjectAlias,
-  readClaudeConversations,
-} from "@ocean/core/shared/project-resolution.js";
+} from "@ocean/core/shared/project-register.js";
 import { refreshClaudeProjects } from "../pull/server-capture.js";
 
 // Re-reads the caches so the chat just used has its title and Claude project on file before a

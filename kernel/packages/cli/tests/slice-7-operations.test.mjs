@@ -23,10 +23,8 @@ import {
   projectDir,
   REGISTRY_DIR,
 } from "@ocean/core/shared/paths.js";
-import {
-  bindProject,
-  peekNextTaskId,
-} from "@ocean/core/shared/project-resolution.js";
+import { bindProject } from "@ocean/core/shared/project-register.js";
+import { peekNextTaskId } from "@ocean/core/shared/project-resolution.js";
 import {
   operationForIntent,
   validateTaskIdentifier,

@@ -24,7 +24,7 @@ import {
 import {
   projectRules,
   readProjectManifest,
-} from "@ocean/core/shared/project-resolution.js";
+} from "@ocean/core/shared/project-manifest.js";
 import { resolveTaskReference } from "@ocean/core/shared/task-reference.js";
 import type { IntentClassification } from "./intent-router.js";
 

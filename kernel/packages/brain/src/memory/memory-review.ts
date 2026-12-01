@@ -8,11 +8,11 @@ import {
   PROJECTS_DIR,
   projectDir,
 } from "@ocean/core/shared/paths.js";
+import { readClaudeProjects } from "@ocean/core/shared/project-legacy.js";
 import {
   findProject,
-  readClaudeProjects,
   registerNamedProject,
-} from "@ocean/core/shared/project-resolution.js";
+} from "@ocean/core/shared/project-register.js";
 import { isSessionFactSource } from "../sessions-capture/session-facts.js";
 import { FACT_TYPES, factTarget, isFactType } from "./fact-routing.js";
 import {

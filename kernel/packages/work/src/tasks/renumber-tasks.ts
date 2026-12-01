@@ -13,12 +13,12 @@ import {
   PROJECTS_DIR,
   WORKSPACE_PROJECT_ID,
 } from "@ocean/core/shared/paths.js";
+import { withProjectsLock } from "@ocean/core/shared/project-legacy.js";
 import {
-  highestTaskNumber,
   listProjectManifests,
-  withProjectsLock,
   writeManifest,
-} from "@ocean/core/shared/project-resolution.js";
+} from "@ocean/core/shared/project-manifest.js";
+import { highestTaskNumber } from "@ocean/core/shared/project-resolution.js";
 import { taskFolders } from "@ocean/core/shared/task-reference.js";
 
 type RenumberMove = { from: string; to: string; archived: boolean };

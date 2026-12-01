@@ -11,7 +11,7 @@ import {
   oceanPath,
   TEMPLATES_DIR,
 } from "@ocean/core/shared/paths.js";
-import { projectSlug } from "@ocean/core/shared/project-resolution.js";
+import { projectSlug } from "@ocean/core/shared/project-manifest.js";
 
 // T-314 capture and templates. Obsidian is the view of the same files, so a new note made in a
 // type's folder should start from that type's template: Templater's folder templates are

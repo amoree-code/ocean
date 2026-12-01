@@ -44,7 +44,7 @@ import {
 } from "@ocean/brain/sessions-capture/session-facts.js";
 import { MemoryContractError } from "@ocean/core/domain/mcp/memory-contract.js";
 import { INBOX_DIR, STORE_DIR, SYSTEM_DIR } from "@ocean/core/shared/paths.js";
-import { registerNamedProject } from "@ocean/core/shared/project-resolution.js";
+import { registerNamedProject } from "@ocean/core/shared/project-register.js";
 import {
   FACTS_CLAIM_EVENT,
   readTranscriptSlice,

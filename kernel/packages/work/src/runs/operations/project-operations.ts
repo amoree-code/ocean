@@ -7,8 +7,8 @@ import {
   projectDir,
   projectSubdir,
 } from "@ocean/core/shared/paths.js";
+import { bindProject } from "@ocean/core/shared/project-register.js";
 import {
-  bindProject,
   projectConfirmationQuestion,
   resolveProject,
 } from "@ocean/core/shared/project-resolution.js";

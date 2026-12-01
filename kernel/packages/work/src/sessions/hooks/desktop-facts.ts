@@ -24,7 +24,7 @@ import { oceanPath, SYSTEM_DIR } from "@ocean/core/shared/paths.js";
 import {
   bindConversation,
   conversationProjectDecision,
-} from "@ocean/core/shared/project-resolution.js";
+} from "@ocean/core/shared/project-legacy.js";
 
 // Fact capture from Claude Desktop's plain chat (T-315). Desktop has no hooks, so a run reads
 // the conversations the app keeps locally (the reader is injected: it lives in cli) and
