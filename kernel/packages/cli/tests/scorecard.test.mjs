@@ -351,3 +351,21 @@ test("readers: live tasks of every project and lesson files, skipping archive an
     assert.equal(lessonsRows(lessons)[0].value, "1 of 2");
   });
 });
+
+test("`ocean health` on a workspace with no session database scores zero sessions", async () => {
+  const { runScorecardCommand } = await import(
+    "../dist/interfaces/cli/scorecard-command.js"
+  );
+  await withRoot(async () => {
+    const lines = [];
+    const log = console.log;
+    console.log = (line) => lines.push(String(line));
+    try {
+      await runScorecardCommand(["--json"]);
+    } finally {
+      console.log = log;
+    }
+    const { rows } = JSON.parse(lines.join("\n"));
+    assert.ok(rows.some((row) => /Sessions verified/.test(row.label)));
+  });
+});
