@@ -61,21 +61,25 @@ async function probeSearch(): Promise<ScorecardInput["search"]> {
 }
 
 async function collect(): Promise<ScorecardInput> {
-  const store = await openSessionStoreReadOnly();
+  // A workspace with no session yet has no database: it scores as zero sessions, not an error.
+  const store = await openSessionStoreReadOnly().catch((error: unknown) => {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return null;
+    throw error;
+  });
   let sessions: ScorecardInput["sessions"];
   const providers = new Map<string, string>();
   const tokens = { sessions: 0, reporting: 0, total: 0 };
   const applied = new Set<string>();
   let failures: ScorecardInput["failures"];
   try {
-    const all = store.list();
+    const all = store?.list() ?? [];
     sessions = all;
     tokens.sessions = all.length;
     // Only failure events are kept: the store holds far more than the signatures need.
     const failed = new Map<string, SessionEvent[]>();
     for (const session of all) {
       providers.set(session.sessionId, session.provider);
-      const listed = store.listEvents(session.sessionId);
+      const listed = store?.listEvents(session.sessionId) ?? [];
       failed.set(
         session.sessionId,
         listed.filter((event) => isFailureEvent(event.type)),
@@ -91,7 +95,7 @@ async function collect(): Promise<ScorecardInput> {
       signatureStats(all, (id) => failed.get(id) ?? [], ""),
     );
   } finally {
-    store.close();
+    store?.close();
   }
   const search: ScorecardInput["search"] = (await ensureIndexBuilt())
     ? await probeSearch()
