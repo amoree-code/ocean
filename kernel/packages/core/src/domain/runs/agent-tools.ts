@@ -6,7 +6,7 @@ import type { ExecutionPlan } from "./execution-plan.js";
 // tool executes, against real paths.
 
 const MAX_PATH = 1_024;
-export const MAX_WRITE_BYTES = 256 * 1024;
+const MAX_WRITE_BYTES = 256 * 1024;
 
 const relativePath = z
   .string()
@@ -78,10 +78,7 @@ export type ToolLimits = {
 
 // Read tools always; write only when the run may write; then narrowed by the run contract.
 // There is no command tool: Ocean cannot confine what a command reads, writes or reaches.
-export function offeredTools(
-  plan: ExecutionPlan,
-  limits?: ToolLimits,
-): ToolName[] {
+function offeredTools(plan: ExecutionPlan, limits?: ToolLimits): ToolName[] {
   const tools: ToolName[] = ["read_file", "list_directory"];
   if (!plan.readOnly) tools.push("write_file");
   return tools.filter(

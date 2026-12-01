@@ -24,8 +24,8 @@ export type ProjectIndex = {
   home: string;
 };
 
-export const UNASSIGNED = "unassigned";
-export const SCRATCH = "scratch";
+const UNASSIGNED = "unassigned";
+const SCRATCH = "scratch";
 
 const lower = (value: string) => value.toLowerCase();
 

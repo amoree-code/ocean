@@ -16,7 +16,7 @@ const forwardedSignals: NodeJS.Signals[] = ["SIGINT", "SIGTERM", "SIGHUP"];
 // else holds the pipe open (a background process it left behind) is stopped and no longer awaited.
 const LINGER_MS = 500;
 
-export function signalTree(
+function signalTree(
   child: ChildProcess | undefined,
   signal: NodeJS.Signals,
 ): void {

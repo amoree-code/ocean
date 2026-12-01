@@ -23,15 +23,11 @@ import {
   storeRelativeToRoot,
 } from "@ocean/core/shared/paths.js";
 import { normalizeForSearch, normalizeRecord } from "./brain-markdown.js";
-import {
-  brainIndexPath,
-  computeCorpusHash,
-  reindexBrain,
-} from "./brain-reindex.js";
+import { brainIndexPath, computeCorpusHash } from "./brain-reindex.js";
 
 // Which project's records a caller may see. Absent = unfiltered (brain_read, tooling);
 // `project: null` = unbound session, global records only.
-export type BrainScopeFilter = { project: string | null };
+type BrainScopeFilter = { project: string | null };
 
 // A v1 index has no scope column, so it cannot answer a scoped query: say how to fix it
 // rather than return unfiltered hits.
@@ -66,7 +62,7 @@ export type BrainSearchOptions = {
   indexPort: BrainIndexPort;
 };
 
-export type BrainSearchHit = {
+type BrainSearchHit = {
   id: string;
   path: string;
   // Workspace-relative file a memory answer cites (T-296), and its declared update date.
@@ -530,8 +526,6 @@ export async function ensureIndexBuilt(root = oceanRoot()): Promise<boolean> {
     return false;
   }
 }
-
-export { reindexBrain };
 export function relativeStorePath(file: string, root = oceanRoot()): string {
   // Deepest store first: the notes sit inside 02-personal and must resolve to "notes/".
   const stores = Object.entries(STORE_DIR).sort(

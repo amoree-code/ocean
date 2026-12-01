@@ -25,14 +25,14 @@ import {
 //   no       a check failed, nothing was declared, the claimed paths never changed, or the
 //            review failed
 //   unknown  never verified (the default; never written by this module)
-export type VerifiedState = "yes" | "no" | "partial" | "unknown";
+type VerifiedState = "yes" | "no" | "partial" | "unknown";
 
 // The optional independent review (F2): a read-only, cheapest-model call that checks only that
 // each claimed item points to evidence. Returns the model's answer, or null when it could not
 // run. Supplied by the harness (provider execution lives there).
 export type TaskReviewer = (prompt: string) => Promise<string | null>;
 
-export type AcceptanceResult = { id: string; ok: boolean | null };
+type AcceptanceResult = { id: string; ok: boolean | null };
 
 export type TaskVerification = VerificationOutcome & {
   verified: VerifiedState;

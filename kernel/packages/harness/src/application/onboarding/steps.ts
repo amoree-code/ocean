@@ -42,7 +42,7 @@ export type OnboardingStep = {
 
 // The wrapper operations the steps run. The CLI passes the wrapper manager's, so this
 // application module never imports an infrastructure concrete (T-218).
-export type OnboardingWrappers = {
+type OnboardingWrappers = {
   wrapperStatus(): Promise<ProviderRecord[]>;
   setProviderEnabled(id: string, enabled: boolean): Promise<unknown>;
   syncProviderWrappers(): Promise<unknown>;
@@ -51,7 +51,7 @@ export type OnboardingWrappers = {
 };
 
 // The client-config operations of `ocean clients` (T-296), passed in like the wrappers.
-export type OnboardingClients = {
+type OnboardingClients = {
   plan(): Promise<ClientPlan[]>;
   apply(
     clients: string[],
@@ -78,7 +78,7 @@ export const DETECTOR_QUESTION =
   "  Watch for AI clients you install later and offer to connect each one? (a macOS notification; nothing is edited without your yes)";
 
 // Claude chat's Ocean plugin (T-328); the real ones unless a test passes its own.
-export type OnboardingChatPlugin = {
+type OnboardingChatPlugin = {
   added(): boolean | undefined;
   open(): ChatPluginOpen;
 };
@@ -309,7 +309,7 @@ function connectStep(clients: OnboardingClients): OnboardingStep {
 // Claude chat (Desktop, claude.ai, phone) runs no hooks and drops MCP instructions, so Ocean's
 // rule reaches it as a skill uploaded to the account (T-328). Uploading has no API: the one step
 // left to the owner is an upload and a few clicks, set up here.
-export function chatPluginStep(
+function chatPluginStep(
   chat: OnboardingChatPlugin = {
     added: () => chatPluginAdded(),
     open: () => openChatPluginSetup(),

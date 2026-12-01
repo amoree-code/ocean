@@ -105,7 +105,7 @@ export function findGitRoot(startDir: string): string | null {
 
 // A linked worktree (`git worktree add`) has a `.git` file pointing into the main repo's
 // `.git/worktrees/<name>`; returns that main repo, or null for a normal repo or a submodule.
-export function linkedWorktreeMain(gitRoot: string): string | null {
+function linkedWorktreeMain(gitRoot: string): string | null {
   try {
     const dotGit = path.join(gitRoot, ".git");
     if (!statSync(dotGit).isFile()) return null;
@@ -220,14 +220,14 @@ export type ProjectManifest = {
   category?: unknown;
 };
 
-export const MAX_PROJECT_RULES = 10;
-export const MAX_PROJECT_RULE_BYTES = 200;
-export const MAX_PROJECT_VERIFY = 5;
-export const MAX_PROJECT_VERIFY_BYTES = 300;
-export const MAX_PROJECT_TAGS = 10;
-export const MAX_PROJECT_FORMER_PATHS = 20;
-export const MAX_PROJECT_ALIASES = 20;
-export const MAX_PROJECT_PROFILES = 5;
+const MAX_PROJECT_RULES = 10;
+const MAX_PROJECT_RULE_BYTES = 200;
+const MAX_PROJECT_VERIFY = 5;
+const MAX_PROJECT_VERIFY_BYTES = 300;
+const MAX_PROJECT_TAGS = 10;
+const MAX_PROJECT_FORMER_PATHS = 20;
+const MAX_PROJECT_ALIASES = 20;
+const MAX_PROJECT_PROFILES = 5;
 
 const MANIFEST_FILE = "project.json";
 
@@ -256,12 +256,7 @@ import {
   UNCATEGORIZED,
 } from "../domain/context/project-id.js";
 
-export {
-  isValidProjectId,
-  PROJECT_CATEGORIES,
-  type ProjectCategory,
-  UNCATEGORIZED,
-};
+export { PROJECT_CATEGORIES, type ProjectCategory, UNCATEGORIZED };
 
 // One spelling per directory: symlinks resolved (macOS /var is /private/var, and process.cwd()
 // returns the resolved form), so a bound path and the cwd of a session inside it compare equal.
@@ -1090,7 +1085,7 @@ async function writeProjectIndexLocked(): Promise<{
 
 // Where a session may register its repo as a project without being asked (T-256 phase 2).
 // OCEAN_CODE_ROOTS (a PATH-style list) overrides the default, ~/Documents.
-export function codeRoots(): string[] {
+function codeRoots(): string[] {
   const configured = oceanEnv("CODE_ROOTS");
   return (configured ? configured.split(path.delimiter) : ["~/Documents"])
     .map((entry) => entry.trim())
@@ -1259,7 +1254,7 @@ export type ClaudeConversation = {
   updated?: string;
 };
 
-export function claudeConversationsFile(): string {
+function claudeConversationsFile(): string {
   return oceanPath(SYSTEM_DIR, "state", "clients", "claude-conversations.json");
 }
 
@@ -1653,7 +1648,7 @@ const REFERENCE_MAX_BYTES = 2_000_000;
 // whole path: `04-projects/ocean` never touches `04-projects/ocean-ielts` or `ocean.md`, but
 // does match inside an absolute path and before a full stop. Dot folders are skipped. Returns
 // the files that change, relative to the Ocean root; writes them only when `write`.
-export async function rewriteProjectReferences(
+async function rewriteProjectReferences(
   from: string,
   to: string,
   write: boolean,

@@ -73,7 +73,7 @@ import { oceanVersion } from "../../version.js";
 const usage =
   "Usage: ocean clients status [--json] [--days <n>] | detect|plan [--json] | detect --new [--notify] | apply [--client <id>…] [--yes] [--session-facts on|off] | chat-plugin | bundles [--out <dir>] | verify [<id>…] | confirm <id>… --label in-app|headless|connected|blocked [--via <evidence>] [--reason <why>] | gateway [<id> on|off] [--default gateway|per-server] | allow|deny|unset <id> <server> | ledger | repair | restore [--batch <id>]";
 
-export const SESSION_FACTS_QUESTION =
+const SESSION_FACTS_QUESTION =
   "Capture durable facts from your sessions automatically? It costs one small model call per session, run by the client the session was in. Every fact goes to your review queue; nothing is saved without your approval, even with auto-approve on. [y/N] ";
 
 // The session-facts answer, asked once (T-313): `--session-facts on|off` decides; otherwise a

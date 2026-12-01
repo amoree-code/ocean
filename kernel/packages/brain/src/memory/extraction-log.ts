@@ -7,7 +7,7 @@ import { oceanPath, SYSTEM_DIR } from "@ocean/core/shared/paths.js";
 // `ocean sessions cost` sums it per day and week. A transcript stretch already extracted is
 // found here by its hash and never sent again; that skip is logged too, at no cost.
 
-export type ExtractionOutcome = "ok" | "failed" | "repeat";
+type ExtractionOutcome = "ok" | "failed" | "repeat";
 
 // What a call reported spending (T-340). Absent on older lines and on a client that does not
 // report it; the cost summary then falls back to about four characters a token.
@@ -125,7 +125,7 @@ const emptyRow = (period: string): CostRow => ({
 const n = (value: unknown) => (typeof value === "number" ? value : 0);
 
 // Input tokens a line reported, or null when it reported none.
-export function reportedInput(entry: ExtractionLogEntry): number | null {
+function reportedInput(entry: ExtractionLogEntry): number | null {
   if (entry.input_tokens === undefined) return null;
   return (
     n(entry.input_tokens) +

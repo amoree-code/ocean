@@ -62,7 +62,7 @@ const normalizedKey = (text: string) =>
   `n:${sha256(text.toLowerCase().replace(/\s+/g, " ").trim())}`;
 
 // A short label: the first heading, else a frontmatter name, else the first line.
-export function textTitle(text: string): string {
+function textTitle(text: string): string {
   const heading = /^#{1,6}\s+(.+)$/m.exec(text)?.[1];
   const name = /^name:\s*["']?(.+?)["']?\s*$/m.exec(text)?.[1];
   const first = text
@@ -376,7 +376,7 @@ export async function importClaudeExport(
   return { items: await proposeImported(texts, options), problems };
 }
 
-export type ImportSource = "claude.ai" | "chatgpt";
+type ImportSource = "claude.ai" | "chatgpt";
 export type ImportText = {
   label: string;
   text: string;

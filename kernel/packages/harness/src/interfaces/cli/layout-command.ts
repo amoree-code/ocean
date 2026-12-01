@@ -12,6 +12,10 @@ export async function runLayoutCommand(args: string[]): Promise<void> {
   // modes); on Windows the home folder, links and permissions behave differently and are untested.
   if (process.platform === "win32")
     throw new Error("ocean layout supports macOS and Linux only.");
+  // Deprecated (T-342): kept for installs that predate the T-243 layout; removed next major.
+  console.error(
+    "ocean layout is deprecated and will be removed in the next major release.",
+  );
   const action = args[0] ?? "plan";
   const confirmed = args.includes("--yes");
   const print = (value: unknown) => console.log(JSON.stringify(value, null, 2));

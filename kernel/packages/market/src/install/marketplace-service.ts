@@ -30,7 +30,7 @@ export type InstallResult = {
   previous?: string;
 };
 
-export function hasPermissions(manifest: CapabilityManifest): boolean {
+function hasPermissions(manifest: CapabilityManifest): boolean {
   const { filesystem, network, env, exec } = manifest.permissions;
   return [filesystem.read, filesystem.write, network, env, exec].some(
     (list) => list.length > 0,

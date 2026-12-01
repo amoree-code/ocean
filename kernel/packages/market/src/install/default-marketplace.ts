@@ -28,13 +28,13 @@ export const marketplacePaths = () => ({
 
 // The owner's own index under bridge/ first (it wins on a name@version clash), then the one the
 // engine ships with its core skills and MCP servers.
-export function defaultIndexFiles(): string[] {
+function defaultIndexFiles(): string[] {
   const local = marketplacePaths().index;
   return [...(existsSync(local) ? [local] : []), engineIndexFile()];
 }
 
 // The built-in kinds. A new kind is one more `register` here (or in any caller), nothing else.
-export function defaultCapabilityRegistry(): CapabilityRegistry {
+function defaultCapabilityRegistry(): CapabilityRegistry {
   const paths = marketplacePaths();
   const registry = new CapabilityRegistry();
   registry.register(createSkillAdapter());

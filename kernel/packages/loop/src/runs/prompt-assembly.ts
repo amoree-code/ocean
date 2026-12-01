@@ -23,7 +23,7 @@ export type PromptSectionName = (typeof PROMPT_SECTIONS)[number];
 export type PromptBreakdown = Record<PromptSectionName | "separators", number>;
 
 export const PROMOTED_SKILL_MAX_BYTES = 4_096;
-export const SKILL_DESCRIPTION_MAX_BYTES = 300;
+const SKILL_DESCRIPTION_MAX_BYTES = 300;
 
 const SEPARATOR = "\n\n";
 

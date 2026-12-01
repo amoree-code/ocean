@@ -22,9 +22,7 @@ export const completionEndpoints: Readonly<Record<CompletionProvider, string>> =
     openrouter: "https://openrouter.ai/api/v1/chat/completions",
   };
 
-export const completionCredentialEnv: Readonly<
-  Record<CompletionProvider, string>
-> = {
+const completionCredentialEnv: Readonly<Record<CompletionProvider, string>> = {
   deepseek: "DEEPSEEK_API_KEY",
   openrouter: "OPENROUTER_API_KEY",
 };

@@ -24,7 +24,7 @@ export const connectorsDir = () => oceanPath(SYSTEM_DIR, "connectors");
 // Whether the entry's sign-in is in place, without reading a secret. Keychain: the service has
 // an item (`security find-generic-password -s` prints attributes only). OAuth sits with the
 // provider, so it is not checkable here.
-export function signedInHere(
+function signedInHere(
   entry: ConnectorEntry,
   platform: NodeJS.Platform = process.platform,
 ): boolean | undefined {
@@ -138,7 +138,7 @@ export async function runConnectorsCommand(
 
 // Sources scout may ask: the official MCP registry and what is already installed here. It reads
 // only; nothing is installed or written but its report.
-export function defaultScoutSources(
+function defaultScoutSources(
   profiles: ProfileSummary[],
   rows: ConnectorEntry[],
 ): Record<string, ScoutSource> {

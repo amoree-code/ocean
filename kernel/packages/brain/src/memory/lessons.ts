@@ -41,7 +41,7 @@ export type NewLesson = {
   sourceSessionId?: string;
 };
 
-export const LESSON_HALF_LIFE_DAYS = 30;
+const LESSON_HALF_LIFE_DAYS = 30;
 const CONFIRM_STEP = 0.1;
 const CONTRADICT_FACTOR = 0.5;
 const RETIRE_BELOW = 0.1;

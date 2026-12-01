@@ -27,7 +27,7 @@ export function validateRuntimeConfig(input: unknown): RuntimeConfig {
 
 // Until runtime.json exists the historical default applies, so an install that predates the
 // file keeps working. Once it exists it is the only source; an explicit --profile wins.
-export const LEGACY_DEFAULT_PROFILE = "default";
+const LEGACY_DEFAULT_PROFILE = "default";
 
 export function resolveProfileName(
   explicit: string | undefined,

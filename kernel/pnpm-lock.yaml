@@ -192,9 +192,6 @@ importers:
       '@ocean/core':
         specifier: workspace:*
         version: link:../core
-      '@ocean/market':
-        specifier: workspace:*
-        version: link:../market
       sqlite-vec:
         specifier: 0.1.9
         version: 0.1.9

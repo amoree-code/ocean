@@ -17,12 +17,12 @@ import {
 // operated on by real path, and never a credential-bearing or repository-internal file:
 // what a tool reads is sent to a third-party API.
 
-export const MAX_READ_BYTES = 64 * 1024;
+const MAX_READ_BYTES = 64 * 1024;
 const MAX_LIST_ENTRIES = 500;
 
 // A policy refusal, as opposed to a tool that ran and failed. The loop records it as
 // `tool_denied` by this name.
-export class ToolDenied extends Error {
+class ToolDenied extends Error {
   override name = "ToolDenied";
 }
 

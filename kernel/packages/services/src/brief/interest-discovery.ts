@@ -28,7 +28,7 @@ export type DiscoveredInterest = {
 };
 
 // Packages the registered projects depend on, mapped through the source registry.
-export async function discoverStack(): Promise<DiscoveredInterest[]> {
+async function discoverStack(): Promise<DiscoveredInterest[]> {
   const byTopic = new Map<string, DiscoveredInterest>();
   for (const manifest of await listProjectManifests()) {
     for (const folder of manifest.paths ?? []) {
@@ -180,7 +180,7 @@ const SIGNAL_SESSIONS = 3;
 
 // Implicit signal: a registry topic named in at least three session records of the last `weeks`
 // weeks (or a tag they carry) is proposed as an interest. Proposed, never added.
-export async function sessionSignals(options: {
+async function sessionSignals(options: {
   weeks?: number;
   today?: string;
 }): Promise<{ topic: string; sessions: number }[]> {

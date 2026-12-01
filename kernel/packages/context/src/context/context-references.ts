@@ -27,7 +27,7 @@ import { classifyIntent } from "./intent-router.js";
 export const CONTEXT_REFERENCE_MAX_BYTES = 4_096;
 
 // Within the context-ladder BUDGET_CEILING; the packet itself stats, never reads.
-export const LEAN_PACKET_BUDGET = {
+const LEAN_PACKET_BUDGET = {
   maxFiles: 5,
   maxBytes: 200_000,
   maxChars: 8_000,
@@ -117,7 +117,7 @@ export async function resolveContextSources(
 // profile's allowedPaths (resolved against cwd); a rejected one goes to `omitted`. Unknown or
 // low-confidence intents select nothing, and any error fails closed to no references, so a
 // headless run never fails on a file it would not have read before.
-export async function selectPacketReferences(
+async function selectPacketReferences(
   prompt: string,
   cwd: string,
   allowedPaths: string[],
@@ -158,10 +158,7 @@ export async function selectPacketReferences(
 }
 
 // The absolute file a reference points at (what the provider must be able to read).
-export function referenceTarget(
-  reference: ContextReference,
-  cwd: string,
-): string {
+function referenceTarget(reference: ContextReference, cwd: string): string {
   return reference.base === "cwd"
     ? path.resolve(cwd, reference.path)
     : path.join(oceanRoot(), reference.path);

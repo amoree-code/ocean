@@ -49,9 +49,9 @@ import {
 // Only frontmatter changes, and only values that can be derived; nothing is invented. Old
 // review candidates whose project now resolves get that project's memory/ as their target.
 
-export type FieldChange = { key: string; from: string; to: string };
+type FieldChange = { key: string; from: string; to: string };
 
-export type RelinkChange = {
+type RelinkChange = {
   // Workspace-relative path.
   file: string;
   kind: "record" | "candidate";

@@ -9,13 +9,13 @@ import type { BrainConformance } from "../brain/brain-record.js";
 // The index is a disposable cache, so a bump means "reindex", not a migration.
 export const BRAIN_INDEX_SCHEMA_VERSION = "3";
 
-export type EmbedderPort = {
+type EmbedderPort = {
   model: string;
   dimensions: number;
   embed(texts: string[]): Promise<Float32Array[]>;
 };
 
-export type IndexChunkInput = {
+type IndexChunkInput = {
   ordinal: number;
   heading: string | null;
   text: string;

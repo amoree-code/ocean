@@ -3,12 +3,7 @@ import type {
   LoopGuard,
 } from "@ocean/core/domain/runs/loop-guard.js";
 
-export type TaskLoopStatus =
-  | "active"
-  | "paused"
-  | "completed"
-  | "failed"
-  | "stopped";
+type TaskLoopStatus = "active" | "paused" | "completed" | "failed" | "stopped";
 
 export type TaskLoop = {
   id: string;

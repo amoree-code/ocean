@@ -8,9 +8,9 @@ import { oceanPath, SYSTEM_DIR } from "@ocean/core/shared/paths.js";
 // second and sends `notifications/tools/list_changed`; it answers `probe_unlisted`, which it
 // never lists. Every message it receives is logged, so the verdict comes from a run, not a doc.
 
-export const PROBE_FIRST = "probe_ping";
-export const PROBE_ADDED = "probe_added";
-export const PROBE_UNLISTED = "probe_unlisted";
+const PROBE_FIRST = "probe_ping";
+const PROBE_ADDED = "probe_added";
+const PROBE_UNLISTED = "probe_unlisted";
 
 export type ProbeEntry = {
   at: string;
@@ -37,7 +37,7 @@ const tool = (name: string, description: string) => ({
   inputSchema: { type: "object", properties: {} },
 });
 
-export function defaultProbeLog(date = new Date()): string {
+function defaultProbeLog(date = new Date()): string {
   return oceanPath(
     SYSTEM_DIR,
     "state",
@@ -47,7 +47,7 @@ export function defaultProbeLog(date = new Date()): string {
 }
 
 // The probe's answer to one JSON-RPC message, plus whether the list changed with it.
-export function probeRespond(
+function probeRespond(
   message: { id?: unknown; method?: string; params?: Record<string, unknown> },
   state: { changes: number },
 ): { response?: unknown; changed: boolean } {

@@ -34,7 +34,7 @@ export type ResolveProfileInput = {
   prompt?: string;
 };
 
-export type ProfileConfidence = "high" | "medium" | "low" | "none";
+type ProfileConfidence = "high" | "medium" | "low" | "none";
 
 export type ProfileResolution = {
   primary: string;
@@ -50,7 +50,7 @@ const MAX_TEXT = 2_000;
 // The profiles before v3 (T-296) and the ones that replace them. An old name still answers for
 // its new one and the other way round, so `ocean run` keeps working whichever set is installed;
 // a profile is chosen by name only, so its identity (and a session's resume) never changes.
-export const PROFILE_ALIASES: Record<string, string[]> = {
+const PROFILE_ALIASES: Record<string, string[]> = {
   base: ["default"],
   security: ["security-auditor"],
   "code-review": ["reviewer"],

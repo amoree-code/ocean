@@ -28,7 +28,7 @@ export const MEMORY_AUTHORITY_LINE =
 // ledger skips it: a self-check is not a client using Ocean (T-328).
 export const SELF_CHECK_CLIENT = "ocean-verify";
 
-export const MEMORY_ERROR_CODES = [
+const MEMORY_ERROR_CODES = [
   "EXISTS",
   "EXISTS_SIMILAR",
   "MISSING",

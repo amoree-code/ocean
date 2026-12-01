@@ -5,12 +5,12 @@
 // The namespace every task had before prefixes existed; it stays valid forever.
 export const LEGACY_PREFIX = "T";
 
-export const PREFIX_SHAPE = /^[A-Z][A-Z0-9]{0,5}$/;
+const PREFIX_SHAPE = /^[A-Z][A-Z0-9]{0,5}$/;
 export const TASK_ID = /^[A-Z][A-Z0-9]{0,5}-\d{1,6}$/;
 
 // Real-world tokens shaped like an id ("UTF-8", "SHA-256", "ISO-8601", "GPT-5"): a project
 // may never claim one, or free text would turn every mention into a task reference.
-export const RESERVED_PREFIXES: readonly string[] = [
+const RESERVED_PREFIXES: readonly string[] = [
   "CVE",
   "GPT",
   "HTTP",

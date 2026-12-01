@@ -129,7 +129,7 @@ export async function gitBranchAt(cwd: string): Promise<string | null> {
 }
 
 // Every task folder in every project (archive/ excluded), with its state and claim.
-export async function sessionTaskCandidates(): Promise<SessionTaskCandidate[]> {
+async function sessionTaskCandidates(): Promise<SessionTaskCandidate[]> {
   const candidates: SessionTaskCandidate[] = [];
   for (const { id: project, dir } of listProjectDirs()) {
     const root = oceanPath(dir, "tasks");

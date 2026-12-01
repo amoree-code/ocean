@@ -19,7 +19,7 @@ export class PermissionDeniedError extends Error {
   }
 }
 
-export function expandHome(value: string, home = os.homedir()): string {
+function expandHome(value: string, home = os.homedir()): string {
   return path.resolve(
     value === "~"
       ? home

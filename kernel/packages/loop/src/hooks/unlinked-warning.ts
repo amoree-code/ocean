@@ -15,7 +15,7 @@ import {
 // nudge and never noise. The full list, with every fix, is `ocean project doctor`.
 export const UNLINKED_WARNING_MAX_BYTES = 120;
 
-export function unlinkedWarnedFile(): string {
+function unlinkedWarnedFile(): string {
   return oceanPath(SYSTEM_DIR, "state", "projects", "unlinked-warned.json");
 }
 

@@ -10,8 +10,7 @@ import {
   stripInterceptionBlocks,
 } from "../../infrastructure/wrappers/wrapper-manager.js";
 
-export const UNINSTALL_USAGE =
-  "Usage: ocean uninstall [--yes] [--purge] [--json]";
+const UNINSTALL_USAGE = "Usage: ocean uninstall [--yes] [--purge] [--json]";
 
 // Deleting the workspace cannot be undone, so `--purge` asks once more, on a terminal only:
 // the person types the workspace folder's name.

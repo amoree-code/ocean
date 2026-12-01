@@ -50,7 +50,7 @@ const xml = (text: string) =>
 // a known client CLI are kept, resolved through symlinks so a per-shell folder (fnm_multishells/
 // <pid>) never makes the plist differ from one shell to the next; the usual install folders are
 // added so a CLI installed later into one of them is still found.
-export function detectPathDirs(env: ClientEnv): string[] {
+function detectPathDirs(env: ClientEnv): string[] {
   const binaries = CLIENT_ADAPTERS.flatMap(
     (adapter) => adapter.detect.binaries ?? [],
   );

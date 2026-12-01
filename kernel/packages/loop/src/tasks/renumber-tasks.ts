@@ -21,7 +21,7 @@ import {
 } from "@ocean/core/shared/project-resolution.js";
 import { taskFolders } from "@ocean/core/shared/task-reference.js";
 
-export type RenumberMove = { from: string; to: string; archived: boolean };
+type RenumberMove = { from: string; to: string; archived: boolean };
 
 export type RenumberResult = {
   dryRun: boolean;

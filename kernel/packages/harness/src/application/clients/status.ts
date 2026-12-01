@@ -10,10 +10,10 @@ import { clientAdapter, mcpClientOf } from "./registry.js";
 // own memory flows into Ocean) and used (the call ledger proves its model called a tool). Pure:
 // the caller passes the plans and the ledger, so the verdicts are testable without a home.
 
-export type Pillar = "yes" | "partial" | "no" | "n/a" | "unknown";
-export type Trigger = "hook" | "plugin" | "instructions" | "none";
+type Pillar = "yes" | "partial" | "no" | "n/a" | "unknown";
+type Trigger = "hook" | "plugin" | "instructions" | "none";
 
-export type ClientStatusRow = {
+type ClientStatusRow = {
   client: string;
   label: string;
   tier: ClientPlan["tier"];

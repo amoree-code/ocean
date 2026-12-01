@@ -21,7 +21,7 @@ export type FailureReason =
 
 export const BACKOFF_MS = [60 * 60_000, 6 * 60 * 60_000, 24 * 60 * 60_000];
 export const MAX_FAILURES = BACKOFF_MS.length;
-export const PAUSE_MS = 30 * 60_000;
+const PAUSE_MS = 30 * 60_000;
 
 export type RetryState = {
   failures: number;
@@ -62,7 +62,7 @@ export function bumpRetry(
 
 export type ExtractionPause = { until: string; reason: FailureReason };
 
-export function extractionPauseFile(): string {
+function extractionPauseFile(): string {
   return oceanPath(SYSTEM_DIR, "state", "memory", "extraction-pause.json");
 }
 

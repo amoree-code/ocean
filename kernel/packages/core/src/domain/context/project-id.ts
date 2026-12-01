@@ -1,7 +1,7 @@
 // A project id names a folder under 04-projects, so it must be one plain path segment. It is
 // lowercase because folders are case-insensitive on macOS and Windows: `Ocean-Language` and
 // `ocean-language` would be two ids for one folder, and one write would clobber the other.
-export const PROJECT_ID = /^[a-z0-9][a-z0-9._-]*$/;
+const PROJECT_ID = /^[a-z0-9][a-z0-9._-]*$/;
 
 // Who a project belongs to (T-311), or for personal work what it is about: career,
 // education, learning, tooling, products. A project lives in the folder of its category,

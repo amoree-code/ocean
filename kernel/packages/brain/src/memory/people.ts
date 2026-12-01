@@ -47,7 +47,7 @@ function listField(source: string, key: string): string[] {
   return items.filter(Boolean);
 }
 
-export async function listPeople(): Promise<Person[]> {
+async function listPeople(): Promise<Person[]> {
   const dir = oceanPath(PEOPLE_DIR);
   const names = await readdir(dir).catch(() => [] as string[]);
   const people: Person[] = [];

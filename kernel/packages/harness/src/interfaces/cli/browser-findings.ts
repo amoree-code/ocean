@@ -13,14 +13,11 @@ import {
 import { keychainStore } from "@ocean/market/security/secrets.js";
 
 // Marketplace capabilities that attach to the owner's running browser (T-298).
-export const BROWSER_CAPABILITIES = [
-  "dev.ocean/chrome-devtools",
-  "dev.ocean/browser",
-];
+const BROWSER_CAPABILITIES = ["dev.ocean/chrome-devtools", "dev.ocean/browser"];
 
 // chrome-devtools-mcp attaches with --autoConnect, which needs the inspect page's remote
 // debugging switch: Chromium 144 or later.
-export const MIN_AUTO_CONNECT_MAJOR = 144;
+const MIN_AUTO_CONNECT_MAJOR = 144;
 
 // The Chromium major the browser last ran, from the `Last Version` file it keeps in its profile
 // root (Brave writes the Chromium version there too). No DevTools connection, so no prompt.

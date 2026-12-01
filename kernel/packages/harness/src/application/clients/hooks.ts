@@ -87,7 +87,7 @@ type HookAdapter = {
 // `platform` is for tests; the running platform otherwise.
 type HookEnv = ClientEnv & { platform?: NodeJS.Platform };
 
-export const HOOK_ADAPTERS: HookAdapter[] = [
+const HOOK_ADAPTERS: HookAdapter[] = [
   {
     client: "claude-code",
     hookClient: "claude",

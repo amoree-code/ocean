@@ -15,7 +15,7 @@ import {
 
 export const DEFAULT_CONTEXT_BUDGET = 12_288;
 
-export type MeasuredFile = {
+type MeasuredFile = {
   path: string;
   bytes: number;
   via?: string;
@@ -124,7 +124,7 @@ const clientSources: Record<SkillClient, Sources> & { agents: Sources } = {
   },
 };
 
-export function displayPath(abs: string, home: string): string {
+function displayPath(abs: string, home: string): string {
   const relative = path.relative(home, abs);
   if (!relative) return "~";
   if (!relative.startsWith("..") && !path.isAbsolute(relative))
@@ -366,7 +366,7 @@ export async function claudeHiddenSkills(
 
 // The SKILL.md paths that `~/.codex/config.toml` disables with
 // `[[skills.config]] path = "..." enabled = false`.
-export async function codexDisabledSkillPaths(
+async function codexDisabledSkillPaths(
   home = os.homedir(),
 ): Promise<Set<string>> {
   const disabled = new Set<string>();
@@ -473,9 +473,7 @@ export function readHermesDisabled(text: string): HermesDisabled | null {
   return { names, lines, skills, disabled: [key, next], indent };
 }
 
-export async function hermesDisabledSkills(
-  home = os.homedir(),
-): Promise<Set<string>> {
+async function hermesDisabledSkills(home = os.homedir()): Promise<Set<string>> {
   try {
     const text = await readFile(
       path.join(home, ".hermes", "config.yaml"),
@@ -488,9 +486,7 @@ export async function hermesDisabledSkills(
 }
 
 // The skill names `~/.gemini/settings.json` lists under `skills.disabled`.
-export async function geminiDisabledSkills(
-  home = os.homedir(),
-): Promise<Set<string>> {
+async function geminiDisabledSkills(home = os.homedir()): Promise<Set<string>> {
   try {
     const parsed = JSON.parse(
       await readFile(path.join(home, ".gemini", "settings.json"), "utf8"),

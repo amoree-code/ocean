@@ -14,7 +14,7 @@ export function normalizeName(name: string): string {
 
 // Edit distance with adjacent transpositions (optimal string alignment): `Desginer` is one edit
 // from `designer`, not two.
-export function editDistance(a: string, b: string): number {
+function editDistance(a: string, b: string): number {
   const rows = a.length + 1;
   const cols = b.length + 1;
   const d: number[][] = Array.from({ length: rows }, (_, i) =>

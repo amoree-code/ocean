@@ -140,7 +140,7 @@ export async function previousScorecard(date: string): Promise<string | null> {
   return earlier ? readFile(path.join(dir, earlier), "utf8") : null;
 }
 
-export const digestFile = (date: string) =>
+const digestFile = (date: string) =>
   oceanPath(REPORTS_DIR, "digest", `${date}.md`);
 
 export function renderDigest(input: {

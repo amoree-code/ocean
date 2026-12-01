@@ -45,7 +45,7 @@ const xml = (text: string) =>
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;");
 
-export function desktopStoreDir(home: string): string {
+function desktopStoreDir(home: string): string {
   return path.join(
     home,
     "Library",

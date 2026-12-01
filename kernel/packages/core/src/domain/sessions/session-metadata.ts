@@ -37,7 +37,7 @@ const clip = (value: string, max: number) =>
   value.replace(/\s+/g, " ").trim().slice(0, max);
 
 // The `limit` most-counted entries, ties by name, so the same counts always write the same block.
-export function topCounts(
+function topCounts(
   counts: Record<string, number>,
   limit: number,
 ): [string, number][] {
@@ -48,7 +48,7 @@ export function topCounts(
 }
 
 // Tool names as a person reads them: "mcp__ocean__brain_search" → "brain_search".
-export function toolLabel(name: string): string {
+function toolLabel(name: string): string {
   return clip(name.split("__").at(-1) || name, NAME_CHARS);
 }
 

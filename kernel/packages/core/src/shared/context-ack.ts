@@ -17,7 +17,7 @@ export function contextAck(content: string): string {
   return createHash("sha256").update(content).digest("hex").slice(0, 8);
 }
 
-export function contextAckFile(): string {
+function contextAckFile(): string {
   return oceanPath(SYSTEM_DIR, "state", "mcp", "context-acks.json");
 }
 

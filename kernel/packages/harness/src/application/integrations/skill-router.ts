@@ -37,7 +37,7 @@ import { clientSkillRoots } from "@ocean/market/skills/core-skill-sync.js";
 // directory holds, and above a threshold injects one line naming the skill file to read.
 // Reading the file works for a hidden skill and in a client with no skill tool.
 
-export type IndexedSkill = {
+type IndexedSkill = {
   name: string;
   description: string;
   // Phrases the description says the user types ("Use when the user says start my day, …").
@@ -294,7 +294,7 @@ export type ProfileSkills = { primary: Set<string>; secondary: Set<string> };
 
 // What the session's profiles bring to one prompt: their skills (a boost), their policies and
 // their tool groups (T-339).
-export type PromptProfiles = {
+type PromptProfiles = {
   skills: ProfileSkills;
   primary: string;
   secondary: string[];
@@ -304,7 +304,7 @@ export type PromptProfiles = {
 
 // The primary comes from the project, task and repository, as at session start, so it holds
 // for the session; the prompt only adds secondaries. Never throws: no profiles, no boost.
-export async function promptProfiles(
+async function promptProfiles(
   cwd: string,
   prompt: string,
 ): Promise<PromptProfiles | undefined> {
@@ -345,7 +345,7 @@ export async function promptProfiles(
 }
 
 // The Ocean tool groups this prompt's words open.
-export function promptGroups(prompt: string): string[] {
+function promptGroups(prompt: string): string[] {
   if (!prompt.trim() || prompt.trimStart().startsWith("/")) return [];
   return Object.entries(TOOL_GROUPS)
     .filter(([, group]) => matchTriggers(group.triggers, prompt).score > 0)
@@ -509,7 +509,7 @@ export const PROMPT_HOOK_CLIENTS = Object.keys(HOOK_EVENT);
 
 // One line naming the groups this prompt opened, so a client that never re-lists still knows
 // the tools exist and how to reach them.
-export function groupsLine(groups: string[]): string {
+function groupsLine(groups: string[]): string {
   const named = groups
     .map((name) => `${name} (${TOOL_GROUPS[name]?.tools.join(", ")})`)
     .join("; ");

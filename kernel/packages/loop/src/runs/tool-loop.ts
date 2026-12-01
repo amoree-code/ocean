@@ -22,9 +22,9 @@ import type { ExecutionPlan } from "@ocean/core/domain/runs/execution-plan.js";
 // iterations, tool calls, one wall-clock deadline, total tool output, repeated calls, and
 // cancellation. Every tool call is decided against the execution plan before it runs.
 
-export const MAX_ITERATIONS = 20;
-export const MAX_TOOL_CALLS = 50;
-export const MAX_REPEATS = 3;
+const MAX_ITERATIONS = 20;
+const MAX_TOOL_CALLS = 50;
+const MAX_REPEATS = 3;
 const DEFAULT_TIMEOUT_MS = 10 * 60_000;
 const DEFAULT_MAX_OUTPUT_BYTES = 1024 * 1024;
 

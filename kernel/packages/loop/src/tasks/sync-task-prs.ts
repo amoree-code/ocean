@@ -15,7 +15,7 @@ import { completionIssues } from "./archive-tasks.js";
 export type PrState = "OPEN" | "MERGED" | "CLOSED";
 export type PrLink = { url: string; repo: string; number: number };
 
-export type TaskPrChange = {
+type TaskPrChange = {
   id: string;
   from: string;
   to: string;

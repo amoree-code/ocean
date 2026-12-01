@@ -43,13 +43,13 @@ import {
 // newer conversation has started since. One pass then sees the whole conversation, instead of
 // summing quarter-hour stretches whose title stuck to the first one.
 
-export const DESKTOP_CLIENT = "claude-desktop";
-export const DEFAULT_QUIET_MS = 10 * 60 * 1000;
-export const DEFAULT_CLOSE_MS = 2 * 60 * 60 * 1000;
+const DESKTOP_CLIENT = "claude-desktop";
+const DEFAULT_QUIET_MS = 10 * 60 * 1000;
+const DEFAULT_CLOSE_MS = 2 * 60 * 60 * 1000;
 // Below this much new text a chat that is only quiet, not closed, is left for a later run
 // (T-340): the stretch grows instead of costing one model call per few messages. A closed chat,
 // or one saved on purpose, is read whatever its size.
-export const MIN_NEW_CHARS = 2_000;
+const MIN_NEW_CHARS = 2_000;
 
 // The conversation as read, kept whole so a later pass (or a better model) can read it again
 // without the app still holding it. Local only, owner-readable, rewritten on each pass.
@@ -89,14 +89,14 @@ async function keepTranscript(conversation: DesktopChat): Promise<void> {
   await atomicWrite(file, `${lines.join("\n")}\n`, 0o600);
 }
 
-export type DesktopChatMessage = {
+type DesktopChatMessage = {
   // ISO time; a message without one is never read.
   createdAt: string;
   sender: "human" | "assistant";
   text: string;
 };
 
-export type DesktopChat = {
+type DesktopChat = {
   uuid: string;
   updatedAt: string;
   messages: DesktopChatMessage[];
@@ -178,7 +178,7 @@ async function locked<T>(run: (state: State) => Promise<T>): Promise<T> {
   );
 }
 
-export type DesktopConversationRun = {
+type DesktopConversationRun = {
   uuid: string;
   // "backoff": a failed stretch waits for its next try or is parked until a new message;
   // "paused": the provider is paused after a sign-in failure, so no call was made.

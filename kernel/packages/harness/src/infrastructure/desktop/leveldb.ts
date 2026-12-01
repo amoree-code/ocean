@@ -7,7 +7,7 @@ import { unsnappy, varint } from "./snappy.js";
 // is read, and for each user key the highest sequence number wins (a deletion hides the key).
 // Never point it at a folder an app has open: copy the folder first.
 
-export class LevelDbFormatError extends Error {}
+class LevelDbFormatError extends Error {}
 
 const BLOCK_SIZE = 32 * 1024;
 const RECORD_FULL = 1;
@@ -37,7 +37,7 @@ function maskedCrc(data: Buffer): number {
 // The records of a log-format file (a .log write-ahead log or a MANIFEST). A record whose
 // checksum fails, or one cut off at the end (a file copied while being written), ends the
 // read: everything before it is kept.
-export function* logRecords(buf: Buffer): Generator<Buffer> {
+function* logRecords(buf: Buffer): Generator<Buffer> {
   let pos = 0;
   let pending: Buffer[] | null = null;
   while (pos + 7 <= buf.length) {

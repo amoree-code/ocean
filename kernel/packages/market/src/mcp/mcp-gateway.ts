@@ -21,8 +21,8 @@ import {
 
 export const GATEWAY_CAPABILITY = "dev.ocean/mcp-gateway";
 // The gateway's own tools use this namespace, so no member may take it.
-export const GATEWAY_PREFIX = "gateway";
-export const PROFILE_TOOL = `${GATEWAY_PREFIX}__use_profile`;
+const GATEWAY_PREFIX = "gateway";
+const PROFILE_TOOL = `${GATEWAY_PREFIX}__use_profile`;
 
 // One server behind the gateway and the namespace its tools get: either the exact process to
 // start, or a remote endpoint to connect to.
@@ -44,7 +44,7 @@ export type RemoteGatewayMember = MemberBase & {
   headers?: Record<string, string>;
 };
 
-export type StdioGatewayMember = MemberBase & {
+type StdioGatewayMember = MemberBase & {
   transport?: "stdio";
   command: string;
   args: string[];
@@ -80,7 +80,7 @@ export type GatewayClientContext = {
 // (`chrome-devtools`) or by its prefix.
 export type GatewayProfile = { name: string; mcp: string[] };
 
-export function profileAllows(
+function profileAllows(
   profile: GatewayProfile,
   member: Pick<GatewayMember, "capability" | "prefix">,
 ): boolean {
@@ -92,7 +92,7 @@ export function profileAllows(
 }
 
 // A member's tools, resources and prompts as it listed them, before namespacing.
-export type GatewayListing = {
+type GatewayListing = {
   tools: McpTool[];
   resources: McpResource[];
   prompts: McpPrompt[];

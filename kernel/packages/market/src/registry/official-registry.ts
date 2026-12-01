@@ -8,7 +8,7 @@ import { launchInputs, stdioPackage } from "../mcp/mcp-launch.js";
 // the `server.json` format Ocean installs. Read-only; nothing about the owner is sent but the
 // search term. `OCEAN_MCP_REGISTRY` points at another registry with the same API (a mirror, a
 // test server): https, or http on loopback.
-export const OFFICIAL_REGISTRY = "https://registry.modelcontextprotocol.io";
+const OFFICIAL_REGISTRY = "https://registry.modelcontextprotocol.io";
 
 export function registryBase(env: NodeJS.ProcessEnv = process.env): URL {
   const base = new URL(env.OCEAN_MCP_REGISTRY || OFFICIAL_REGISTRY);

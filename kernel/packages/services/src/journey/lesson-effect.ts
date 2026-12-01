@@ -14,7 +14,7 @@ import { failureSignature } from "./telemetry.js";
 // retirement; nothing is retired without the owner.
 
 // `skill_auto_activated` is the same event under its name before T-323.
-export const LESSON_APPLIED_TYPES = new Set([
+const LESSON_APPLIED_TYPES = new Set([
   "lesson_applied",
   "skill_auto_activated",
 ]);

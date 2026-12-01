@@ -36,7 +36,7 @@ export type UpgradeEntry = {
   next?: string;
 };
 
-export type UpgradeManifest = {
+type UpgradeManifest = {
   appliedAt: string;
   entries: {
     name: string;

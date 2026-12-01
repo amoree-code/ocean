@@ -52,7 +52,7 @@ export type { FactTurn };
 // unverified, and an unverified claim is never filed as knowledge or proposed as memory.
 export type Evidence = "user" | "tool" | "unverified";
 
-export const evidenceTag = (evidence: Evidence) => `[${evidence}]`;
+const evidenceTag = (evidence: Evidence) => `[${evidence}]`;
 
 // The evidence a session record's list item carries, read back from its leading tag; null for an
 // item written before tags existed.
@@ -116,7 +116,7 @@ export type CompleteText = ((prompt: string) => Promise<string | null>) & {
 const lastFailureOf = (complete: CompleteText) => complete.lastFailure;
 const lastUsageOf = (complete: CompleteText) => complete.lastUsage;
 
-export const SESSION_FACTS_SOURCE_PREFIX = "session:";
+const SESSION_FACTS_SOURCE_PREFIX = "session:";
 
 export function isSessionFactSource(source: string | undefined): boolean {
   return (
@@ -125,10 +125,10 @@ export function isSessionFactSource(source: string | undefined): boolean {
 }
 
 // About 6k tokens of transcript per call; the user's own words get most of it.
-export const DEFAULT_FACTS_BUDGET_CHARS = 24_000;
+const DEFAULT_FACTS_BUDGET_CHARS = 24_000;
 const USER_SHARE = 0.7;
 const MAX_TURN_CHARS = 4_000;
-export const MAX_FACTS = 5;
+const MAX_FACTS = 5;
 const MAX_TITLE = 100;
 const MAX_CONTENT = 1_200;
 const MAX_EVIDENCE = 300;
@@ -216,7 +216,7 @@ const DIGEST_ITEMS_LONG = 6;
 const LONG_CONVERSATION_CHARS = 12_000;
 const DIGEST_ITEM_CHARS = 220;
 
-export function digestItems(turns: FactTurn[]): number {
+function digestItems(turns: FactTurn[]): number {
   const chars = turns.reduce((sum, turn) => sum + turn.text.length, 0);
   return chars >= LONG_CONVERSATION_CHARS ? DIGEST_ITEMS_LONG : DIGEST_ITEMS;
 }
@@ -480,12 +480,12 @@ export type ExtractionResult = {
 };
 
 // The hash that identifies a stretch of transcript: the turns exactly as the model would see them.
-export const turnsHash = (turns: FactTurn[]) => sha256(JSON.stringify(turns));
+const turnsHash = (turns: FactTurn[]) => sha256(JSON.stringify(turns));
 
 const FIRST_LINE_CHARS = 80;
 
 // The one-line record of a chat triage found trivial: its first request, no model involved.
-export function trivialDigest(turns: FactTurn[]): SessionDigest | null {
+function trivialDigest(turns: FactTurn[]): SessionDigest | null {
   const first = turns.find((turn) => turn.role === "user");
   const line = first ? redactSecrets(clean(first.text, DIGEST_ITEM_CHARS)) : "";
   if (!line || /\[(redacted|private_path)\]/i.test(line)) return null;

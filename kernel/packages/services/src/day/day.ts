@@ -300,5 +300,3 @@ export function dropEmptyStubs(note: string): string {
     "",
   );
 }
-
-export { readBlock };

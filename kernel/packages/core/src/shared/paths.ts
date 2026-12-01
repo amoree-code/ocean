@@ -137,7 +137,7 @@ export const BRAIN_RECORD_DIRS = [
 ] as const;
 // The workspace's own project. Callers use these helpers instead of a literal.
 export const WORKSPACE_PROJECT_ID = "ocean";
-export const WORKSPACE_PROJECT_CATEGORY: ProjectCategory = "personal";
+const WORKSPACE_PROJECT_CATEGORY: ProjectCategory = "personal";
 
 export function sameProject(a: string, b: string): boolean {
   return a === b || (isWorkspaceProject(a) && isWorkspaceProject(b));

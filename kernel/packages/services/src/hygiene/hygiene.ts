@@ -27,7 +27,7 @@ import { setFrontmatterFields } from "@ocean/loop/tasks/task-verification.js";
 // Drift compares each record's hash with last night's snapshot and lists the ones that changed
 // with no memory audit entry since then: edits that bypassed the audited write path.
 
-export type ClaimKind = "path" | "url" | "repo";
+type ClaimKind = "path" | "url" | "repo";
 export type Claim = { kind: ClaimKind; value: string };
 export type ClaimCheck = "ok" | "missing" | "unknown";
 export type Checker = (claim: Claim) => Promise<ClaimCheck>;
@@ -269,7 +269,7 @@ export async function writeHygieneReport(
 // --- Drift (F6) -----------------------------------------------------------------------------
 
 const snapshotFile = () => oceanPath(SYSTEM_DIR, "state", "record-hashes.json");
-export const driftFile = () => oceanPath(SYSTEM_DIR, "state", "drift.json");
+const driftFile = () => oceanPath(SYSTEM_DIR, "state", "drift.json");
 
 export type DriftResult = {
   at: string;

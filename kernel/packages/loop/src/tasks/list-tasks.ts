@@ -92,7 +92,7 @@ export async function listTasks(
 
 // Projects whose live tasks/ holds this id (T-3 and T-003 are one task). Ids are unique per
 // project, not across projects.
-export async function projectsHoldingTask(id: string): Promise<string[]> {
+async function _projectsHoldingTask(id: string): Promise<string[]> {
   if (!parseTaskId(id)) return [];
   const holders: string[] = [];
   for (const project of await projectsWithTasks()) {

@@ -17,10 +17,10 @@ import {
   listLessons,
   readLesson,
 } from "@ocean/brain/memory/lessons.js";
+import { detectSessionSignals } from "@ocean/brain/memory/signal-detection.js";
 import { SYSTEM_DIR } from "@ocean/core/shared/paths.js";
 import { SessionStore } from "@ocean/loop/infrastructure/persistence/session-store.js";
 import { finalizeSession } from "@ocean/loop/sessions/session-closeout.js";
-import { detectSessionSignals } from "@ocean/market/skills/signal-detection.js";
 
 const previousRoot = process.env.OCEAN_ROOT;
 const roots = [];
