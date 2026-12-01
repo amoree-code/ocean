@@ -8,7 +8,7 @@ import {
   captureSessionFacts,
   extractSessionFacts,
   type FactTurn,
-} from "@ocean/brain/memory/session-facts.js";
+} from "@ocean/brain/sessions-capture/session-facts.js";
 import type {
   SessionStoreFactory,
   SessionStorePort,

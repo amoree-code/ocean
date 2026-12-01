@@ -3,7 +3,7 @@ import { mkdir, mkdtemp, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
-import { lookupPerson, PEOPLE_DIR } from "@ocean/brain/memory/people.js";
+import { lookupPerson, PEOPLE_DIR } from "@ocean/brain/people/people.js";
 import { handleOceanMcpRequest } from "@ocean/services/infrastructure/mcp/ocean-server.js";
 import {
   defaultBrainIndexPort,

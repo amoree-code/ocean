@@ -12,7 +12,7 @@ import {
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
-import { reindexBrain as reindexBrainRaw } from "@ocean/brain/brain/brain-reindex.js";
+import { reindexBrain as reindexBrainRaw } from "@ocean/brain/brain-reindex.js";
 import { classifyIntent } from "@ocean/context/intent-router.js";
 import {
   engineRoot,
