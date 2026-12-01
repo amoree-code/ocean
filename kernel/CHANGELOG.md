@@ -7,6 +7,7 @@ with `!` (`feat!: …`). Each push to `main` releases what is under Unreleased (
 
 ## Unreleased
 
+- refactor(cli)!: T-343 renames the packages — `loop` is now `work`, `market` is `connect` and `harness` is `cli` (`packages/cli` holds the `ocean` binary); `ocean client sync` repoints client, service and shim entries that still name `packages/harness` (#374, #375, #376)
 - refactor(cli)!: T-343 merges 62 commands into 23 listed ones (`setup`, `uninstall`, `doctor`, `policy`, `context`, `project`, `tasks`, `sessions`, `run`, `profiles`, `schedule`, `service`, `cost`, `clients`, `connectors`, `mcp`, `skills`, `browser`, `memory`, `capture`, `day`, `health`, `obsidian`) plus `hook`, `migrate`, `intercept` and `layout`, which clients and shims call; the 36 names that went (`loop`, `session`, `handoff`, `client`, `install`, `auth`, `market`, `scout`, `pull`, `note`, `rhythm`, `harvest`, `upkeep`, `scorecard` …) still work and, on a terminal, print what they became (hooks, shims and the service print nothing extra); `ocean doctor repair --fix` replaces `ocean repair --apply` (the old pair still works), `client status` is `clients wrappers`, `lifecycle` is `policy checkpoint`; `command-registry.ts` splits into one file per command under `interfaces/cli/commands/`; the README command map lists the old names
 - chore(clean): T-342 removes dead code and stale docs — five unused modules (verification report, daily narrative, context compression, task linker, session pointer) and their tests, three shell scripts replaced by `ocean` commands, about 257 unused exports and types, and the `market` dependency from `brain` (signal detection moved into `brain/memory`); `knip` now checks package entry exports (`includeEntryExports`); `docs/architecture.md` is rewritten for the seven-package layout; `ocean layout` prints a deprecation notice and goes in the next major release (#372)
 - feat(tasks): a task with several pieces of work lists them under `## Phases` as checkboxes and lands them all on one branch in one PR; `ocean tasks sync` moves it to `in-qa` only once every phase is ticked (an open PR with a phase still open keeps it `active`, and sends a `todo` or `in-qa` task there), and a task with no `## Phases` section behaves as before (#371)
@@ -419,4 +420,4 @@ with `!` (`feat!: …`). Each push to `main` releases what is under Unreleased (
 
 ## Earlier
 
-Older changes: `git log --merges` and `packages/harness/CHANGELOG.md`.
+Older changes: `git log --merges` and `packages/cli/CHANGELOG.md`.

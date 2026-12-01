@@ -87,7 +87,7 @@ jobs:
         run: |
           gh release view "v$VERSION" >/dev/null 2>&1 && exit 0
           awk -v v="## $VERSION" '$0==v{f=1;next} /^## /{if(f)exit} f' \
-            packages/harness/CHANGELOG.md > "$RUNNER_TEMP/notes.md"
+            packages/cli/CHANGELOG.md > "$RUNNER_TEMP/notes.md"
           gh release create "v$VERSION" --title "Ocean v$VERSION" \
             --notes-file "$RUNNER_TEMP/notes.md" --verify-tag --latest
       - name: npm

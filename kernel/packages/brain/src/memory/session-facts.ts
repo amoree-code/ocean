@@ -42,7 +42,7 @@ import { type FactTurn, type Triage, triageTurns } from "./session-triage.js";
 // module never does: write a record. Every fact becomes a candidate with `source: session:<id>`,
 // and such a candidate is never auto-approved (memory-review.ts), so the owner reviews each one.
 //
-// The model is injected (`complete`): provider execution lives in harness, which brain cannot
+// The model is injected (`complete`): provider execution lives in cli, which brain cannot
 // import, and tests pass a recorded answer.
 
 export type { FactTurn };

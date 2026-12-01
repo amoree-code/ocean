@@ -46,10 +46,10 @@ folder; `ocean project bind <id> <path>` adds its first repo later.
 ## Root resolution (`packages/core/src/shared/paths.ts`)
 
 - `engineRoot()` / `enginePath(...)` — always the `ocean` package root
-  (`packages/harness`). The CLI registers it at startup from its own location
-  (`packages/harness/src/engine-root.ts`, under `dist/` or `tsx` from `src/`); a process
+  (`packages/cli`). The CLI registers it at startup from its own location
+  (`packages/cli/src/engine-root.ts`, under `dist/` or `tsx` from `src/`); a process
   that never loaded the CLI entry, such as a test, falls back to the workspace sibling
-  `packages/harness`.
+  `packages/cli`.
 - `oceanRoot()` — in order: `OCEAN_ROOT` if set (resolved to an absolute path); the directory
   three above `engineRoot()` when it already holds a workspace (`04-projects/`,
   `brain/04-projects/`, `bridge/sessions/` or `kernel/bridge/sessions/`), which is a dev checkout
@@ -76,21 +76,21 @@ the same three constants, so they track any future layout change):
 - Creates `bridge/config/startup`, `bridge/profiles`, `bridge/sessions`, `bridge/registry`,
   `bridge/integrations`, `bridge/archive` and `bridge/runtime/{shims,temporary}` under the
   workspace root.
-- Copies the workspace template (`packages/harness/templates/workspace/`, T-296): the generic
+- Copies the workspace template (`packages/cli/templates/workspace/`, T-296): the generic
   `charter/core.md` and `charter/policies/`, `06-templates/`, `bridge/config/`, the index files
   (`02-personal/MEMORY.md`, `05-knowledge/KNOWLEDGE.md`, `04-projects/PROJECTS.md`,
   `00-inbox/INBOX.md`), empty private files with placeholders only, and the required empty
   directories (`00-inbox/candidates`, `00-inbox/native`, `04-projects/_template/…`). A file that
   already exists is never replaced.
-- Writes `bridge/profiles/default.md` from the template in `packages/harness/templates/`,
+- Writes `bridge/profiles/default.md` from the template in `packages/cli/templates/`,
   without overwriting existing files.
-- Installs a per-OS startup entry that launches `kernel/packages/harness/dist/main.js service`
+- Installs a per-OS startup entry that launches `kernel/packages/cli/dist/main.js service`
   with the workspace root as its working directory: a macOS `launchd` plist under
   `~/Library/LaunchAgents`, a Linux `systemd --user` unit under
   `~/.config/systemd/user`, or a Windows Startup-folder launcher script.
 - Restricts the private `bridge` tree to `0700` permissions.
 
-Startup always points at `kernel/packages/harness/dist/main.js` (the built engine), never at
+Startup always points at `kernel/packages/cli/dist/main.js` (the built engine), never at
 `src/`, and always runs with the private workspace directory as its current working
 directory.
 
@@ -244,7 +244,7 @@ making a read-only inspection command silently move user data.
 
 ## Skills
 
-There is one live skills store: `bridge/skills` (machine-local, git-ignored). `packages/harness/skills` is
+There is one live skills store: `bridge/skills` (machine-local, git-ignored). `packages/cli/skills` is
 only the set of core skills shipped with the engine; `ocean skill hub` copies it, plus any extra folders
 you name, into the store (additive, never overwrites).
 

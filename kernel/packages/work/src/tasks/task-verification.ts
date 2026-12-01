@@ -29,7 +29,7 @@ type VerifiedState = "yes" | "no" | "partial" | "unknown";
 
 // The optional independent review (F2): a read-only, cheapest-model call that checks only that
 // each claimed item points to evidence. Returns the model's answer, or null when it could not
-// run. Supplied by the harness (provider execution lives there).
+// run. Supplied by the cli package (provider execution lives there).
 export type TaskReviewer = (prompt: string) => Promise<string | null>;
 
 type AcceptanceResult = { id: string; ok: boolean | null };

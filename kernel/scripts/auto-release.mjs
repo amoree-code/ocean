@@ -11,7 +11,7 @@
 //
 // --write sets the version in every packages/*/package.json, regenerates the marketplace index
 // (its skill versions follow the package), moves the Unreleased lines under `## <version>` in
-// CHANGELOG.md, adds the same section to packages/harness/CHANGELOG.md, and deletes the
+// CHANGELOG.md, adds the same section to packages/cli/CHANGELOG.md, and deletes the
 // consumed changesets. Prints {version, previous, bump} as JSON; `version` is null when there is
 // nothing to release. --notes writes the release notes to a file.
 import { execFileSync } from "node:child_process";
@@ -110,8 +110,8 @@ function main() {
     .filter(Boolean);
   const lines = unreleasedLines(changelog);
 
-  const harnessFile = path.join(root, "packages", "harness", "package.json");
-  const previous = JSON.parse(readFileSync(harnessFile, "utf8")).version;
+  const cliManifest = path.join(root, "packages", "cli", "package.json");
+  const previous = JSON.parse(readFileSync(cliManifest, "utf8")).version;
   const bump = bumpOf(lines, changesets);
   const version = !tagged.has(previous)
     ? previous
@@ -136,7 +136,7 @@ function main() {
       path.join(
         root,
         "packages",
-        "harness",
+        "cli",
         "scripts",
         "generate-marketplace-index.mjs",
       ),
@@ -144,16 +144,11 @@ function main() {
     const date = new Date().toISOString().slice(0, 10);
     if (lines.length)
       writeFileSync(changelogFile, releaseChangelog(changelog, version, date));
-    const harnessChangelog = path.join(
-      root,
-      "packages",
-      "harness",
-      "CHANGELOG.md",
-    );
-    const current = readFileSync(harnessChangelog, "utf8");
+    const cliChangelog = path.join(root, "packages", "cli", "CHANGELOG.md");
+    const current = readFileSync(cliChangelog, "utf8");
     if (!current.includes(`\n## ${version}\n`))
       writeFileSync(
-        harnessChangelog,
+        cliChangelog,
         packageChangelog(current, version, notes || "Maintenance release."),
       );
     for (const name of changesetFiles) rmSync(path.join(changesetDir, name));

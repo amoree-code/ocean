@@ -15,7 +15,7 @@
     "generate:skills": "pnpm --filter @amoree-code/ocean run generate:skills",
     "check:privacy": "node scripts/scan-privacy.mjs",
     "check:changelog": "node scripts/check-changelog.mjs",
-    "check:tasks": "node packages/harness/scripts/validate-tasks.mjs",
+    "check:tasks": "node packages/cli/scripts/validate-tasks.mjs",
     "check:package": "node scripts/validate-package.mjs",
     "release:pack": "pnpm build && node scripts/pack-release.mjs",
     "check:template": "node scripts/check-template-purity.mjs",

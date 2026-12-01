@@ -7,14 +7,14 @@ const LAYERS = [
   "context",
   "work",
   "services",
-  "harness", // the CLI, composition root and providers: the top layer
+  "cli", // the CLI, composition root and providers: the top layer
 ].map((name) => [name, [`^packages/${name}/src/`]]);
 
 const upward = LAYERS.map(([name, paths], rank) => {
   const above = LAYERS.slice(rank + 1).flatMap(([, p]) => p);
   return {
     name: `${name}-imports-upward`,
-    comment: `${name} may only import layers below it (core ← connect ← brain ← context ← work ← services ← harness)`,
+    comment: `${name} may only import layers below it (core ← connect ← brain ← context ← work ← services ← cli)`,
     severity: "error",
     from: { path: paths },
     to: {
@@ -48,7 +48,7 @@ module.exports = {
       from: {
         path: "^packages/[^/]+/src/",
         pathNot:
-          "^packages/[^/]+/src/(infrastructure|composition|interfaces)/|^packages/harness/src/(main|engine-root)\\.ts$",
+          "^packages/[^/]+/src/(infrastructure|composition|interfaces)/|^packages/cli/src/(main|engine-root)\\.ts$",
       },
       to: { path: "^packages/[^/]+/src/infrastructure/" },
     },

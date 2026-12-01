@@ -12,7 +12,7 @@ to another project); the installed command is `ocean`. Up to 1.1.0 the npm name 
    pending, no release. A version already set by hand and not yet tagged ships as it is.
 2. It sets the version in every `packages/*/package.json`, regenerates the marketplace index,
    moves the Unreleased lines under `## <version> (<date>)` in `CHANGELOG.md`, adds
-   `## <version>` to `packages/harness/CHANGELOG.md`, and deletes the consumed changesets.
+   `## <version>` to `packages/cli/CHANGELOG.md`, and deletes the consumed changesets.
 3. The gates run on exactly that tree (`check:skills`, `build`, `check:package`, `test`); only
    then does github-actions commit `chore(release): v<version>`, tag it and push to `main`.
 4. The publish job (environment `production`) packs the tag, writes the GitHub release from the
@@ -27,8 +27,8 @@ The sections below are what the workflow does, for reading or for checking a tar
 
 ## What the package is
 
-The CLI is `packages/harness`. Its six internal packages (`@ocean/core`, `market`, `brain`,
-`context`, `loop`, `services`) are workspace dependencies that are not on npm, so the release
+The CLI is `packages/cli`. Its six internal packages (`@ocean/core`, `connect`, `brain`,
+`context`, `work`, `services`) are workspace dependencies that are not on npm, so the release
 tarball carries them as `bundleDependencies`: each one's built JavaScript sits in the
 tarball's `node_modules/@ocean/`, and their third-party dependencies are lifted into the
 CLI's own `dependencies`, where npm installs them. Only JavaScript ships — no `src/`, tests,

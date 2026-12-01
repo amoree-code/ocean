@@ -17,7 +17,7 @@ pnpm check:style      # biome check .
 
 - No credentials, no personal data — anywhere in source, config, logs, tests, docs.
 - Public code only under `packages/*/src/`. Provider execution only under
-  `packages/harness/src/infrastructure/providers/`.
+  `packages/cli/src/infrastructure/providers/`.
 - One repo at the workspace root (`~/ocean`); only `kernel/` (this directory) is committed.
   Private personal/project data (`01-daily/`, `02-personal/`, `04-projects/`, …) and
   machine-local state (`bridge/` — profiles, sessions, config, registry, integrations,
@@ -33,7 +33,7 @@ pnpm check:style      # biome check .
 1. When `graft` is installed and its graph is built (`graft build` creates the git-ignored
    `graft/`), `graft ask "<question>" --source` first — never grep or open files cold.
    Without it, search narrowly (`git grep`, a glob) instead of reading whole files.
-   Full tool set: `packages/harness/skills/core/graft/SKILL.md`.
+   Full tool set: `packages/cli/skills/core/graft/SKILL.md`.
 2. `catch-up` skill before touching anything you didn't just finish.
 3. `core-thinking` before executing; smallest valid solution, not the biggest.
 4. `verification` after — a claim isn't done until it's independently checked.

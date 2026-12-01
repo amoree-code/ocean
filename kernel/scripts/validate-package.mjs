@@ -3,7 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const oceanPackageRoot = path.join(root, "packages", "harness");
+const oceanPackageRoot = path.join(root, "packages", "cli");
 const packageJson = JSON.parse(
   await readFile(path.join(oceanPackageRoot, "package.json"), "utf8"),
 );

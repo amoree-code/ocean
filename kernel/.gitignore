@@ -7,7 +7,7 @@
 
 # --- private workspace, if it is ever copied or symlinked in by mistake ---
 # The workspace's top-level folders (the same list as scripts/publish.mjs's hard deny list).
-# Anchored to the root: packages/harness/templates/workspace/ holds their empty, public template.
+# Anchored to the root: packages/cli/templates/workspace/ holds their empty, public template.
 /brain/
 /charter/
 /sessions/

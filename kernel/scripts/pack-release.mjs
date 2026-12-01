@@ -40,9 +40,7 @@ for (const entry of await readdir(path.join(root, "packages"))) {
 }
 const isWorkspaceSpec = (spec) => spec.startsWith("workspace:");
 
-const cli = await readJson(
-  path.join(root, "packages", "harness", "package.json"),
-);
+const cli = await readJson(path.join(root, "packages", "cli", "package.json"));
 
 // Every internal package the CLI reaches, transitively.
 const internal = new Map();
@@ -96,7 +94,7 @@ await writeFile(
     2,
   )}\n`,
 );
-const cliDir = path.join(root, "packages", "harness");
+const cliDir = path.join(root, "packages", "cli");
 for (const entry of cli.files)
   await cp(path.join(cliDir, entry), path.join(stage, entry), {
     recursive: true,

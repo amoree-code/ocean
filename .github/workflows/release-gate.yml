@@ -75,7 +75,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
       - name: Run test shard ${{ matrix.shard }}/3
-        working-directory: kernel/packages/harness
+        working-directory: kernel/packages/cli
         run: pnpm run test:files --test-shard=${{ matrix.shard }}/3 "tests/*.test.mjs"
 
   linux-install:
