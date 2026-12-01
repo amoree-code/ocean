@@ -20,7 +20,7 @@
   "dependencies": {
     "@ocean/brain": "workspace:*",
     "@ocean/core": "workspace:*",
-    "@ocean/loop": "workspace:*"
+    "@ocean/work": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",

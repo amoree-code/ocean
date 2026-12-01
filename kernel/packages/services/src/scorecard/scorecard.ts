@@ -8,7 +8,7 @@ import {
   REPORTS_DIR,
   SYSTEM_DIR,
 } from "@ocean/core/shared/paths.js";
-import { sessionTokens } from "@ocean/loop/runs/session-tokens.js";
+import { sessionTokens } from "@ocean/work/runs/session-tokens.js";
 import {
   type FailureRecurrence,
   RECURRENCE_WINDOW_DAYS,

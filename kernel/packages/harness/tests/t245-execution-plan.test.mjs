@@ -16,8 +16,8 @@ import {
   executionPlanIdentity,
 } from "@ocean/core/domain/runs/execution-plan.js";
 import { SYSTEM_DIR } from "@ocean/core/shared/paths.js";
-import { SessionStore } from "@ocean/loop/infrastructure/persistence/session-store.js";
-import { resumeAgent, runAgent } from "@ocean/loop/runs/run-agent.js";
+import { SessionStore } from "@ocean/work/infrastructure/persistence/session-store.js";
+import { resumeAgent, runAgent } from "@ocean/work/runs/run-agent.js";
 import { createAgentRuntime } from "../dist/composition/runtime.js";
 
 const cli = {

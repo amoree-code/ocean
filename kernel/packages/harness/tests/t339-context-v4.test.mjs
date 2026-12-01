@@ -22,7 +22,7 @@ import {
   TOOL_GROUPS,
   writeToolSelection,
 } from "@ocean/core/shared/tool-groups.js";
-import { oceanContext } from "@ocean/loop/hooks/session-start-hook.js";
+import { oceanContext } from "@ocean/work/hooks/session-start-hook.js";
 import { skillRouterHook } from "../dist/application/integrations/skill-router.js";
 
 const TEMPLATES = path.resolve(

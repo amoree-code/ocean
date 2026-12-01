@@ -8,8 +8,8 @@ import { DAILY_DIR, SYSTEM_DIR } from "@ocean/core/shared/paths.js";
 import {
   claudeSessionEndHook,
   readTranscriptEvents,
-} from "@ocean/loop/hooks/session-end-hook.js";
-import { openSessionStore } from "@ocean/loop/infrastructure/persistence/session-store.js";
+} from "@ocean/work/hooks/session-end-hook.js";
+import { openSessionStore } from "@ocean/work/infrastructure/persistence/session-store.js";
 import { defaultSessionStoreFactory } from "../dist/composition/runtime.js";
 
 test("readTranscriptEvents extracts bounded user/assistant text turns and skips everything else", async () => {

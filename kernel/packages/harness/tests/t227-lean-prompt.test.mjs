@@ -20,7 +20,7 @@ import {
   PROJECTS_DIR,
   SYSTEM_DIR,
 } from "@ocean/core/shared/paths.js";
-import { SessionStore } from "@ocean/loop/infrastructure/persistence/session-store.js";
+import { SessionStore } from "@ocean/work/infrastructure/persistence/session-store.js";
 import {
   assemblePrompt,
   formatActiveLessons,
@@ -28,8 +28,8 @@ import {
   formatSkillIndex,
   PROMPT_SECTIONS,
   readDirectoriesOutside,
-} from "@ocean/loop/runs/prompt-assembly.js";
-import { resumeAgent, runAgent } from "@ocean/loop/runs/run-agent.js";
+} from "@ocean/work/runs/prompt-assembly.js";
+import { resumeAgent, runAgent } from "@ocean/work/runs/run-agent.js";
 import { createAgentRuntime } from "../dist/composition/runtime.js";
 import { claudeSdkOptions } from "../dist/infrastructure/providers/claude-sdk.js";
 import { buildProviderInvocation } from "../dist/infrastructure/providers/providers.js";

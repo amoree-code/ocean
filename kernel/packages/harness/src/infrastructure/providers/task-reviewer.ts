@@ -1,6 +1,6 @@
 import type { HeadlessProvider } from "@ocean/core/domain/providers/provider.js";
 import { oceanEnv, oceanEnvPair, oceanRoot } from "@ocean/core/shared/paths.js";
-import type { TaskReviewer } from "@ocean/loop/tasks/task-verification.js";
+import type { TaskReviewer } from "@ocean/work/tasks/task-verification.js";
 import { resolveOriginalExecutable } from "./provider-registry.js";
 import { runProvider } from "./providers.js";
 import { FACTS_CALL_ENV, finalText } from "./session-facts-completer.js";

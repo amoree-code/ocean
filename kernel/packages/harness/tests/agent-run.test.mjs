@@ -4,13 +4,13 @@ import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 import { SYSTEM_DIR } from "@ocean/core/shared/paths.js";
-import { clearHooks, registerHook } from "@ocean/loop/hooks/lifecycle-hooks.js";
-import { SessionStore } from "@ocean/loop/infrastructure/persistence/session-store.js";
+import { clearHooks, registerHook } from "@ocean/work/hooks/lifecycle-hooks.js";
+import { SessionStore } from "@ocean/work/infrastructure/persistence/session-store.js";
 import {
   isValidProviderSessionId,
   resumeAgent as resumeAgentRaw,
   runAgent as runAgentRaw,
-} from "@ocean/loop/runs/run-agent.js";
+} from "@ocean/work/runs/run-agent.js";
 import { createAgentRuntime } from "../dist/composition/runtime.js";
 
 // Test shim: the real runAgent/resumeAgent take an AgentRuntimeDeps bag; these

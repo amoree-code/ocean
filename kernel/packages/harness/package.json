@@ -69,7 +69,7 @@
     "@ocean/market": "workspace:*",
     "@ocean/brain": "workspace:*",
     "@ocean/context": "workspace:*",
-    "@ocean/loop": "workspace:*",
+    "@ocean/work": "workspace:*",
     "@ocean/services": "workspace:*"
   },
   "optionalDependencies": {

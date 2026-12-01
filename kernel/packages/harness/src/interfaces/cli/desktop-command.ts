@@ -1,7 +1,7 @@
 import {
   recordDesktopRun,
   runDesktopFacts,
-} from "@ocean/loop/hooks/desktop-facts.js";
+} from "@ocean/work/hooks/desktop-facts.js";
 import {
   linkLatestDesktopChat,
   refreshClaudeConversations,

@@ -17,20 +17,20 @@ import {
   readProjectManifest,
 } from "@ocean/core/shared/project-resolution.js";
 import { resolveTaskReference } from "@ocean/core/shared/task-reference.js";
-import { openSessionStore } from "@ocean/loop/infrastructure/persistence/session-store.js";
+import { openSessionStore } from "@ocean/work/infrastructure/persistence/session-store.js";
 import {
   archiveDoneTasks,
   completeTask,
-} from "@ocean/loop/tasks/archive-tasks.js";
-import { checkpointTask } from "@ocean/loop/tasks/checkpoint-task.js";
-import { claimTask, releaseTask } from "@ocean/loop/tasks/claim-task.js";
+} from "@ocean/work/tasks/archive-tasks.js";
+import { checkpointTask } from "@ocean/work/tasks/checkpoint-task.js";
+import { claimTask, releaseTask } from "@ocean/work/tasks/claim-task.js";
 import {
   listTasks,
   listTasksForFolder,
   type ProjectTask,
-} from "@ocean/loop/tasks/list-tasks.js";
-import { newTask } from "@ocean/loop/tasks/new-task.js";
-import { renumberTasks } from "@ocean/loop/tasks/renumber-tasks.js";
+} from "@ocean/work/tasks/list-tasks.js";
+import { newTask } from "@ocean/work/tasks/new-task.js";
+import { renumberTasks } from "@ocean/work/tasks/renumber-tasks.js";
 import {
   mentionsToken,
   type PrLink,
@@ -38,10 +38,10 @@ import {
   prLinks,
   syncTaskPrs,
   type TaskPrSyncResult,
-} from "@ocean/loop/tasks/sync-task-prs.js";
-import { branchAheadOfBase } from "@ocean/loop/tasks/task-git.js";
-import { verifyAndRecord } from "@ocean/loop/tasks/task-verification.js";
-import { verificationReadiness } from "@ocean/loop/tasks/verification-readiness.js";
+} from "@ocean/work/tasks/sync-task-prs.js";
+import { branchAheadOfBase } from "@ocean/work/tasks/task-git.js";
+import { verifyAndRecord } from "@ocean/work/tasks/task-verification.js";
+import { verificationReadiness } from "@ocean/work/tasks/verification-readiness.js";
 import { taskReviewer } from "../../infrastructure/providers/task-reviewer.js";
 
 const execFile = promisify(execFileCallback);

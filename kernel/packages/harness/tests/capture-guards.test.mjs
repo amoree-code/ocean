@@ -7,9 +7,9 @@ import test from "node:test";
 import {
   claudeSessionEndHook,
   isHeadlessRun,
-} from "@ocean/loop/hooks/session-end-hook.js";
-import { runSessionFacts } from "@ocean/loop/hooks/session-facts-hook.js";
-import { openSessionStore } from "@ocean/loop/infrastructure/persistence/session-store.js";
+} from "@ocean/work/hooks/session-end-hook.js";
+import { runSessionFacts } from "@ocean/work/hooks/session-facts-hook.js";
+import { openSessionStore } from "@ocean/work/infrastructure/persistence/session-store.js";
 import {
   codexHookTrust,
   trustedHookKeys,
@@ -235,12 +235,12 @@ const WRITERS = [
   "packages/brain/src/memory/brain-dump.ts",
   "packages/brain/src/memory/fact-routing.ts",
   "packages/brain/src/memory/session-facts.ts",
-  "packages/loop/src/hooks/desktop-facts.ts",
-  "packages/loop/src/hooks/session-end-hook.ts",
-  "packages/loop/src/hooks/session-facts-hook.ts",
-  "packages/loop/src/sessions/session-closeout.ts",
-  "packages/loop/src/sessions/session-projects.ts",
-  "packages/loop/src/sessions/session-relink.ts",
+  "packages/work/src/hooks/desktop-facts.ts",
+  "packages/work/src/hooks/session-end-hook.ts",
+  "packages/work/src/hooks/session-facts-hook.ts",
+  "packages/work/src/sessions/session-closeout.ts",
+  "packages/work/src/sessions/session-projects.ts",
+  "packages/work/src/sessions/session-relink.ts",
 ];
 
 test("no record writer derives a project from a folder basename", async () => {

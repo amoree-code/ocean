@@ -22,15 +22,15 @@ import {
   gitBranch,
   repoRelative,
 } from "@ocean/core/shared/project-resolution.js";
-import { runDesktopFacts } from "@ocean/loop/hooks/desktop-facts.js";
+import { weeklyPatterns } from "@ocean/services/distill/patterns.js";
+import { runDesktopFacts } from "@ocean/work/hooks/desktop-facts.js";
 import {
   readTranscriptSlice,
   recordActivity,
   runSessionFacts,
-} from "@ocean/loop/hooks/session-facts-hook.js";
-import { lastProjectSession } from "@ocean/loop/hooks/start-brief.js";
-import { openSessionStore } from "@ocean/loop/infrastructure/persistence/session-store.js";
-import { weeklyPatterns } from "@ocean/services/distill/patterns.js";
+} from "@ocean/work/hooks/session-facts-hook.js";
+import { lastProjectSession } from "@ocean/work/hooks/start-brief.js";
+import { openSessionStore } from "@ocean/work/infrastructure/persistence/session-store.js";
 import {
   defaultBrainIndexPort,
   defaultSessionStoreFactory,

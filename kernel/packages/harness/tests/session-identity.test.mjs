@@ -13,8 +13,8 @@ import {
   projectDecision,
   resolveProject,
 } from "@ocean/core/shared/project-resolution.js";
-import { runSessionFacts } from "@ocean/loop/hooks/session-facts-hook.js";
-import { openSessionStore } from "@ocean/loop/infrastructure/persistence/session-store.js";
+import { runSessionFacts } from "@ocean/work/hooks/session-facts-hook.js";
+import { openSessionStore } from "@ocean/work/infrastructure/persistence/session-store.js";
 import { defaultSessionStoreFactory } from "../dist/composition/runtime.js";
 
 // T-331: the project is decided once, deterministically, and every record writer reads it.
@@ -306,9 +306,9 @@ test("no record writer derives a project from a folder basename", async () => {
   // Paths from packages/, where the suite runs one level below.
   const sources = [
     "brain/src/memory/brain-dump.ts",
-    "loop/src/hooks/session-facts-hook.ts",
-    "loop/src/hooks/session-end-hook.ts",
-    "loop/src/hooks/desktop-facts.ts",
+    "work/src/hooks/session-facts-hook.ts",
+    "work/src/hooks/session-end-hook.ts",
+    "work/src/hooks/desktop-facts.ts",
   ];
   for (const source of sources) {
     const text = await readFile(path.resolve("..", source), "utf8");

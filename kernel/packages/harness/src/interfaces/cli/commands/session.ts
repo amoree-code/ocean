@@ -2,14 +2,14 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { promoteSessionToKnowledge } from "@ocean/brain/memory/session-promotion.js";
 import { oceanPath, oceanRoot, SYSTEM_DIR } from "@ocean/core/shared/paths.js";
-import { openSessionStore } from "@ocean/loop/infrastructure/persistence/session-store.js";
-import { resumeAgent } from "@ocean/loop/runs/run-agent.js";
+import { openSessionStore } from "@ocean/work/infrastructure/persistence/session-store.js";
+import { resumeAgent } from "@ocean/work/runs/run-agent.js";
 import {
   applyRetention,
   DEFAULT_KEEP_DAYS,
   planRetention,
   simulateRetention,
-} from "@ocean/loop/sessions/session-retention.js";
+} from "@ocean/work/sessions/session-retention.js";
 import {
   defaultAgentRuntime,
   defaultSessionStoreFactory,

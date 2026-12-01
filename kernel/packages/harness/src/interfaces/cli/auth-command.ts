@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { validateSessionEntryContract } from "@ocean/core/domain/sessions/entry-contract.js";
-import { openSessionStore } from "@ocean/loop/infrastructure/persistence/session-store.js";
-import { sessionProjectId } from "@ocean/loop/sessions/session-projects.js";
+import { openSessionStore } from "@ocean/work/infrastructure/persistence/session-store.js";
+import { sessionProjectId } from "@ocean/work/sessions/session-projects.js";
 import {
   authLogin,
   authStatus,

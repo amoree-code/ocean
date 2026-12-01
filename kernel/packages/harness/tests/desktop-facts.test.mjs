@@ -7,7 +7,7 @@ import {
   desktopFactsStateFile,
   desktopTranscriptFile,
   runDesktopFacts,
-} from "@ocean/loop/hooks/desktop-facts.js";
+} from "@ocean/work/hooks/desktop-facts.js";
 
 // Desktop chat capture (T-315), with an injected reader and a recorded model answer.
 

@@ -13,7 +13,7 @@ const TESTS = [
 ];
 const TEXT = {
   "packages/harness/tests/task-verify.test.mjs":
-    'import { verifyTask } from "@ocean/loop/tasks/verify-task.js";',
+    'import { verifyTask } from "@ocean/work/tasks/verify-task.js";',
   "packages/harness/tests/harvest.test.mjs":
     'import { harvestDay } from "@ocean/services/harvest/harvest.js";',
   "packages/harness/tests/scan-privacy.test.mjs":
@@ -23,7 +23,7 @@ const read = (file) => TEXT[file] ?? "";
 
 test("a source change runs the tests that name it, a test change runs itself", () => {
   assert.deepEqual(
-    selectTests(["packages/loop/src/tasks/verify-task.ts"], TESTS, read),
+    selectTests(["packages/work/src/tasks/verify-task.ts"], TESTS, read),
     { mode: "some", files: ["packages/harness/tests/task-verify.test.mjs"] },
   );
   assert.deepEqual(

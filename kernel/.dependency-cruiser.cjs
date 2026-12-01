@@ -5,7 +5,7 @@ const LAYERS = [
   "market",
   "brain",
   "context",
-  "loop",
+  "work",
   "services",
   "harness", // the CLI, composition root and providers: the top layer
 ].map((name) => [name, [`^packages/${name}/src/`]]);
@@ -14,7 +14,7 @@ const upward = LAYERS.map(([name, paths], rank) => {
   const above = LAYERS.slice(rank + 1).flatMap(([, p]) => p);
   return {
     name: `${name}-imports-upward`,
-    comment: `${name} may only import layers below it (core ← market ← brain ← context ← loop ← services ← harness)`,
+    comment: `${name} may only import layers below it (core ← market ← brain ← context ← work ← services ← harness)`,
     severity: "error",
     from: { path: paths },
     to: {

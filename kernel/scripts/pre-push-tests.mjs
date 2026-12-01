@@ -45,7 +45,7 @@ export function selectTests(changed, tests, read) {
     ),
   );
   // A source or script file is covered by every test that names it (`verify-task` for
-  // packages/loop/src/tasks/verify-task.ts, `scan-privacy` for scripts/scan-privacy.mjs).
+  // packages/work/src/tasks/verify-task.ts, `scan-privacy` for scripts/scan-privacy.mjs).
   const names = kernel
     .filter(
       (file) =>

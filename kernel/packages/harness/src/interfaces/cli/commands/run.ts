@@ -1,6 +1,6 @@
 import { resolveProfileName } from "@ocean/core/domain/profiles/runtime-config.js";
 import { oceanRoot } from "@ocean/core/shared/paths.js";
-import { runAgent } from "@ocean/loop/runs/run-agent.js";
+import { runAgent } from "@ocean/work/runs/run-agent.js";
 import { selectProfileForTask } from "../../../application/profiles/profile-suggestion.js";
 import { defaultAgentRuntime } from "../../../composition/runtime.js";
 import { loadRuntimeConfig } from "../../../infrastructure/filesystem/runtime-config-loader.js";

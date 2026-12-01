@@ -13,12 +13,12 @@ import {
   recordIssuedAck,
 } from "@ocean/core/shared/context-ack.js";
 import { STORE_DIR } from "@ocean/core/shared/paths.js";
-import { claudeSessionStartHook } from "@ocean/loop/hooks/session-start-hook.js";
 import {
   readCallLedger,
   resetCallLedgerForTests,
 } from "@ocean/services/infrastructure/mcp/call-ledger.js";
 import { handleOceanMcpRequest } from "@ocean/services/infrastructure/mcp/ocean-server.js";
+import { claudeSessionStartHook } from "@ocean/work/hooks/session-start-hook.js";
 import {
   defaultBrainIndexPort,
   defaultSessionStoreFactory,

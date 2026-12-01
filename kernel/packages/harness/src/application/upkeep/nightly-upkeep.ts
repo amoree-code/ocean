@@ -7,7 +7,6 @@ import {
   oceanPath,
   SYSTEM_DIR,
 } from "@ocean/core/shared/paths.js";
-import { listTaskLoops } from "@ocean/loop/loops/task-loop.js";
 import { hygieneFile } from "@ocean/services/hygiene/hygiene.js";
 import {
   scorecardFile,
@@ -24,6 +23,7 @@ import {
   type UpkeepJob,
   writeDigest,
 } from "@ocean/services/upkeep/upkeep.js";
+import { listTaskLoops } from "@ocean/work/loops/task-loop.js";
 import { listSchedules } from "../scheduler/local-scheduler.js";
 
 // Nightly upkeep (T-322): each job is a child `ocean` process with a timeout; the results become

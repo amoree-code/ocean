@@ -15,8 +15,8 @@ import test from "node:test";
 import { selectProfileClient } from "@ocean/core/domain/profiles/profile.js";
 import { validateProfile } from "@ocean/core/domain/profiles/profile-validator.js";
 import { SYSTEM_DIR } from "@ocean/core/shared/paths.js";
-import { SessionStore } from "@ocean/loop/infrastructure/persistence/session-store.js";
-import { runAgent } from "@ocean/loop/runs/run-agent.js";
+import { SessionStore } from "@ocean/work/infrastructure/persistence/session-store.js";
+import { runAgent } from "@ocean/work/runs/run-agent.js";
 import { createAgentRuntime } from "../dist/composition/runtime.js";
 import { buildProviderInvocation } from "../dist/infrastructure/providers/providers.js";
 

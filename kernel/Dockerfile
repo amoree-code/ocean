@@ -12,7 +12,7 @@ COPY packages/core/package.json ./packages/core/package.json
 COPY packages/market/package.json ./packages/market/package.json
 COPY packages/brain/package.json ./packages/brain/package.json
 COPY packages/context/package.json ./packages/context/package.json
-COPY packages/loop/package.json ./packages/loop/package.json
+COPY packages/work/package.json ./packages/work/package.json
 COPY packages/services/package.json ./packages/services/package.json
 RUN mkdir -p scripts packages/harness/scripts packages/core
 COPY scripts/prepare-hooks.mjs ./scripts/

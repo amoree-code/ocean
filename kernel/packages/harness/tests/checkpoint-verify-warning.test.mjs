@@ -4,7 +4,7 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
-import { verificationReadiness } from "@ocean/loop/tasks/verification-readiness.js";
+import { verificationReadiness } from "@ocean/work/tasks/verification-readiness.js";
 
 const record = (verification) =>
   `---\nid: T-1\ntitle: t\nstate: active\nproject: ocean\nopened: 2026-10-07\nupdated: 2026-10-07\nartifacts: []\n---\n\n## Objective\n\no\n\n## Definition of done\n\n- [ ] d\n\n## Next action\n\nn\n\n## Verification\n\n${verification}\n\n## Blockers\n\nNone.\n\n## Log\n\n- 2026-10-07 — opened\n`;

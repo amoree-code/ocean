@@ -5,7 +5,7 @@ import { readFile, unlink } from "node:fs/promises";
 import path from "node:path";
 import { promisify } from "node:util";
 import { sessionFactsEnabled } from "@ocean/brain/memory/memory-audit.js";
-import { desktopFactsLastRunFile } from "@ocean/loop/hooks/desktop-facts.js";
+import { desktopFactsLastRunFile } from "@ocean/work/hooks/desktop-facts.js";
 import {
   appendJournal,
   type ClientEnv,

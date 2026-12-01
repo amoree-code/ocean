@@ -4,12 +4,12 @@ import {
   readExtractionLog,
   summarizeCost,
 } from "@ocean/brain/memory/extraction-log.js";
-import { openSessionStoreReadOnly } from "@ocean/loop/infrastructure/persistence/session-store.js";
+import { openSessionStoreReadOnly } from "@ocean/work/infrastructure/persistence/session-store.js";
 import {
   applyRelink,
   planRelink,
   type RelinkPlan,
-} from "@ocean/loop/sessions/session-relink.js";
+} from "@ocean/work/sessions/session-relink.js";
 
 const usage = [
   "Usage: ocean sessions cost [--days N] [--weeks N] [--json]",

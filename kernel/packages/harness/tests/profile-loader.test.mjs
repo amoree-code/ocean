@@ -5,7 +5,7 @@ import path from "node:path";
 import test from "node:test";
 import { parseProfileMarkdown } from "@ocean/core/domain/profiles/profile-markdown.js";
 import { SYSTEM_DIR } from "@ocean/core/shared/paths.js";
-import { openSessionStore } from "@ocean/loop/infrastructure/persistence/session-store.js";
+import { openSessionStore } from "@ocean/work/infrastructure/persistence/session-store.js";
 import { loadProfileDistribution } from "../dist/application/profiles/profile-distribution.js";
 import { loadProfile } from "../dist/infrastructure/filesystem/profile-loader.js";
 

@@ -3,14 +3,14 @@ import { mkdir, mkdtemp, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
-import { claudeSessionEndHook } from "@ocean/loop/hooks/session-end-hook.js";
-import { openSessionStore } from "@ocean/loop/infrastructure/persistence/session-store.js";
+import { claudeSessionEndHook } from "@ocean/work/hooks/session-end-hook.js";
+import { openSessionStore } from "@ocean/work/infrastructure/persistence/session-store.js";
 import {
   branchTaskTokens,
   gitBranchAt,
   resolveSessionTask,
   taskForSession,
-} from "@ocean/loop/tasks/session-task.js";
+} from "@ocean/work/tasks/session-task.js";
 import { defaultSessionStoreFactory } from "../dist/composition/runtime.js";
 
 // T-319: a session that names no task gets one from its branch or a live claim — never a guess.

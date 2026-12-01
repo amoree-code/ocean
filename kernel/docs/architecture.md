@@ -23,7 +23,7 @@ in every package. `pnpm check:unused` (knip) keeps every export, file and depend
 | --- | --- | --- |
 | `ocean` | `packages/harness` | CLI (`src/main.ts`, `src/interfaces/cli/`), composition root, providers, process spawning, wrappers, desktop readers, auth, install, profiles distribution, gateway, scheduler, onboarding |
 | `@ocean/services` | `packages/services` | brief, browser, curator, day, distill, doctor, express, harvest, hygiene, journey (failures), obsidian, onboarding, projects, scorecard, upkeep |
-| `@ocean/loop` | `packages/loop` | tasks, handoff, runs (`runAgent`), loops, sessions, operations (incl. the write guard), hooks, the SQLite session store |
+| `@ocean/work` | `packages/work` | tasks, handoff, runs (`runAgent`), loops, sessions, operations (incl. the write guard), hooks, the SQLite session store |
 | `@ocean/context` | `packages/context` | context ladder, packet, intent router, resource injection, references, cost |
 | `@ocean/brain` | `packages/brain` | brain index and service, memory (facts, lessons, signal detection, narrative), capture |
 | `@ocean/market` | `packages/market` | skills (hub, core-skill sync), MCP connection wiring, connectors, registry, install, security |
@@ -36,14 +36,14 @@ Dependency order, lowest first: `core ← market ← brain ← context ← loop 
 - **Interfaces** — `packages/harness/src/main.ts` performs top-level dispatch; focused
   handlers and the canonical help catalog are under `packages/harness/src/interfaces/cli/`.
   Run `ocean --help` for the current command surface.
-- **Application** — use cases. `runAgent` in `packages/loop/src/runs/run-agent.ts` is the
+- **Application** — use cases. `runAgent` in `packages/work/src/runs/run-agent.ts` is the
   orchestration entry point; the rest of the CLI use cases are in
   `packages/harness/src/application/`.
 - **Domain** — types, ports and validators in `packages/core/src/domain/` (profiles,
   sessions, runs, tasks, evidence, skills, providers, redaction, …).
 - **Infrastructure** — mechanics: `packages/harness/src/infrastructure/providers/`
   (provider CLI invocations), `.../process/cli-process.ts` (`runHeadless`, spawns and streams
-  a child process), and `packages/loop/src/infrastructure/persistence/session-store.ts`
+  a child process), and `packages/work/src/infrastructure/persistence/session-store.ts`
   (SQLite via `node:sqlite`).
 
 ```mermaid

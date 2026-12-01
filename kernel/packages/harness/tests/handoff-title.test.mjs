@@ -3,8 +3,8 @@ import { mkdtemp } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
-import { createHandoffWithStore } from "@ocean/loop/handoff/handoff-service.js";
-import { SessionStore } from "@ocean/loop/infrastructure/persistence/session-store.js";
+import { createHandoffWithStore } from "@ocean/work/handoff/handoff-service.js";
+import { SessionStore } from "@ocean/work/infrastructure/persistence/session-store.js";
 
 // Session telemetry (T-314) found closeout failing in 113 sessions: a session's title defaults
 // to "", and the handoff kept it, so the schema rejected the handoff (zod too_small on title).
