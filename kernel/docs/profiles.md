@@ -10,7 +10,7 @@ Profiles live at `<workspace>/bridge/profiles/<name>.md` (or `<name>.json`; see
 [workspace.md](workspace.md)). `loadProfile(name)` (`src/infrastructure/filesystem/profile-loader.ts`)
 reads and validates the single canonical file; a name kept as both `.md` and `.json` is refused
 (and `ocean doctor` reports it as `PROFILE_COLLISION`); legacy profile directories are read only
-for compatibility. Every reader lists profiles through `@ocean/core/shared/profile-files`.
+for compatibility. Every reader lists profiles through `@ocean/core/profiles/profile-files`.
 
 ```markdown
 ---

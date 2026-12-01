@@ -1,4 +1,4 @@
-import { fillProjectProfiles } from "@ocean/core/shared/project-profile-fill.js";
+import { fillProjectProfiles } from "@ocean/core/profiles/project-profile-fill.js";
 import {
   autoRegisterProject,
   bindProject,

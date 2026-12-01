@@ -3,8 +3,8 @@ import {
   listProjectManifests,
   withProjectsLock,
   writeManifest,
-} from "./project-resolution.js";
-import { projectSignals } from "./repo-signals.js";
+} from "../shared/project-resolution.js";
+import { projectSignals } from "../shared/repo-signals.js";
 import { profileCatalog } from "./session-profile.js";
 
 // A new project gets the profile its repository points at in `project.json` `profiles` (T-338

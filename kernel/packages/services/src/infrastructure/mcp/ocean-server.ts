@@ -41,6 +41,11 @@ import type { EmbedderPort } from "@ocean/core/domain/ports/embedder-port.js";
 import type { WrapperManagerPort } from "@ocean/core/domain/ports/platform-ports.js";
 import type { SessionStoreFactory } from "@ocean/core/domain/ports/session-store-port.js";
 import { redactSecrets } from "@ocean/core/domain/redaction/redaction.js";
+import {
+  profileBundle,
+  profileCatalog,
+  sessionProfile,
+} from "@ocean/core/profiles/session-profile.js";
 import { readRules } from "@ocean/core/shared/charter.js";
 import { ackIssued } from "@ocean/core/shared/context-ack.js";
 import {
@@ -58,11 +63,6 @@ import {
   scanProjectManifests,
   suggestProjects,
 } from "@ocean/core/shared/project-resolution.js";
-import {
-  profileBundle,
-  profileCatalog,
-  sessionProfile,
-} from "@ocean/core/shared/session-profile.js";
 import {
   CORE_TOOLS,
   clientRelists,

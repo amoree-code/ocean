@@ -3,7 +3,7 @@ import path from "node:path";
 import { assertProfileName, type Profile } from "../domain/profiles/profile.js";
 import { parseProfileMarkdown } from "../domain/profiles/profile-markdown.js";
 import { validateProfile } from "../domain/profiles/profile-validator.js";
-import { resolveWithin } from "./paths.js";
+import { resolveWithin } from "../shared/paths.js";
 import { profilesDir } from "./profile-files.js";
 
 function missingAsNull(error: unknown): null {
