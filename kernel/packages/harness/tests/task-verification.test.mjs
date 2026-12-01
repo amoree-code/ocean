@@ -7,16 +7,16 @@ import test from "node:test";
 import { promisify } from "node:util";
 import { scoreSession } from "@ocean/brain/memory/lesson-learning.js";
 import { parseFrontmatter } from "@ocean/core/shared/fs-utils.js";
-import { SessionStore } from "@ocean/loop/infrastructure/persistence/session-store.js";
-import { completeTask } from "@ocean/loop/tasks/archive-tasks.js";
-import { claimTask, releaseTask } from "@ocean/loop/tasks/claim-task.js";
+import { SessionStore } from "@ocean/work/infrastructure/persistence/session-store.js";
+import { completeTask } from "@ocean/work/tasks/archive-tasks.js";
+import { claimTask, releaseTask } from "@ocean/work/tasks/claim-task.js";
 import {
   acceptanceIds,
   parseReviewVerdict,
   setFrontmatterFields,
   verifyAndRecord,
-} from "@ocean/loop/tasks/task-verification.js";
-import { declaredCommands } from "@ocean/loop/tasks/verify-task.js";
+} from "@ocean/work/tasks/task-verification.js";
+import { declaredCommands } from "@ocean/work/tasks/verify-task.js";
 
 const execFile = promisify(execFileCallback);
 const dirs = [];
@@ -299,7 +299,7 @@ test("F1 against a real repository: no change fails, a new file passes", async (
   await git("add", ".");
   await git("commit", "-qm", "base");
   const { changedSince, headCommit } = await import(
-    "@ocean/loop/tasks/task-git.js"
+    "@ocean/work/tasks/task-git.js"
   );
   const base = await headCommit(repo);
   assert.match(base, /^[0-9a-f]{40}$/);

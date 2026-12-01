@@ -14,7 +14,7 @@ import {
   VISIBILITY_MAX_FOLDERS,
   visibilityFile,
 } from "@ocean/core/shared/visibility.js";
-import { claudeSessionStartHook } from "@ocean/loop/hooks/session-start-hook.js";
+import { claudeSessionStartHook } from "@ocean/work/hooks/session-start-hook.js";
 
 // T-328 phase 3: Ocean is visible without asking — a start message and a status-line file.
 

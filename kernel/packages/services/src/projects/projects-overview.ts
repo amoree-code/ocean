@@ -14,7 +14,7 @@ import {
   expandHome,
   listProjectManifests,
 } from "@ocean/core/shared/project-resolution.js";
-import { listTasks } from "@ocean/loop/tasks/list-tasks.js";
+import { listTasks } from "@ocean/work/tasks/list-tasks.js";
 
 const execFile = promisify(execFileCallback);
 

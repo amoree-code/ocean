@@ -11,9 +11,9 @@ import {
 import {
   createHandoff,
   getHandoff,
-} from "@ocean/loop/handoff/handoff-service.js";
-import { SessionStore } from "@ocean/loop/infrastructure/persistence/session-store.js";
-import { runAgent as runAgentRaw } from "@ocean/loop/runs/run-agent.js";
+} from "@ocean/work/handoff/handoff-service.js";
+import { SessionStore } from "@ocean/work/infrastructure/persistence/session-store.js";
+import { runAgent as runAgentRaw } from "@ocean/work/runs/run-agent.js";
 import {
   createAgentRuntime,
   defaultSessionStoreFactory,

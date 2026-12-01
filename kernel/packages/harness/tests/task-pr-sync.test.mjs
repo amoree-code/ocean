@@ -10,7 +10,7 @@ import {
   syncTaskPrs,
   targetState,
   taskTokens,
-} from "@ocean/loop/tasks/sync-task-prs.js";
+} from "@ocean/work/tasks/sync-task-prs.js";
 
 const PR = "https://github.com/acme/app/pull/";
 const task = (id, state, { prs = [], done = "- [x] built" } = {}) =>

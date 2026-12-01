@@ -1,4 +1,3 @@
-import { openSessionStore } from "@ocean/loop/infrastructure/persistence/session-store.js";
 import {
   BROWSER_CAPABILITY,
   BROWSER_PROFILE_VARIABLE,
@@ -19,6 +18,7 @@ import {
   browserDownloadsPath,
 } from "@ocean/services/browser/browser-session.js";
 import { BrowserTaskRunner } from "@ocean/services/browser/browser-task-runner.js";
+import { openSessionStore } from "@ocean/work/infrastructure/persistence/session-store.js";
 import { PlaywrightBrowserProvider } from "../../infrastructure/providers/playwright-browser-provider.js";
 import {
   browserBlocklist,

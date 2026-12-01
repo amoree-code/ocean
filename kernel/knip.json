@@ -24,7 +24,7 @@
     "packages/context": {
       "project": ["src/**/*.ts"]
     },
-    "packages/loop": {
+    "packages/work": {
       "project": ["src/**/*.ts"]
     },
     "packages/services": {

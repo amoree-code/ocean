@@ -3,7 +3,6 @@ import path from "node:path";
 import { atomicWrite, withFileLock } from "@ocean/core/shared/fs-utils.js";
 import { localDate } from "@ocean/core/shared/local-date.js";
 import { oceanPath, SYSTEM_DIR } from "@ocean/core/shared/paths.js";
-import { openSessionStore } from "@ocean/loop/infrastructure/persistence/session-store.js";
 import { prepareDay } from "@ocean/services/day/day.js";
 import { hasBlock, noteFile } from "@ocean/services/day/note.js";
 import {
@@ -17,6 +16,7 @@ import {
   pendingDays,
 } from "@ocean/services/harvest/harvest.js";
 import { readCallLedger } from "@ocean/services/infrastructure/mcp/call-ledger.js";
+import { openSessionStore } from "@ocean/work/infrastructure/persistence/session-store.js";
 import { runUpkeepCommand } from "./upkeep-command.js";
 import { weekFailures } from "./week-failures.js";
 

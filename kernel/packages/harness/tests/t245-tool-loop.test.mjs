@@ -16,9 +16,9 @@ import { selectProfileClient } from "@ocean/core/domain/profiles/profile.js";
 import { validateProfile } from "@ocean/core/domain/profiles/profile-validator.js";
 import { buildExecutionPlan } from "@ocean/core/domain/runs/execution-plan.js";
 import { SYSTEM_DIR } from "@ocean/core/shared/paths.js";
-import { SessionStore } from "@ocean/loop/infrastructure/persistence/session-store.js";
-import { runAgent } from "@ocean/loop/runs/run-agent.js";
-import { runToolLoop } from "@ocean/loop/runs/tool-loop.js";
+import { SessionStore } from "@ocean/work/infrastructure/persistence/session-store.js";
+import { runAgent } from "@ocean/work/runs/run-agent.js";
+import { runToolLoop } from "@ocean/work/runs/tool-loop.js";
 import { createAgentRuntime } from "../dist/composition/runtime.js";
 import { executeAgentTool } from "../dist/infrastructure/process/agent-tool-executor.js";
 

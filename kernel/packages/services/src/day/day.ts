@@ -8,7 +8,7 @@ import {
   PERSONAL_DIR,
   REPORTS_DIR,
 } from "@ocean/core/shared/paths.js";
-import { listTasks } from "@ocean/loop/tasks/list-tasks.js";
+import { listTasks } from "@ocean/work/tasks/list-tasks.js";
 import { buildBrief, type FetchText } from "../brief/brief.js";
 import {
   keepTicks,

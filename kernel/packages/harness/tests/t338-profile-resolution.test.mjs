@@ -15,7 +15,7 @@ import {
   profileBrief,
   profileBundle,
 } from "@ocean/core/shared/session-profile.js";
-import { oceanContext } from "@ocean/loop/hooks/session-start-hook.js";
+import { oceanContext } from "@ocean/work/hooks/session-start-hook.js";
 
 // T-338 P2: one resolver (project → task → repository signals → base; prompt only adds a
 // secondary), delivered as `profile=` on the start line and one brief line beside it.

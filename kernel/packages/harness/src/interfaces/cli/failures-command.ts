@@ -1,4 +1,3 @@
-import { openSessionStoreReadOnly } from "@ocean/loop/infrastructure/persistence/session-store.js";
 import {
   ABSORB_MECHANISMS,
   climbFailure,
@@ -11,6 +10,7 @@ import {
   setFailureStatus,
 } from "@ocean/services/journey/failures.js";
 import { signatureStats } from "@ocean/services/journey/telemetry.js";
+import { openSessionStoreReadOnly } from "@ocean/work/infrastructure/persistence/session-store.js";
 
 const USAGE = [
   "Usage: ocean failures [list] [--json]",

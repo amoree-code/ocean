@@ -12,9 +12,9 @@ import {
   mergeClaudeConversations,
   readClaudeConversations,
 } from "@ocean/core/shared/project-resolution.js";
-import { runDesktopFacts } from "@ocean/loop/hooks/desktop-facts.js";
 import { handleOceanMcpRequest } from "@ocean/services/infrastructure/mcp/ocean-server.js";
 import { projectSnippet } from "@ocean/services/projects/project-snippet.js";
+import { runDesktopFacts } from "@ocean/work/hooks/desktop-facts.js";
 import { linkLatestDesktopChat } from "../dist/application/clients/desktop-link.js";
 import {
   defaultBrainIndexPort,

@@ -15,11 +15,11 @@ import {
   projectRules,
   resolveProject,
 } from "@ocean/core/shared/project-resolution.js";
-import { boundProjectManifest } from "@ocean/loop/hooks/session-start-hook.js";
-import { openSessionStore } from "@ocean/loop/infrastructure/persistence/session-store.js";
-import { authorizeRun } from "@ocean/loop/runs/run-authorization.js";
-import { finalizeSession } from "@ocean/loop/sessions/session-closeout.js";
-import { resolveSessionTask } from "@ocean/loop/tasks/session-task.js";
+import { boundProjectManifest } from "@ocean/work/hooks/session-start-hook.js";
+import { openSessionStore } from "@ocean/work/infrastructure/persistence/session-store.js";
+import { authorizeRun } from "@ocean/work/runs/run-authorization.js";
+import { finalizeSession } from "@ocean/work/sessions/session-closeout.js";
+import { resolveSessionTask } from "@ocean/work/tasks/session-task.js";
 import {
   authAdapter,
   authLogin,

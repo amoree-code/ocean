@@ -14,7 +14,7 @@ import {
   REPORTS_DIR,
   SYSTEM_DIR,
 } from "@ocean/core/shared/paths.js";
-import { setFrontmatterFields } from "@ocean/loop/tasks/task-verification.js";
+import { setFrontmatterFields } from "@ocean/work/tasks/task-verification.js";
 
 // Memory hygiene (T-322, COG C1) and record drift (forge F6), both deterministic.
 //

@@ -1,11 +1,11 @@
 import { localDate } from "@ocean/core/shared/local-date.js";
-import { openSessionStore } from "@ocean/loop/infrastructure/persistence/session-store.js";
 import {
   archiveHarvested,
   harvestDay,
   pendingDays,
   undoDay,
 } from "@ocean/services/harvest/harvest.js";
+import { openSessionStore } from "@ocean/work/infrastructure/persistence/session-store.js";
 
 const USAGE =
   "Usage: ocean harvest [--date YYYY-MM-DD | --pending] [--yes] | archive [--days N] [--yes] | undo <YYYY-MM-DD>";

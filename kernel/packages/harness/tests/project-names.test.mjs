@@ -18,13 +18,13 @@ import {
   projectSlug,
   suggestProjects,
 } from "@ocean/core/shared/project-resolution.js";
+import { projectDoctor } from "@ocean/services/projects/project-doctor.js";
 import {
   firstTodayFor,
   UNLINKED_WARNING_MAX_BYTES,
   unlinkedFolderWarning,
   unlinkedLine,
-} from "@ocean/loop/hooks/unlinked-warning.js";
-import { projectDoctor } from "@ocean/services/projects/project-doctor.js";
+} from "@ocean/work/hooks/unlinked-warning.js";
 
 // T-332: one project, many names — exact and normalized names bind, near ones only suggest.
 

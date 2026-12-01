@@ -9,7 +9,7 @@ import {
   runTaskLoopWorker,
   startTaskLoop,
   stopTaskLoop,
-} from "@ocean/loop/loops/task-loop.js";
+} from "@ocean/work/loops/task-loop.js";
 import { defaultAgentRuntime } from "../../../composition/runtime.js";
 
 export async function commandLoop(): Promise<void> {

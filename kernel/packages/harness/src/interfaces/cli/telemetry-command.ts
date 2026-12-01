@@ -1,4 +1,3 @@
-import { openSessionStore } from "@ocean/loop/infrastructure/persistence/session-store.js";
 import {
   failureRecurrence,
   ladderFindings,
@@ -13,6 +12,7 @@ import {
   proposeTelemetry,
   signatureStats,
 } from "@ocean/services/journey/telemetry.js";
+import { openSessionStore } from "@ocean/work/infrastructure/persistence/session-store.js";
 
 // `ocean telemetry [--days N] [--yes]` (T-314): recurring errors and failing providers in the
 // last N days (30) of sessions, proposed as backlog lines for review; a dry run until --yes.

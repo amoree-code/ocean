@@ -17,13 +17,13 @@ import {
   FileCheckpointSaver,
   iterationGraph,
   keepRunsLocal,
-} from "@ocean/loop/loops/iteration-graph.js";
+} from "@ocean/work/loops/iteration-graph.js";
 import {
   listTaskLoops,
   runTaskLoopsOnce,
   startTaskLoop,
   stopTaskLoop,
-} from "@ocean/loop/loops/task-loop.js";
+} from "@ocean/work/loops/task-loop.js";
 import { createAgentRuntime } from "../dist/composition/runtime.js";
 
 // A workspace with one project task that claims done, so an iteration runs work → verify →
@@ -82,7 +82,7 @@ const countingRuntime = () => {
 function crashInVerify({ root, repo, marker }) {
   const code = `
 import { appendFileSync } from "node:fs";
-import { runTaskLoopsOnce } from "@ocean/loop/loops/task-loop.js";
+import { runTaskLoopsOnce } from "@ocean/work/loops/task-loop.js";
 import { createAgentRuntime } from "./dist/composition/runtime.js";
 const runtime = createAgentRuntime({
   executeProvider: async () => {

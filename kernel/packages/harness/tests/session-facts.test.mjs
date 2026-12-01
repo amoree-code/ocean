@@ -49,8 +49,8 @@ import {
   FACTS_CLAIM_EVENT,
   readTranscriptSlice,
   runSessionFacts,
-} from "@ocean/loop/hooks/session-facts-hook.js";
-import { openSessionStore } from "@ocean/loop/infrastructure/persistence/session-store.js";
+} from "@ocean/work/hooks/session-facts-hook.js";
+import { openSessionStore } from "@ocean/work/infrastructure/persistence/session-store.js";
 import { defaultSessionStoreFactory } from "../dist/composition/runtime.js";
 import { finalText } from "../dist/infrastructure/providers/session-facts-completer.js";
 import { runSessionsCommand } from "../dist/interfaces/cli/sessions-command.js";

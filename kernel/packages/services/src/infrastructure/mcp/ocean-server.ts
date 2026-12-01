@@ -77,10 +77,10 @@ import {
   getHandoff,
   getTask,
   listHandoffs,
-} from "@ocean/loop/handoff/handoff-service.js";
-import { oceanContext } from "@ocean/loop/hooks/session-start-hook.js";
-import { openSessionStoreReadOnly } from "@ocean/loop/infrastructure/persistence/session-store.js";
-import { listTasksForFolder } from "@ocean/loop/tasks/list-tasks.js";
+} from "@ocean/work/handoff/handoff-service.js";
+import { oceanContext } from "@ocean/work/hooks/session-start-hook.js";
+import { openSessionStoreReadOnly } from "@ocean/work/infrastructure/persistence/session-store.js";
+import { listTasksForFolder } from "@ocean/work/tasks/list-tasks.js";
 import { hasFailures, workspaceReport } from "../../doctor/workspace-doctor.js";
 import { recordMcpCall } from "./call-ledger.js";
 import type { McpSessionRecorder } from "./mcp-session.js";

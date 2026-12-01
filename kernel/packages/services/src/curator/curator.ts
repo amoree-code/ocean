@@ -7,7 +7,7 @@ import {
   oceanPath,
   SYSTEM_DIR,
 } from "@ocean/core/shared/paths.js";
-import { setFrontmatterFields } from "@ocean/loop/tasks/task-verification.js";
+import { setFrontmatterFields } from "@ocean/work/tasks/task-verification.js";
 
 // The curator (T-322, Hermes pattern): a lesson or skill not used for 30 days is marked `stale`,
 // for 90 days `archived`; one not reviewed for 90 days is marked `stale` too (forge F8). Every

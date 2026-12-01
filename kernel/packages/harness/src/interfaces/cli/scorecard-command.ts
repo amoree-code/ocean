@@ -6,7 +6,6 @@ import { brainIndexPort } from "@ocean/brain/infrastructure/brain/brain-index.js
 import { readAudit } from "@ocean/brain/memory/memory-audit.js";
 import type { SessionEvent } from "@ocean/core/domain/sessions/session.js";
 import { localDate } from "@ocean/core/shared/local-date.js";
-import { openSessionStoreReadOnly } from "@ocean/loop/infrastructure/persistence/session-store.js";
 import {
   readDrift,
   readHygieneHistory,
@@ -30,6 +29,7 @@ import {
   sessionTokens,
   writeScorecard,
 } from "@ocean/services/scorecard/scorecard.js";
+import { openSessionStoreReadOnly } from "@ocean/work/infrastructure/persistence/session-store.js";
 import { clientFindings } from "../../application/clients/clients.js";
 import { CLIENT_ADAPTERS } from "../../application/clients/registry.js";
 import { listSchedules } from "../../application/scheduler/local-scheduler.js";
