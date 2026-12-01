@@ -4,6 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
+import { BASE_BODY_MAX_BYTES } from "@ocean/core/profiles/session-profile.js";
 import {
   POLICY_DIGEST_MAX_BYTES,
   parsePolicy,
@@ -14,7 +15,6 @@ import {
   normalizeArabic,
 } from "@ocean/core/shared/context-triggers.js";
 import { SYSTEM_DIR } from "@ocean/core/shared/paths.js";
-import { BASE_BODY_MAX_BYTES } from "@ocean/core/shared/session-profile.js";
 import {
   CORE_TOOLS,
   clientRelists,

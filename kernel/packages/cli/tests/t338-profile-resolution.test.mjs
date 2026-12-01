@@ -8,13 +8,13 @@ import { profileIdentity } from "@ocean/core/domain/profiles/profile.js";
 import { renderProfileMarkdown } from "@ocean/core/domain/profiles/profile-markdown.js";
 import { resolveProfile } from "@ocean/core/domain/profiles/profile-resolution.js";
 import { validateProfile } from "@ocean/core/domain/profiles/profile-validator.js";
-import { SYSTEM_DIR } from "@ocean/core/shared/paths.js";
 import {
   PROFILE_BRIEF_MAX_BYTES,
   PROFILE_BUNDLE_MAX_BYTES,
   profileBrief,
   profileBundle,
-} from "@ocean/core/shared/session-profile.js";
+} from "@ocean/core/profiles/session-profile.js";
+import { SYSTEM_DIR } from "@ocean/core/shared/paths.js";
 import { oceanContext } from "@ocean/work/sessions/hooks/session-start-hook.js";
 
 // T-338 P2: one resolver (project → task → repository signals → base; prompt only adds a
@@ -324,7 +324,9 @@ test("choosing a profile by name never changes its identity", () => {
 // and the resolver can pick the right one from what the profile itself declares.
 test("the 14 shipped v3 profiles load, extend base, and resolve from their own triggers", async () => {
   const { readdir, cp } = await import("node:fs/promises");
-  const { loadProfile } = await import("@ocean/core/shared/profile-loader.js");
+  const { loadProfile } = await import(
+    "@ocean/core/profiles/profile-loader.js"
+  );
   const root = await mkdtemp(path.join(os.tmpdir(), "ocean-t338-shipped-"));
   const previous = process.env.OCEAN_ROOT;
   process.env.OCEAN_ROOT = root;
@@ -380,7 +382,7 @@ test("a newly bound project gets its profile from the repository, and an edit is
     "@ocean/core/shared/project-resolution.js"
   );
   const { fillProjectProfiles } = await import(
-    "@ocean/core/shared/project-profile-fill.js"
+    "@ocean/core/profiles/project-profile-fill.js"
   );
   const root = await mkdtemp(path.join(os.tmpdir(), "ocean-t338-fill-"));
   const previous = process.env.OCEAN_ROOT;

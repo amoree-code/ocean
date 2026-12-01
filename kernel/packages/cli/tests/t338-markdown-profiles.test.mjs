@@ -16,11 +16,11 @@ import {
   renderProfileMarkdown,
 } from "@ocean/core/domain/profiles/profile-markdown.js";
 import { validateProfile } from "@ocean/core/domain/profiles/profile-validator.js";
-import { SYSTEM_DIR } from "@ocean/core/shared/paths.js";
 import {
   listProfileEntries,
   profileCollisions,
-} from "@ocean/core/shared/profile-files.js";
+} from "@ocean/core/profiles/profile-files.js";
+import { SYSTEM_DIR } from "@ocean/core/shared/paths.js";
 import {
   applyProfileMigration,
   planProfileMigration,

@@ -6,14 +6,14 @@ import {
   renderProfileMarkdown,
 } from "@ocean/core/domain/profiles/profile-markdown.js";
 import { upgradeProfile } from "@ocean/core/domain/profiles/profile-upgrade.js";
-import { atomicWrite, withFileLock } from "@ocean/core/shared/fs-utils.js";
 import {
   listProfileEntries,
   listProfileNames,
   type ProfileEntry,
   profileCollisions,
   profilesDir,
-} from "@ocean/core/shared/profile-files.js";
+} from "@ocean/core/profiles/profile-files.js";
+import { atomicWrite, withFileLock } from "@ocean/core/shared/fs-utils.js";
 
 // The current-profile upgrade (T-245 Phase 5): dry run → manifest, apply once with a
 // checksummed v1 copy of every file it replaces, rollback from that manifest. It works only

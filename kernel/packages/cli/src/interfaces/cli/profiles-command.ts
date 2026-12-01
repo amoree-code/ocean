@@ -1,4 +1,4 @@
-import { profileCatalog } from "@ocean/core/shared/session-profile.js";
+import { profileCatalog } from "@ocean/core/profiles/session-profile.js";
 import {
   profileDoctor,
   readSelections,

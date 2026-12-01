@@ -12,6 +12,11 @@
       "source": "./src/domain/*.ts",
       "import": "./dist/domain/*.js"
     },
+    "./profiles/*.js": {
+      "types": "./dist/profiles/*.d.ts",
+      "source": "./src/profiles/*.ts",
+      "import": "./dist/profiles/*.js"
+    },
     "./shared/*.js": {
       "types": "./dist/shared/*.d.ts",
       "source": "./src/shared/*.ts",

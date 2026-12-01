@@ -4,9 +4,9 @@ import {
   type ProfileSuggestion,
   suggestProfile,
 } from "@ocean/core/domain/profiles/profile-selection.js";
+import { listProfileNames } from "@ocean/core/profiles/profile-files.js";
 import { parseFrontmatter } from "@ocean/core/shared/fs-utils.js";
 import { oceanPath, SYSTEM_DIR } from "@ocean/core/shared/paths.js";
-import { listProfileNames } from "@ocean/core/shared/profile-files.js";
 import { resolveTaskReference } from "@ocean/core/shared/task-reference.js";
 
 // The profile for one task (T-296 P6): the rule-table suggestion, or the caller's explicit

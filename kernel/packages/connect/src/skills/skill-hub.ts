@@ -14,8 +14,8 @@ import {
 } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
+import { profileCatalog } from "@ocean/core/profiles/session-profile.js";
 import { oceanPath, SYSTEM_DIR } from "@ocean/core/shared/paths.js";
-import { profileCatalog } from "@ocean/core/shared/session-profile.js";
 import {
   clientSkillRoots,
   coreSkillNames,

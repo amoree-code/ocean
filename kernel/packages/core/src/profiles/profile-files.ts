@@ -1,6 +1,6 @@
 import { readdir, stat } from "node:fs/promises";
 import path from "node:path";
-import { oceanPath, SYSTEM_DIR } from "./paths.js";
+import { oceanPath, SYSTEM_DIR } from "../shared/paths.js";
 
 // Where profiles live and which files are profiles (T-338). One root; a profile is
 // `<name>.md` (Markdown, frontmatter + instructions body), `<name>.json`, or a legacy

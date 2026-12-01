@@ -3,6 +3,15 @@ import os from "node:os";
 import path from "node:path";
 import { buildOceanBootstrap } from "@ocean/context/resource-injection.js";
 import { MEMORY_AUTHORITY_LINE } from "@ocean/core/domain/mcp/memory-contract.js";
+import { fillProjectProfiles } from "@ocean/core/profiles/project-profile-fill.js";
+import {
+  baseProfileBody,
+  profileBrief,
+  profileCatalog,
+  recordProfileSelection,
+  type SessionProfile,
+  sessionProfile,
+} from "@ocean/core/profiles/session-profile.js";
 import {
   policyCatalog,
   readRules,
@@ -11,7 +20,6 @@ import {
 import { recordIssuedAck } from "@ocean/core/shared/context-ack.js";
 import { truncateUtf8 } from "@ocean/core/shared/fs-utils.js";
 import { oceanRoot, SYSTEM_DIR } from "@ocean/core/shared/paths.js";
-import { fillProjectProfiles } from "@ocean/core/shared/project-profile-fill.js";
 import {
   autoRegisterProject,
   expandHome,
@@ -25,14 +33,6 @@ import {
   resolveProject,
   scanProjectManifests,
 } from "@ocean/core/shared/project-resolution.js";
-import {
-  baseProfileBody,
-  profileBrief,
-  profileCatalog,
-  recordProfileSelection,
-  type SessionProfile,
-  sessionProfile,
-} from "@ocean/core/shared/session-profile.js";
 import {
   connectedLine,
   recordConnected,
