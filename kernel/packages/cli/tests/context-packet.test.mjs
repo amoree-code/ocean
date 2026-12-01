@@ -6,8 +6,8 @@ import test from "node:test";
 import {
   buildContextPacket,
   buildSelectedReferences,
-} from "@ocean/context/context/context-packet.js";
-import { classifyIntent } from "@ocean/context/context/intent-router.js";
+} from "@ocean/context/context-packet.js";
+import { classifyIntent } from "@ocean/context/intent-router.js";
 import { KNOWLEDGE_DIR, PROJECTS_DIR } from "@ocean/core/shared/paths.js";
 
 const GOOD_BUDGET = {
@@ -524,7 +524,7 @@ test("buildContextPacket does not embed unrequested user content — only identi
 
 test("context-packet.ts imports only existing local modules and node:fs/promises, node:path — no network, provider, or MCP module", async () => {
   const source = await readFile(
-    path.resolve("../context/src/context/context-packet.ts"),
+    path.resolve("../context/src/context-packet.ts"),
     "utf8",
   );
   const imports = [...source.matchAll(/^import .*?from "([^"]+)";?$/gm)].map(

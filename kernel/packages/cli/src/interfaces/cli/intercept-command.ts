@@ -3,7 +3,7 @@ import path from "node:path";
 import {
   bootstrapEnvironment,
   buildOceanBootstrap,
-} from "@ocean/context/context/resource-injection.js";
+} from "@ocean/context/resource-injection.js";
 import {
   type Profile,
   profileIdentity,

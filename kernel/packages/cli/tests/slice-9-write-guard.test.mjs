@@ -5,7 +5,7 @@ import { mkdir, mkdtemp, readdir, readFile, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
-import { classifyIntent } from "@ocean/context/context/intent-router.js";
+import { classifyIntent } from "@ocean/context/intent-router.js";
 import {
   KNOWLEDGE_DIR,
   PERSONAL_DIR,

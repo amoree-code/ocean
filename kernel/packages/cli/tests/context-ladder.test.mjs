@@ -8,8 +8,8 @@ import {
   planContextRead,
   resolveLadderRung,
   validateBudget,
-} from "@ocean/context/context/context-ladder.js";
-import { classifyIntent } from "@ocean/context/context/intent-router.js";
+} from "@ocean/context/context-ladder.js";
+import { classifyIntent } from "@ocean/context/intent-router.js";
 import {
   KNOWLEDGE_DIR,
   PERSONAL_DIR,
@@ -352,7 +352,7 @@ test("planContextRead never writes any file (no persistence of user content or r
 
 test("context-ladder.ts imports only node:fs/promises, node:path, and the existing local paths/intent-router modules — no network, provider, or MCP module", async () => {
   const source = await readFile(
-    path.resolve("../context/src/context/context-ladder.ts"),
+    path.resolve("../context/src/context-ladder.ts"),
     "utf8",
   );
   const imports = [...source.matchAll(/^import .*?from "([^"]+)";?$/gm)].map(

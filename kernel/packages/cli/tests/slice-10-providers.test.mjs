@@ -6,7 +6,7 @@ import { chmod, mkdir, mkdtemp, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
-import { classifyIntent } from "@ocean/context/context/intent-router.js";
+import { classifyIntent } from "@ocean/context/intent-router.js";
 import { SYSTEM_DIR } from "@ocean/core/shared/paths.js";
 import { claudeNativeHookStatus } from "@ocean/work/hooks/session-start-hook.js";
 import { createGrant } from "@ocean/work/operations/write-guard.js";

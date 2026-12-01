@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { buildOceanBootstrap } from "@ocean/context/context/resource-injection.js";
+import { buildOceanBootstrap } from "@ocean/context/resource-injection.js";
 import { enginePath, oceanPath, SYSTEM_DIR } from "@ocean/core/shared/paths.js";
 import { resolveProject } from "@ocean/core/shared/project-resolution.js";
 import { claudeNativeHookStatus } from "@ocean/work/hooks/session-start-hook.js";

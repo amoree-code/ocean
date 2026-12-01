@@ -5,7 +5,7 @@ prompt assembled by `runAgent` (`packages/work/src/runs/run-agent.ts`). Every su
 is an agentic CLI with file access, so the prompt carries **references, not bodies**: the
 provider reads a file only when the request needs it. Formatting lives in
 `packages/work/src/runs/prompt-assembly.ts`; context references in
-`packages/context/src/context/context-references.ts`.
+`packages/context/src/context-references.ts`.
 
 ## Prompt sections
 

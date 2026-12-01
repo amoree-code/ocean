@@ -7,7 +7,7 @@ import {
 import {
   buildContextReferences,
   referenceReadDirectories,
-} from "@ocean/context/context/context-references.js";
+} from "@ocean/context/context-references.js";
 import type { ContextReference } from "@ocean/core/domain/context/context.js";
 import { validateContextManifest } from "@ocean/core/domain/context/context-validator.js";
 import type { AgentRuntimeDeps } from "@ocean/core/domain/ports/runtime-ports.js";

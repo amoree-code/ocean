@@ -1,11 +1,11 @@
 import path from "node:path";
-import { validateBudget } from "@ocean/context/context/context-ladder.js";
+import { validateBudget } from "@ocean/context/context-ladder.js";
 import type {
   ContextPacket,
   Freshness,
   RecordType,
-} from "@ocean/context/context/context-packet.js";
-import type { IntentClassification } from "@ocean/context/context/intent-router.js";
+} from "@ocean/context/context-packet.js";
+import type { IntentClassification } from "@ocean/context/intent-router.js";
 import { TASK_ID } from "@ocean/core/domain/tasks/task-id.js";
 import {
   engineRoot,
