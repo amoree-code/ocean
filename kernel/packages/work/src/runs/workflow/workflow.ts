@@ -481,7 +481,7 @@ export function parseWorkflow(id: string, content: string): WorkflowEntry {
   };
 }
 
-function workflowsDir(): string {
+export function workflowsDir(): string {
   return oceanPath(SYSTEM_DIR, "workflows");
 }
 

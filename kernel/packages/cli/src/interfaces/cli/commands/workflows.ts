@@ -8,6 +8,10 @@ import {
 } from "@ocean/work/runs/workflow/execute.js";
 import { planWorkflow } from "@ocean/work/runs/workflow/plan.js";
 import {
+  installTemplate,
+  WORKFLOW_TEMPLATES,
+} from "@ocean/work/runs/workflow/templates.js";
+import {
   loadWorkflow,
   loadWorkflows,
   setWorkflowEnabled,
@@ -15,7 +19,7 @@ import {
 import { defaultAgentRuntime } from "../../../composition/runtime.js";
 import { fireTrigger, withWorkflowDeps } from "../workflows-runtime.js";
 
-// `ocean workflows list|test <id>|run <id>|approve <id> <run>|retry <id> <run>|fire <event> [json]|cancel <run>|enable <id>|disable <id>` (T-346).
+// `ocean workflows list|test <id>|run <id>|approve <id> <run>|retry <id> <run>|fire <event> [json]|cancel <run>|enable <id>|disable <id>|templates|install <template> [id]` (T-346).
 // `list` and `test` are read-only. `test` is a dry run: it parses the file and shows what each
 // step would do and which way the decision check would send it, and executes nothing. `run`
 // executes; every step goes through the Phase 4 decision check first.
@@ -177,8 +181,46 @@ export async function commandWorkflows(): Promise<void> {
     }
     return;
   }
+  if (action === "templates") {
+    console.log(
+      JSON.stringify(
+        Object.entries(WORKFLOW_TEMPLATES).map(([id, found]) => ({
+          id,
+          summary: found.summary,
+        })),
+        null,
+        2,
+      ),
+    );
+    return;
+  }
+  if (action === "install") {
+    const template = process.argv[4];
+    const id = process.argv[5] ?? template;
+    if (!template) {
+      console.error("Usage: ocean workflows install <template> [id]");
+      process.exitCode = 1;
+      return;
+    }
+    const result = await installTemplate(template, id);
+    if (result !== "installed") {
+      console.error(
+        {
+          exists: `A workflow named ${id} already exists; nothing was changed`,
+          "unknown-template": `No such template: ${template} (see ocean workflows templates)`,
+          "bad-id": `Not a valid workflow id: ${id}`,
+        }[result],
+      );
+      process.exitCode = 1;
+      return;
+    }
+    console.log(
+      JSON.stringify({ id, template, installed: true, enabled: false }),
+    );
+    return;
+  }
   console.error(
-    "Usage: ocean workflows list|test <id>|run <id>|approve <id> <run-id>|retry <id> <run-id>|fire <event> [json]|cancel <run-id>|enable <id>|disable <id>",
+    "Usage: ocean workflows list|test <id>|run <id>|approve <id> <run-id>|retry <id> <run-id>|fire <event> [json]|cancel <run-id>|enable <id>|disable <id>|templates|install <template> [id]",
   );
   process.exitCode = 1;
 }
