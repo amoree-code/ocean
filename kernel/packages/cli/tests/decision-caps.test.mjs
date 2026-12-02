@@ -138,7 +138,7 @@ test("spend by profile: only today's spend through Ocean sessions counts; the ca
           ),
         )
       ).mode & 0o777;
-    assert.equal(mode, 0o600);
+    if (process.platform !== "win32") assert.equal(mode, 0o600);
 
     // Checked again, it is already paused: no second pause, no second notification.
     assert.deepEqual(await checkSpendCaps(send, inputs), []);

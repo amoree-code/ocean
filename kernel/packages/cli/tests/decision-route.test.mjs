@@ -218,25 +218,30 @@ const providerGuard = (classification) => ({
   grant: null,
 });
 
-test("provider: without a grant the engine auto-approves a high-confidence call and logs it", async () => {
-  const executable = await fakeProvider(
-    '#!/bin/sh\necho \'{"result":"ok"}\'\nexit 0\n',
-  );
-  const store = fakeStore();
-  const result = await invokeProviderHeadless({
-    provider: "claude",
-    prompt: "x",
-    oceanSessionId: SESSION,
-    cwd: os.tmpdir(),
-    guard: providerGuard(classifyIntent("run the build")),
-    executable,
-    ledger: { store, profile: "helper" },
-  });
-  assert.equal(result.status, "completed", result.reason);
-  const [action] = listActions(store, Date.now());
-  assert.equal(action.action.op, "provider.invoke");
-  assert.equal(action.undo.state, "none");
-});
+const unixOnly = process.platform === "win32" ? test.skip : test;
+
+unixOnly(
+  "provider: without a grant the engine auto-approves a high-confidence call and logs it",
+  async () => {
+    const executable = await fakeProvider(
+      '#!/bin/sh\necho \'{"result":"ok"}\'\nexit 0\n',
+    );
+    const store = fakeStore();
+    const result = await invokeProviderHeadless({
+      provider: "claude",
+      prompt: "x",
+      oceanSessionId: SESSION,
+      cwd: os.tmpdir(),
+      guard: providerGuard(classifyIntent("run the build")),
+      executable,
+      ledger: { store, profile: "helper" },
+    });
+    assert.equal(result.status, "completed", result.reason);
+    const [action] = listActions(store, Date.now());
+    assert.equal(action.action.op, "provider.invoke");
+    assert.equal(action.undo.state, "none");
+  },
+);
 
 test("provider: a medium-confidence call is queued and never spawned", async () => {
   const executable = await fakeProvider(
