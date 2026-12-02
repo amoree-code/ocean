@@ -10,6 +10,7 @@ import {
   recordRunState,
   TERMINAL_STATES,
 } from "../run-ledger.js";
+import { type FailureEffects, handleFailure } from "./failure.js";
 import { stepAction } from "./plan.js";
 import type { Workflow, WorkflowStep } from "./workflow.js";
 
@@ -41,7 +42,7 @@ export type WorkflowEffects = {
     to: string;
     message: string;
   }) => Promise<void>;
-};
+} & FailureEffects;
 
 export type ExecuteDeps = {
   store: RouteStore;
@@ -223,7 +224,9 @@ async function drive(
         state: "failed",
         detail: result.reason,
       });
-      return finish("failed", `${step.id}: ${result.reason}`);
+      const failed = finish("failed", `${step.id}: ${result.reason}`);
+      await handleFailure(workflow, failed, deps);
+      return failed;
     }
     recordStep(store, { runId, stepId: step.id, state: "done" });
   }

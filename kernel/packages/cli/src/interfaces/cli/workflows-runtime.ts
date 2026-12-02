@@ -1,14 +1,17 @@
+import { openFailure } from "@ocean/services/health/failures.js";
 import { isPaused } from "@ocean/work/runs/decision/pause.js";
 import { loadAcceptedRules } from "@ocean/work/runs/decision/rules.js";
 import { runAgent } from "@ocean/work/runs/run-agent.js";
 import {
   type DispatchOutcome,
   dispatchDue,
+  dispatchRetries,
   dispatchTrigger,
 } from "@ocean/work/runs/workflow/dispatch.js";
 import {
   runShellCommand,
   writeInboxNote,
+  writeWorkflowEscalation,
 } from "@ocean/work/runs/workflow/effects.js";
 import {
   type ExecuteDeps,
@@ -44,6 +47,15 @@ export async function withWorkflowDeps<T>(
         agent: (request) => runAgent(request, defaultAgentRuntime),
         command: runShellCommand,
         notify: writeInboxNote,
+        escalate: writeWorkflowEscalation,
+        openFailureRecord: async (input) => {
+          await openFailure({
+            id: `auto-${input.signature.replace(/[^a-z0-9]+/gi, "-").toLowerCase()}`,
+            title: input.title,
+            signature: input.signature,
+            mechanism: input.mechanism,
+          });
+        },
       },
     });
   } finally {
@@ -69,16 +81,23 @@ export function fireTrigger(event: TriggerEvent): {
   return { matched, done };
 }
 
-// The clock trigger: starts every enabled `every <n><unit>` workflow that is due. Looks at the
-// files first and opens the store only when there is one to look at.
+// The clock trigger: starts every enabled `every <n><unit>` workflow that is due, and every
+// retry whose backoff is over. Looks at the files first and opens the store only when there is
+// something that could be due.
 export async function fireDue(armedAt: number): Promise<DispatchOutcome[]> {
   const entries = loadWorkflows();
   const any = entries.some(
     (entry) =>
-      entry.workflow?.enabled && entry.workflow.trigger.kind === "interval",
+      entry.workflow?.enabled &&
+      (entry.workflow.trigger.kind === "interval" ||
+        entry.workflow.onFail === "retry"),
   );
   if (!any) return [];
-  return withWorkflowDeps((deps) => dispatchDue(entries, deps, armedAt));
+  return withWorkflowDeps(async (deps) => {
+    const started = await dispatchDue(entries, deps, armedAt);
+    await dispatchRetries(entries, deps);
+    return started;
+  });
 }
 
 // Runs a failed or cancelled workflow run again in the background (see `retryBlock`).

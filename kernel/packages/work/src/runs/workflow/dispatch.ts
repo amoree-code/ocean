@@ -2,9 +2,11 @@ import { listRuns, type Run, TERMINAL_STATES } from "../run-ledger.js";
 import {
   type ExecuteDeps,
   executeWorkflow,
+  retryWorkflowRun,
   type StartOptions,
   skipWorkflow,
 } from "./execute.js";
+import { dueRetries } from "./failure.js";
 import { dueIntervals, matchWorkflows, type TriggerEvent } from "./trigger.js";
 import type { Workflow, WorkflowEntry } from "./workflow.js";
 
@@ -92,4 +94,27 @@ export async function dispatchDue(
   return Promise.all(
     due.map((workflow) => startOne(workflow, deps, undefined, now)),
   );
+}
+
+// Failure handling (failure.ts) schedules retries; this starts the ones whose backoff is over.
+// A workflow that was switched off or deleted since is left alone, and one with another run
+// still open waits for the next tick.
+export async function dispatchRetries(
+  workflows: WorkflowEntry[],
+  deps: ExecuteDeps,
+  now = Date.now(),
+): Promise<Run[]> {
+  const runs: Run[] = [];
+  for (const { workflowId, runId } of dueRetries(deps.store, now)) {
+    const workflow = workflows.find(
+      (entry) => entry.id === workflowId,
+    )?.workflow;
+    if (!workflow?.enabled) continue;
+    try {
+      runs.push(await retryWorkflowRun(workflow, runId, deps));
+    } catch {
+      // Refused (another run is open): the retry stays due and is tried again next tick.
+    }
+  }
+  return runs;
 }
