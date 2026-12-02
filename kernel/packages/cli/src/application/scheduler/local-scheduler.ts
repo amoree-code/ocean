@@ -16,6 +16,7 @@ import {
   type LoopGuard,
 } from "@ocean/core/domain/runs/loop-guard.js";
 import { oceanPath, SYSTEM_DIR } from "@ocean/core/shared/paths.js";
+import { isPaused } from "@ocean/work/runs/decision/pause.js";
 import {
   afterGuardedRun,
   emptyUsage,
@@ -180,6 +181,8 @@ export async function runDueSchedules(
   cwd: string,
   runtime: AgentRuntimeDeps,
 ): Promise<string[]> {
+  // Paused: nothing is due, and nothing is counted as a failure.
+  if (isPaused()) return [];
   const now = Date.now();
   const schedules = await listSchedules();
   const ran: string[] = [];
@@ -187,6 +190,7 @@ export async function runDueSchedules(
     if (
       !schedule.enabled ||
       !guarded(schedule) ||
+      isPaused(schedule.profile) ||
       Date.parse(schedule.nextRunAt) > now ||
       (schedule.retryAt && Date.parse(schedule.retryAt) > now) ||
       running.has(schedule.id)
@@ -230,12 +234,14 @@ export async function runSchedulerWorkerOnce(
   cwd: string,
   runtime: AgentRuntimeDeps,
 ): Promise<string[]> {
+  if (isPaused()) return [];
   const schedules = await listSchedules();
   const ran: string[] = [];
   for (const schedule of schedules) {
     if (
       !schedule.enabled ||
       !guarded(schedule) ||
+      isPaused(schedule.profile) ||
       Date.parse(schedule.nextRunAt) > Date.now()
     )
       continue;

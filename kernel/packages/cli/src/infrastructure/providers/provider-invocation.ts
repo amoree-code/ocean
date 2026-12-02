@@ -1,4 +1,10 @@
 import { spawn } from "node:child_process";
+import { isPaused } from "@ocean/work/runs/decision/pause.js";
+import {
+  type RouteStore,
+  routeAction,
+} from "@ocean/work/runs/decision/route.js";
+import { loadAcceptedRules } from "@ocean/work/runs/decision/rules.js";
 import {
   evaluateGuard,
   type GuardDecision,
@@ -161,6 +167,9 @@ export type ProviderInvocationRequest = {
   timeoutMs?: number;
   guard: GuardRequest;
   executable?: string;
+  // T-345: when set and the guard carries no grant, the decision engine decides whether the
+  // owner is needed. Auto actions get a grant and are logged; the rest wait in the queue.
+  ledger?: { store: RouteStore; profile: string };
 };
 
 function result(
@@ -194,7 +203,42 @@ export async function invokeProviderHeadless(
   const support = providerHeadlessSupport(request.provider);
   if (!support.supported) return result(request, "unsupported", support.reason);
 
-  const decision = evaluateGuard(request.guard);
+  let guard = request.guard;
+  const { classification } = guard;
+  if (
+    request.ledger &&
+    !guard.grant &&
+    classification.intent !== "unknown" &&
+    !classification.ambiguityReason
+  ) {
+    const routed = routeAction(
+      request.ledger.store,
+      guard.sessionId,
+      {
+        profile: request.ledger.profile,
+        op: "provider.invoke",
+        target: guard.scope.target,
+        identifier: guard.scope.identifier,
+        projectId: guard.scope.projectId,
+        confidence: classification.confidence,
+      },
+      {
+        cwd: request.cwd,
+        rules: loadAcceptedRules(),
+        paused: isPaused(request.ledger.profile),
+      },
+    );
+    if (routed.kind === "queued") {
+      return result(
+        request,
+        "denied",
+        `provider invocation queued for approval (${routed.decision.reasons.join(", ")}): action ${routed.decision.action.id}`,
+      );
+    }
+    if (routed.kind !== "pass") guard = { ...guard, grant: routed.grant };
+  }
+
+  const decision = evaluateGuard(guard);
   if (!decision.allowed) {
     return result(
       request,

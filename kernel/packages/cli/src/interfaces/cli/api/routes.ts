@@ -6,22 +6,43 @@ import {
 import { oceanRoot } from "@ocean/core/shared/paths.js";
 import type { EventHub } from "@ocean/services/api/events.js";
 import type { ApiRoute } from "@ocean/services/api/server.js";
+import {
+  listActions,
+  listQueue,
+  resolveQueued,
+} from "@ocean/work/runs/decision/ledger.js";
+import {
+  liftProfile,
+  pause,
+  pauseState,
+  resume,
+} from "@ocean/work/runs/decision/pause.js";
+import {
+  answerRule,
+  listRules,
+  proposeRules,
+} from "@ocean/work/runs/decision/rules.js";
+import { performUndo } from "@ocean/work/runs/decision/undo.js";
 import { runAgent } from "@ocean/work/runs/run-agent.js";
-import { openSessionStoreReadOnly } from "@ocean/work/sessions/session-store.js";
+import {
+  openSessionStore,
+  openSessionStoreReadOnly,
+} from "@ocean/work/sessions/session-store.js";
 import { listTasksForFolder } from "@ocean/work/tasks/list-tasks.js";
 import { createGatewayHandler } from "../../../application/gateway/webhook-gateway.js";
 import {
   GROUPS,
   type GroupBy,
 } from "../../../application/spend/claude-spend.js";
+import { spendCapStatus } from "../../../application/spend/spend-caps.js";
 import { defaultAgentRuntime } from "../../../composition/runtime.js";
 import { serviceStatus } from "../../../infrastructure/process/service.js";
 import { costReport } from "../cost-command.js";
 import { readSavedHealth } from "../health/health-report.js";
 
 // The local API's routes (T-344, 3d): every read route answers from the data the CLI already
-// reads; the two act routes need `act` scope and an explicit approval. Queue and actions answer
-// empty until the proposal queue exists (Phase 4), so a client can already call them.
+// reads; the act routes need `act` scope, and /ask needs an explicit approval. Queue and
+// actions read the decision ledger (T-345): what waits on the owner, and what ran on its own.
 
 const ok = (body: unknown) => ({ status: 200, body });
 const bad = (status: number, error: string, extra: object = {}) => ({
@@ -77,6 +98,93 @@ async function sessions(query: URLSearchParams) {
   } finally {
     store.close();
   }
+}
+
+// Reads the ledger; no database yet means nothing has been decided yet.
+async function readLedger<T>(
+  read: (store: Awaited<ReturnType<typeof openSessionStoreReadOnly>>) => T,
+  empty: T,
+): Promise<T> {
+  let store: Awaited<ReturnType<typeof openSessionStoreReadOnly>>;
+  try {
+    store = await openSessionStoreReadOnly();
+  } catch {
+    return empty;
+  }
+  try {
+    return read(store);
+  } finally {
+    store.close();
+  }
+}
+
+async function writeLedger<T>(
+  write: (
+    store: Awaited<ReturnType<typeof openSessionStore>>,
+  ) => T | Promise<T>,
+): Promise<T> {
+  const store = await openSessionStore();
+  try {
+    return await write(store);
+  } finally {
+    store.close();
+  }
+}
+
+async function resolve(
+  actionId: string,
+  resolution: "approved" | "rejected",
+  caller: string,
+) {
+  // After an approval the engine checks whether this is the third in a row of its kind and, if
+  // so, writes a rule proposal. A proposal never changes behaviour until the owner accepts it.
+  const result = await writeLedger((store) => {
+    const resolved = resolveQueued(
+      store,
+      actionId,
+      resolution,
+      `api:${caller}`,
+    );
+    return {
+      ...resolved,
+      proposed:
+        resolved.ok && resolution === "approved"
+          ? proposeRules(store).map((rule) => rule.id)
+          : [],
+    };
+  });
+  if (!result.ok)
+    return bad(result.reason === "Already resolved" ? 409 : 404, result.reason);
+  return ok({
+    actionId,
+    resolution,
+    proposedRules: result.proposed,
+    grant: result.grant
+      ? { grantId: result.grant.grantId, expiresAt: result.grant.expiresAt }
+      : null,
+  });
+}
+
+function answer(id: string, answerTo: "accepted" | "dismissed") {
+  const result = answerRule(id, answerTo);
+  if (!result.ok)
+    return bad(result.reason === "No such rule" ? 404 : 409, result.reason);
+  return ok({ rule: result.rule });
+}
+
+async function undo(actionId: string, caller: string) {
+  const result = await writeLedger((store) =>
+    performUndo(store, actionId, `api:${caller}`),
+  );
+  if (!result.ok)
+    return bad(result.status === "missing" ? 404 : 409, result.reason);
+  return ok({
+    actionId,
+    undo: result.strategy,
+    executed: true,
+    restored: result.restored,
+    removed: result.removed,
+  });
 }
 
 async function ask(body: unknown, caller: string) {
@@ -231,18 +339,103 @@ export function apiRoutes(options: {
         return ok(await costReport(days, by as GroupBy));
       },
     },
-    // Phase 4 fills these; empty lists mean "none yet", not "unsupported".
     {
       method: "GET",
       path: "/queue",
       scope: "read",
-      handler: () => ok({ items: [] }),
+      handler: async () =>
+        ok({ items: await readLedger((store) => listQueue(store), []) }),
     },
     {
       method: "GET",
       path: "/actions",
       scope: "read",
-      handler: () => ok({ items: [] }),
+      handler: async () =>
+        ok({ items: await readLedger((store) => listActions(store), []) }),
+    },
+    {
+      method: "POST",
+      path: "/queue/:id/approve",
+      scope: "act",
+      handler: ({ params, caller }) => resolve(params.id, "approved", caller),
+    },
+    {
+      method: "POST",
+      path: "/queue/:id/reject",
+      scope: "act",
+      handler: ({ params, caller }) => resolve(params.id, "rejected", caller),
+    },
+    {
+      method: "GET",
+      path: "/pause",
+      scope: "read",
+      handler: async () => ok(pauseState()),
+    },
+    {
+      method: "POST",
+      path: "/pause",
+      scope: "act",
+      handler: ({ body, caller }) => {
+        const reason = (body as { reason?: unknown } | null)?.reason;
+        const state = pause(
+          `api:${caller}`,
+          typeof reason === "string" ? reason : undefined,
+        );
+        options.events.publish({ type: "paused", data: state });
+        return ok(state);
+      },
+    },
+    {
+      method: "POST",
+      path: "/resume",
+      scope: "act",
+      handler: () => {
+        const state = resume();
+        options.events.publish({ type: "resumed", data: state });
+        return ok(state);
+      },
+    },
+    {
+      method: "GET",
+      path: "/caps",
+      scope: "read",
+      handler: async () => ok(await spendCapStatus()),
+    },
+    {
+      method: "POST",
+      path: "/caps/:profile/lift",
+      scope: "act",
+      handler: ({ params }) => {
+        const state = liftProfile(params.profile);
+        if (!state)
+          return bad(404, "No spend-cap pause for that profile today");
+        options.events.publish({ type: "cap-lifted", data: state });
+        return ok(state);
+      },
+    },
+    {
+      method: "GET",
+      path: "/rules",
+      scope: "read",
+      handler: async () => ok({ items: listRules() }),
+    },
+    {
+      method: "POST",
+      path: "/rules/:id/accept",
+      scope: "act",
+      handler: ({ params }) => answer(params.id, "accepted"),
+    },
+    {
+      method: "POST",
+      path: "/rules/:id/dismiss",
+      scope: "act",
+      handler: ({ params }) => answer(params.id, "dismissed"),
+    },
+    {
+      method: "POST",
+      path: "/actions/:id/undo",
+      scope: "act",
+      handler: ({ params, caller }) => undo(params.id, caller),
     },
     {
       method: "POST",

@@ -121,6 +121,8 @@ export interface SessionStorePort {
   ): void;
   appendEvent(sessionId: string, type: string, data: string): SessionEvent;
   listEvents(sessionId: string): SessionEvent[];
+  // Events of the given types across all sessions, oldest first (T-345: the decision ledger).
+  listEventsByType(types: string[]): SessionEvent[];
   scanCaptureItems(sessionId?: string): number;
   listCaptureItems(status?: string): CaptureItem[];
   getCaptureItem(captureId: number): CaptureItem | null;

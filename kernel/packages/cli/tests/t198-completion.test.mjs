@@ -77,17 +77,28 @@ test("ocean operate routes deterministic natural-language reads through the Ocea
   assert.equal(output.records[0].provenance, "task");
 });
 
-test("ocean operate routes durable capture to the guarded path and refuses without approval", () => {
-  const result = spawnSync(
-    process.execPath,
-    ["dist/main.js", "operate", "save", "this"],
-    { encoding: "utf8" },
+test("ocean operate runs a write through the decision engine; a failed write is logged as failed", () => {
+  const root = fs.realpathSync(
+    fs.mkdtempSync(path.join(os.tmpdir(), "ocean-t198-write-")),
   );
+  const run = () =>
+    spawnSync(
+      process.execPath,
+      [path.resolve("dist/main.js"), "operate", "save", "this"],
+      {
+        cwd: root,
+        env: { ...process.env, OCEAN_ROOT: root },
+        encoding: "utf8",
+      },
+    );
+  const result = run();
   assert.equal(result.status, 2, result.stderr);
   const output = JSON.parse(result.stdout);
   assert.equal(output.operation, "memory.write");
   assert.equal(output.ok, false);
-  assert.match(output.reason, /no explicit approval/i);
+  // The engine granted the write (high confidence, reversible); the operation itself refused it.
+  assert.equal(output.decision.allowed, true);
+  assert.match(output.reason, /record slug is missing/i);
 });
 
 test("corrections are additive evidence and never overwrite the original record", async () => {

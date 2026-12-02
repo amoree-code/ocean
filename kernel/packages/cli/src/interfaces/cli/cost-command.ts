@@ -11,15 +11,17 @@ import {
   scanTranscripts,
   summarizeSpend,
 } from "../../application/spend/claude-spend.js";
+import {
+  checkSpendCaps,
+  spendCapStatus,
+} from "../../application/spend/spend-caps.js";
+import { transcriptsRoot } from "../../application/spend/spend-sources.js";
+import { defaultNotify } from "../../composition/notify.js";
 
 const usage =
-  "Usage: ocean cost [--days N] [--by day|hour|client|project|model|session|kind] [--json]";
+  "Usage: ocean cost [--days N] [--by day|hour|client|project|model|session|kind] [--json] | ocean cost --caps [--json]";
 
-// Where the Claude clients keep transcripts and the Desktop app keeps its plan meter. Both can
-// be moved for a test or another machine.
-const transcriptsRoot = () =>
-  process.env.OCEAN_CLAUDE_PROJECTS ??
-  path.join(homedir(), ".claude", "projects");
+// Where the Desktop app keeps its plan meter; can be moved for a test or another machine.
 const meterFile = () =>
   process.env.OCEAN_CLAUDE_METER ??
   path.join(
@@ -134,7 +136,7 @@ export async function costReport(
 export async function runCostCommand(args: string[]): Promise<void> {
   const days = Number(option(args, "--days") ?? 7);
   const by = (option(args, "--by") ?? "day") as GroupBy;
-  const known = new Set(["--days", "--by", "--json"]);
+  const known = new Set(["--days", "--by", "--json", "--caps"]);
   const stray = args.filter((arg, index) =>
     arg.startsWith("-") ? !known.has(arg) : !known.has(args[index - 1]),
   );
@@ -147,6 +149,28 @@ export async function runCostCommand(args: string[]): Promise<void> {
   ) {
     console.error(usage);
     process.exitCode = 1;
+    return;
+  }
+  if (args.includes("--caps")) {
+    // Evaluates the caps now (pausing a profile over its cap, like the service does) and prints.
+    await checkSpendCaps(defaultNotify);
+    const status = await spendCapStatus();
+    console.log(
+      args.includes("--json")
+        ? JSON.stringify(status, null, 2)
+        : [
+            `Spend caps, ${status.day}`,
+            ...status.items.map(
+              (item) =>
+                `  ${item.profile}: ${money(item.spentUsd)} of ${item.capUsd === null ? "no cap" : money(item.capUsd)} (${item.state})`,
+            ),
+            ...(status.items.length
+              ? []
+              : [
+                  "  nothing to show: no spend today, or no caps set (bridge/config/spend-caps.json)",
+                ]),
+          ].join("\n"),
+    );
     return;
   }
   const report = await costReport(days, by);

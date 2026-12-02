@@ -39,6 +39,7 @@ import { emitHook } from "../sessions/hooks/lifecycle-hooks.js";
 import { finalizeSession } from "../sessions/session-closeout.js";
 import { sessionProjectId } from "../sessions/session-projects.js";
 import { resolveSessionTask } from "../tasks/session-task.js";
+import { assertNotPaused } from "./decision/pause.js";
 import {
   assemblePrompt,
   formatActiveLessons,
@@ -71,6 +72,7 @@ export async function runAgent(
   request: AgentRunRequest,
   deps: AgentRuntimeDeps,
 ): Promise<Session> {
+  assertNotPaused(request.profileName);
   const execute = deps.executeProvider;
   const profile = selectProfileClient(
     await deps.loadProfile(request.profileName),
@@ -379,11 +381,13 @@ export async function resumeAgent(
   deps: AgentRuntimeDeps,
   runContract?: RunContract,
 ): Promise<Session> {
+  assertNotPaused();
   const execute = deps.executeProvider;
   const sessionStore = await deps.openStore();
   try {
     const existing = sessionStore.get(sessionId);
     if (!existing) throw new Error(`Session not found: ${sessionId}`);
+    assertNotPaused(existing.profile);
     if (existing.provider !== "claude" || !existing.providerSessionId) {
       throw new Error(
         `Provider does not support resume yet: ${existing.provider}`,

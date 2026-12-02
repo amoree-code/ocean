@@ -749,6 +749,32 @@ export class SessionStore implements SessionStorePort {
       });
   }
 
+  listEventsByType(types: string[]): SessionEvent[] {
+    if (!types.length) return [];
+    const marks = types.map(() => "?").join(",");
+    return this.database
+      .prepare(
+        `SELECT event_id, session_id, type, data, created_at FROM session_events WHERE type IN (${marks}) ORDER BY event_id`,
+      )
+      .all(...types)
+      .map((row) => {
+        const event = row as {
+          event_id: number;
+          session_id: string;
+          type: string;
+          data: string;
+          created_at: string;
+        };
+        return {
+          eventId: event.event_id,
+          sessionId: event.session_id,
+          type: event.type,
+          data: event.data,
+          createdAt: event.created_at,
+        };
+      });
+  }
+
   scanCaptureItems(sessionId?: string): number {
     const query = sessionId
       ? `SELECT event_id FROM session_events WHERE session_id = ? AND type = 'user_input'

@@ -44,6 +44,7 @@ import {
   relativeToOcean,
   requireAbsentTarget,
 } from "./record-io.js";
+import { captureBeforeWrite } from "./write-capture.js";
 
 const TASK_FIELDS = ["id", "title", "state", "goal", "priority", "updated_at"];
 const MUTABLE_TASK_FIELDS = [
@@ -243,6 +244,7 @@ export async function taskCreate(
       today,
     });
     try {
+      await captureBeforeWrite(target.value);
       await mkdir(path.dirname(target.value), { recursive: true });
       const bytes = await atomicWrite(target.value, source);
       return {
@@ -348,6 +350,7 @@ export async function taskUpdate(
       "write refused: patch did not match any existing frontmatter field",
     );
 
+  await captureBeforeWrite(target.value);
   const bytes = await atomicWrite(target.value, updated);
   return {
     operation: "task.update",
