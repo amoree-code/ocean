@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.3.0
+
+- feat(work): T-346 work engine — every run (schedule, task loop, workflow, ask) has a state in `GET /runs` (queued, running, waiting-approval, done, failed, cancelled, skipped; `POST /runs/:id/cancel|retry`); a workflow is a Markdown file in `bridge/workflows/<id>.md` whose steps (agent, command, approval, notify) each go through the decision check (`ocean workflows list|test|run|approve|cancel|retry|enable|disable|fire|templates|install|create`); it starts from `manual`, `every <n><unit>`, `event <name>`, `webhook <name>`, `composio <slug>` or `file <path>`, with one open run per workflow and a 24 h `max_runs` ceiling; four templates (`morning-brief`, `pr-merge-sync`, `failure-triage`, `weekly-review`) install switched off; a failed run follows `on_fail`: `stop`, `escalate` (a note in `00-inbox/escalations/` and a failure record) or `retry` (30 s, then x4 up to an hour, up to `retries`, then escalate), and the same failure twice in a row stops and escalates (#388)
+
 ## 3.2.0
 
 - feat(cli): T-345 decision engine — an action runs on its own only when it is reversible, costs no money, adds no outside recipient and confidence is at least 0.8, otherwise it waits in a queue (`GET /queue /actions`, `POST /queue/:id/approve|reject`); auto actions are logged with a 24 h undo and a pre-image snapshot (`POST /actions/:id/undo` restores it, and refuses if a file changed since); three identical approvals propose a rule in `bridge/rules/` that waives low confidence only; `POST /pause` and `POST /resume` stop every write, run, schedule and loop; `bridge/config/spend-caps.json` sets a USD cap per profile per day from `ocean cost`, a profile at its cap is paused for the day and you are notified (`GET /caps`, `POST /caps/:profile/lift`, `ocean cost --caps`); `ocean operate` now auto-runs a high-confidence write, and `task.complete`, `project.create` and `project.update` always queue (#387)
