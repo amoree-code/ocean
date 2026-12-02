@@ -166,7 +166,9 @@ export async function runCostCommand(args: string[]): Promise<void> {
             ),
             ...(status.items.length
               ? []
-              : ["  no caps set (bridge/config/spend-caps.json)"]),
+              : [
+                  "  nothing to show: no spend today, or no caps set (bridge/config/spend-caps.json)",
+                ]),
           ].join("\n"),
     );
     return;
