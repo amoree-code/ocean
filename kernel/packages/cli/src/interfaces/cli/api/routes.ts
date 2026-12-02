@@ -45,6 +45,7 @@ import {
   createGatewayHandler,
   unscopedGatewayToken,
 } from "../../../application/gateway/webhook-gateway.js";
+import { listSchedules } from "../../../application/scheduler/local-scheduler.js";
 import {
   GROUPS,
   type GroupBy,
@@ -378,6 +379,29 @@ export function apiRoutes(options: {
       scope: "read",
       handler: async () =>
         ok({ items: await readLedger((store) => listQueue(store), []) }),
+    },
+    {
+      // What runs next on its own: every saved schedule, soonest first. The prompt text is not
+      // exposed here (it can hold private instructions); only when, for whom and why it stopped.
+      method: "GET",
+      path: "/schedule",
+      scope: "read",
+      handler: async () => {
+        const schedules = await listSchedules();
+        const items = schedules
+          .map((item) => ({
+            id: item.id,
+            profile: item.profile,
+            enabled: item.enabled,
+            intervalMs: item.intervalMs,
+            nextRunAt: item.nextRunAt,
+            ...(item.stoppedReason
+              ? { stoppedReason: item.stoppedReason }
+              : {}),
+          }))
+          .sort((a, b) => a.nextRunAt.localeCompare(b.nextRunAt));
+        return ok({ items });
+      },
     },
     {
       method: "GET",

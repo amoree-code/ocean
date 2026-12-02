@@ -241,10 +241,12 @@ test("api: every read route answers with a valid token", async () => {
       "/queue",
       "/actions",
       "/runs",
+      "/schedule",
     ]) {
       const { status } = await get(route);
       assert.equal(status, 200, route);
     }
+    assert.deepEqual((await get("/schedule")).body, { items: [] });
     assert.equal((await get("/profiles")).body.profiles[0].name, "helper");
     assert.equal((await get("/profiles/ghost")).status, 404);
     assert.deepEqual((await get("/sessions")).body, { sessions: [] });

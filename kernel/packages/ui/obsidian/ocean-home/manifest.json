@@ -1,0 +1,9 @@
+{
+  "id": "ocean-home",
+  "name": "Ocean Home",
+  "version": "0.1.0",
+  "minAppVersion": "1.5.0",
+  "description": "Ocean Home dashboard: live data from the local Ocean API and your vault.",
+  "author": "Ocean",
+  "isDesktopOnly": true
+}
