@@ -51,14 +51,17 @@ const createWebhookGateway = (cwd, secret, execute) =>
   createWebhookGatewayRaw(cwd, secret, rt(execute));
 
 const mainScript = path.join(import.meta.dirname, "..", "dist", "main.js");
+// A service started by a test must not read or write the machine's keychain (it can block on a
+// runner with no login keychain) or claim a fixed port.
+const API_ENV = { OCEAN_API_TOKEN: "test-token", OCEAN_API_PORT: "0" };
 
 test("service stays running until signaled, then exits cleanly", async () => {
   const child = spawn(process.execPath, [mainScript, "service"], {
     stdio: "pipe",
     env:
       process.platform === "win32"
-        ? { ...process.env, OCEAN_SERVICE_TEST_SHUTDOWN_MS: "100" }
-        : process.env,
+        ? { ...process.env, ...API_ENV, OCEAN_SERVICE_TEST_SHUTDOWN_MS: "100" }
+        : { ...process.env, ...API_ENV },
   });
   let stdout = "";
   child.stdout.on("data", (chunk) => {
@@ -106,6 +109,7 @@ test("service starts the daily pull; OCEAN_NO_PULL_ON_START=1 turns it off", asy
         HOME: home,
         USERPROFILE: home,
         OCEAN_ROOT: root,
+        ...API_ENV,
         OCEAN_SERVICE_TEST_SHUTDOWN_MS: "8000",
         ...extra,
       },

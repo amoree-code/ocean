@@ -13,6 +13,8 @@ import { oceanEnv, oceanPath, SYSTEM_DIR } from "@ocean/core/shared/paths.js";
 const SERVICE = "ocean-api";
 const ACCOUNT = "ocean";
 const run = promisify(execFile);
+// A keychain that waits on a prompt must not stall the service: give up and use the file.
+const KEYCHAIN_TIMEOUT_MS = 5_000;
 
 export type Keychain = {
   get(): Promise<string | null>;
@@ -22,14 +24,11 @@ export type Keychain = {
 const darwinKeychain: Keychain = {
   async get() {
     try {
-      const { stdout } = await run("security", [
-        "find-generic-password",
-        "-s",
-        SERVICE,
-        "-a",
-        ACCOUNT,
-        "-w",
-      ]);
+      const { stdout } = await run(
+        "security",
+        ["find-generic-password", "-s", SERVICE, "-a", ACCOUNT, "-w"],
+        { timeout: KEYCHAIN_TIMEOUT_MS },
+      );
       return stdout.trim() || null;
     } catch {
       return null;
@@ -37,16 +36,20 @@ const darwinKeychain: Keychain = {
   },
   async set(token) {
     try {
-      await run("security", [
-        "add-generic-password",
-        "-U",
-        "-s",
-        SERVICE,
-        "-a",
-        ACCOUNT,
-        "-w",
-        token,
-      ]);
+      await run(
+        "security",
+        [
+          "add-generic-password",
+          "-U",
+          "-s",
+          SERVICE,
+          "-a",
+          ACCOUNT,
+          "-w",
+          token,
+        ],
+        { timeout: KEYCHAIN_TIMEOUT_MS },
+      );
       return true;
     } catch {
       return false;
@@ -58,13 +61,11 @@ const darwinKeychain: Keychain = {
 const linuxKeychain: Keychain = {
   async get() {
     try {
-      const { stdout } = await run("secret-tool", [
-        "lookup",
-        "service",
-        SERVICE,
-        "account",
-        ACCOUNT,
-      ]);
+      const { stdout } = await run(
+        "secret-tool",
+        ["lookup", "service", SERVICE, "account", ACCOUNT],
+        { timeout: KEYCHAIN_TIMEOUT_MS },
+      );
       return stdout.trim() || null;
     } catch {
       return null;
@@ -82,7 +83,7 @@ const linuxKeychain: Keychain = {
           "account",
           ACCOUNT,
         ],
-        { stdio: ["pipe", "ignore", "ignore"] },
+        { stdio: ["pipe", "ignore", "ignore"], timeout: KEYCHAIN_TIMEOUT_MS },
       );
       child.on("error", () => resolve(false));
       child.on("close", (code) => resolve(code === 0));

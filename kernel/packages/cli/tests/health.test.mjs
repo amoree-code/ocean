@@ -4,6 +4,7 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
+import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import {
   failureIdFor,
@@ -230,7 +231,7 @@ test("serviceStatus asks the manager and never starts anything", async () => {
 });
 
 test("`ocean service bogus` is rejected instead of starting a second runtime", async () => {
-  const main = new URL("../dist/main.js", import.meta.url).pathname;
+  const main = fileURLToPath(new URL("../dist/main.js", import.meta.url));
   await assert.rejects(
     promisify(execFile)(process.execPath, [main, "service", "bogus"], {
       timeout: 20_000,
