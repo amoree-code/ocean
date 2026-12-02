@@ -56,7 +56,8 @@ module.exports = {
   ],
   options: {
     doNotFollow: { path: "node_modules" },
-    exclude: { path: "(^|/)(dist|node_modules)/" },
+    // packages/ui/src is a browser/Obsidian script that Obsidian itself provides `obsidian` to.
+    exclude: { path: "(^|/)(dist|node_modules)/|^packages/ui/" },
     tsPreCompilationDeps: true,
     combinedDependencies: true,
     // Each @ocean/* package exports a "source" condition pointing at src/*.ts, so

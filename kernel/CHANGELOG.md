@@ -7,6 +7,9 @@ with `!` (`feat!: …`). Each push to `main` releases what is under Unreleased (
 
 ## Unreleased
 
+- feat(ui): Ocean Home dashboard as an Obsidian plugin in `packages/ui` — live panels, CUSTOMIZE mode (drag, corner resize, field toggles, templates), and auto, dark, paper and high-contrast themes; install with `node packages/ui/build.mjs --vault <vault>` and no build tools
+- feat(cli): `GET /schedule` (read scope) lists the local schedules (id, profile, enabled, interval, next run) without exposing prompt text
+
 ## 3.3.0 (2026-12-02)
 
 - feat(work): T-346 work engine — every run (schedule, task loop, workflow, ask) has a state in `GET /runs` (queued, running, waiting-approval, done, failed, cancelled, skipped; `POST /runs/:id/cancel|retry`); a workflow is a Markdown file in `bridge/workflows/<id>.md` whose steps (agent, command, approval, notify) each go through the decision check (`ocean workflows list|test|run|approve|cancel|retry|enable|disable|fire|templates|install|create`); it starts from `manual`, `every <n><unit>`, `event <name>`, `webhook <name>`, `composio <slug>` or `file <path>`, with one open run per workflow and a 24 h `max_runs` ceiling; four templates (`morning-brief`, `pr-merge-sync`, `failure-triage`, `weekly-review`) install switched off; a failed run follows `on_fail`: `stop`, `escalate` (a note in `00-inbox/escalations/` and a failure record) or `retry` (30 s, then x4 up to an hour, up to `retries`, then escalate), and the same failure twice in a row stops and escalates (#388)

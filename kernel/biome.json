@@ -9,6 +9,7 @@
       "!!graphify-out",
       "!!packages/cli/tests/_tmp",
       "!!bridge",
+      "!!packages/ui/obsidian",
       "!!.claude/helpers",
       "!!.cursor/hooks",
       "!!.claude/settings.json",
@@ -33,5 +34,24 @@
     "formatter": {
       "quoteStyle": "double"
     }
-  }
+  },
+  "overrides": [
+    {
+      "includes": ["packages/ui/src/**"],
+      "linter": {
+        "rules": {
+          "correctness": {
+            "noUnusedVariables": "off",
+            "noUnusedFunctionParameters": "off"
+          },
+          "style": {
+            "noDescendingSpecificity": "off"
+          },
+          "complexity": {
+            "noImportantStyles": "off"
+          }
+        }
+      }
+    }
+  ]
 }

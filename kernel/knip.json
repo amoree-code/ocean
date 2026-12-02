@@ -24,6 +24,10 @@
     "packages/context": {
       "project": ["src/**/*.ts"]
     },
+    "packages/ui": {
+      "entry": ["build.mjs"],
+      "project": ["build.mjs"]
+    },
     "packages/work": {
       "project": ["src/**/*.ts"]
     },

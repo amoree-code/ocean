@@ -1,0 +1,17 @@
+{
+  "name": "@ocean/ui",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Ocean Home dashboard UI: one renderer, themes, and the Obsidian plugin build.",
+  "files": [
+    "src",
+    "avatars",
+    "obsidian",
+    "build.mjs"
+  ],
+  "scripts": {
+    "build": "node build.mjs",
+    "check": "node build.mjs --check"
+  }
+}
