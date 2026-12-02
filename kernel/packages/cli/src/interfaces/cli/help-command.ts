@@ -3,7 +3,7 @@ const commandGroups = [
     "Workspace",
     "setup, uninstall, doctor, policy, context, project, tasks, sessions",
   ],
-  ["Execution", "run, profiles, schedule, service, cost"],
+  ["Execution", "run, profiles, schedule, workflows, service, cost"],
   ["Providers", "clients, connectors, mcp, skills, browser"],
   ["Knowledge", "memory, capture, day, health, obsidian"],
   [
@@ -65,6 +65,10 @@ export const commandHelp: Record<string, [summary: string, usage: string]> = {
   schedule: [
     "Add, list and run scheduled agent runs.",
     "ocean schedule list|add <id> <profile> <interval-ms> --verify <cmd> --max-runs N --budget-tokens N --no-progress N --escalate inbox <prompt>|enable|disable|run-due|run-now|worker-once|worker",
+  ],
+  workflows: [
+    "List workflow files, or dry-run one: shows what each step would do and which way the decision check sends it. Executes nothing.",
+    "ocean workflows list | test <id>",
   ],
   service: [
     "Run the background service in the foreground (setup's login entry starts it); webhook serves the local gateway on 127.0.0.1.",
