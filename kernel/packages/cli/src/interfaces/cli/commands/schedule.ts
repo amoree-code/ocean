@@ -1,9 +1,16 @@
+import { appendFile, mkdir } from "node:fs/promises";
+import path from "node:path";
 import {
   GUARD_FLAGS,
   type LoopGuard,
   parseGuardFlags,
 } from "@ocean/core/domain/runs/loop-guard.js";
-import { oceanEnv, oceanRoot } from "@ocean/core/shared/paths.js";
+import {
+  oceanEnv,
+  oceanPath,
+  oceanRoot,
+  SYSTEM_DIR,
+} from "@ocean/core/shared/paths.js";
 import {
   listSchedules,
   runDueSchedules,
@@ -42,15 +49,29 @@ export async function commandSchedule(): Promise<void> {
         console.error(error instanceof Error ? error.message : String(error));
         process.exitCode = 1;
       }
-  } else if (action === "run-due")
-    console.log(
-      JSON.stringify(
-        { ran: await runDueSchedules(oceanRoot(), defaultAgentRuntime) },
-        null,
-        2,
-      ),
-    );
-  else if (action === "worker-once")
+  } else if (action === "run-due") {
+    // The service runs this with its output discarded, so every outcome (ran, or why it threw) is
+    // also appended to bridge/state/schedule-runs.log, where a schedule that never runs can be
+    // diagnosed (T-344: scholarship-watch was 66 h late with nothing to read).
+    let outcome: { ran: string[] } | { error: string };
+    try {
+      outcome = {
+        ran: await runDueSchedules(oceanRoot(), defaultAgentRuntime),
+      };
+    } catch (error) {
+      outcome = {
+        error: error instanceof Error ? error.message : String(error),
+      };
+      process.exitCode = 1;
+    }
+    console.log(JSON.stringify(outcome, null, 2));
+    const log = oceanPath(SYSTEM_DIR, "state", "schedule-runs.log");
+    await mkdir(path.dirname(log), { recursive: true });
+    await appendFile(
+      log,
+      `${JSON.stringify({ at: new Date().toISOString(), ...outcome })}\n`,
+    ).catch(() => undefined);
+  } else if (action === "worker-once")
     console.log(
       JSON.stringify(
         { ran: await runSchedulerWorkerOnce(oceanRoot(), defaultAgentRuntime) },

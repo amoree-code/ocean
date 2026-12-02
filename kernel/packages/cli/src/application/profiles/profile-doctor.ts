@@ -22,6 +22,7 @@ type ProfileFinding = {
   kind:
     | "unknown-profile"
     | "unrouted-project"
+    | "mostly-unrouted"
     | "recurring-secondary"
     | "task-override";
   count: number;
@@ -35,6 +36,8 @@ export type ProfileDoctorReport = {
   days: number;
   lines: number;
   sessions: number;
+  // Messages that moved a session off base by their own words (source `prompt`).
+  rerouted: number;
   tasks: number;
   unreadable: number;
   byProfile: Record<string, number>;
@@ -44,6 +47,8 @@ export type ProfileDoctorReport = {
 
 // A pattern has to repeat before it is a finding: one odd session is noise.
 const REPEAT = 3;
+// Fewer sessions than this in a week is too few to call a trend.
+const MOSTLY_MIN = 5;
 
 const bump = (counts: Record<string, number>, key: string) => {
   counts[key] = (counts[key] ?? 0) + 1;
@@ -66,6 +71,7 @@ export function profileDoctor(
     days,
     lines: 0,
     sessions: 0,
+    rerouted: 0,
     tasks: 0,
     unreadable: 0,
     byProfile: {},
@@ -79,6 +85,10 @@ export function profileDoctor(
     { sessions: number; unmatched: number; secondary: Record<string, number> }
   >();
   const overrides: Record<string, string[]> = {};
+  // The last 7 days, for the alert: sessions and those routed by nothing at all.
+  const weekSince = (options.now ?? new Date()).getTime() - 7 * 86_400_000;
+  let weekSessions = 0;
+  let weekUnrouted = 0;
   for (const raw of text.split("\n")) {
     if (!raw.trim()) continue;
     let line: SelectionLine;
@@ -90,6 +100,10 @@ export function profileDoctor(
     }
     const at = line.ts ? Date.parse(line.ts) : Number.NaN;
     if (Number.isNaN(at) || at < since) continue;
+    if (line.source === "prompt") {
+      report.rerouted += 1;
+      continue;
+    }
     report.lines += 1;
     const profile = line.profile ?? "?";
     bump(report.byProfile, profile);
@@ -104,6 +118,10 @@ export function profileDoctor(
       continue;
     }
     report.sessions += 1;
+    if (at >= weekSince) {
+      weekSessions += 1;
+      if (line.confidence === "none") weekUnrouted += 1;
+    }
     bump(report.byConfidence, line.confidence ?? "?");
     const project = line.project;
     if (!project || project === "unbound") continue;
@@ -142,6 +160,14 @@ export function profileDoctor(
           suggestion: `add ${secondary} to ${project}'s project.json profiles so its tools are there from the start`,
         });
   }
+  if (weekSessions >= MOSTLY_MIN && weekUnrouted / weekSessions > 0.5)
+    report.findings.push({
+      kind: "mostly-unrouted",
+      count: weekUnrouted,
+      detail: `${weekUnrouted} of ${weekSessions} sessions in the last 7 days matched no profile and fell back to base`,
+      suggestion:
+        "run `ocean project register --profiles` to bind projects to a profile, and fill `signals` in the profiles that have none",
+    });
   for (const [pair, tasks] of Object.entries(overrides))
     if (tasks.length >= 2)
       report.findings.push({

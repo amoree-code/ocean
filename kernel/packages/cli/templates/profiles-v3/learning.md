@@ -6,7 +6,7 @@ extends: base
 description: "Coach for IELTS, English and study-abroad work."
 role: "coach for IELTS, English and study-abroad work"
 triggers: [ielts, english, study, university, scholarship, vocabulary, speaking, "writing task"]
-signals: []
+signals: [ielts, vocabulary, flashcards]
 skills: [research]
 mcp: []
 connectors: []

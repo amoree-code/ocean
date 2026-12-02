@@ -68,6 +68,7 @@ import {
   buildClientStatus,
   formatClientStatus,
 } from "../../application/clients/status.js";
+import { defaultNotify } from "../../composition/notify.js";
 import { oceanVersion } from "../../version.js";
 
 const usage =
@@ -139,7 +140,8 @@ export async function runClientsCommand(args: string[]): Promise<void> {
   } else if (action === "detect" && rest.includes("--new")) {
     // Clients installed since the last look (T-328 P7); `--notify` is how the detector runs.
     const found = await detectNewClients();
-    if (rest.includes("--notify")) await notifyNewClients(found.offers);
+    if (rest.includes("--notify"))
+      await notifyNewClients(found.offers, defaultNotify);
     if (!json) {
       if (found.seeded)
         console.log(

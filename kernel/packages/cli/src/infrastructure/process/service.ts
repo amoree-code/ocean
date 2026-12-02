@@ -125,6 +125,22 @@ function startBackgroundSchedules(): void {
   }
 }
 
+// The daily health check (T-344): telemetry over the sessions, a failure record for each new
+// recurring error, and the saved report. It returns at once when today's check has run.
+function startBackgroundHealth(): void {
+  if (process.env.OCEAN_NO_PULL_ON_START === "1") return;
+  try {
+    spawn(process.execPath, [process.argv[1], "health", "check", "--if-due"], {
+      detached: true,
+      stdio: "ignore",
+    })
+      .on("error", () => {})
+      .unref();
+  } catch {
+    // the next tick runs it
+  }
+}
+
 // Task state follows linked GitHub PRs (open → in-qa, merged → done via the completion gate).
 // Session starts run it in the background; it needs `gh` and never blocks the session.
 export function startBackgroundTaskSync(): void {
@@ -307,8 +323,73 @@ export async function ensureService(
   }
 }
 
-export async function runService(shutdownAfterMs?: number): Promise<void> {
+export type ServiceStatus = {
+  platform: NodeJS.Platform;
+  installed: boolean;
+  running: boolean | null;
+  pid: number | null;
+};
+
+// What the service manager says about the installed service, without starting anything (T-344:
+// `ocean service status` used to fall through to `runService` and became a second runtime).
+// `running` is null where there is no manager to ask (Windows). Never throws.
+export async function serviceStatus(
+  options: ServiceOptions = {},
+): Promise<ServiceStatus> {
+  const context = serviceContext(options);
+  const { platform } = context;
+  const answer = (command: string, args: string[]) =>
+    context.run(command, args).then(
+      (result) => (result as { stdout?: string } | undefined)?.stdout ?? "",
+      () => null,
+    );
+  if (platform === "darwin") {
+    if (!existsSync(context.plist))
+      return { platform, installed: false, running: false, pid: null };
+    const printed = await answer("launchctl", ["print", context.label]);
+    const pid = Number(/\bpid = (\d+)/.exec(printed ?? "")?.[1]);
+    return {
+      platform,
+      installed: true,
+      running: printed !== null && Number.isFinite(pid),
+      pid: Number.isFinite(pid) ? pid : null,
+    };
+  }
+  if (platform === "linux") {
+    if (!existsSync(context.unit))
+      return { platform, installed: false, running: false, pid: null };
+    const shown = await answer("systemctl", [
+      "--user",
+      "show",
+      "ocean.service",
+      "--property=ActiveState,MainPID",
+    ]);
+    const pid = Number(/MainPID=(\d+)/.exec(shown ?? "")?.[1]);
+    return {
+      platform,
+      installed: true,
+      running: /ActiveState=active/.test(shown ?? ""),
+      pid: pid > 0 ? pid : null,
+    };
+  }
+  return { platform, installed: false, running: null, pid: null };
+}
+
+// `extras.startApi` lets the interface layer serve the local API from the service process; it
+// returns how to stop it, or null when it did not start.
+export async function runService(
+  shutdownAfterMs?: number,
+  extras: { startApi?: () => Promise<(() => Promise<void>) | null> } = {},
+): Promise<void> {
   const controller = new AbortController();
+  let stopApi: (() => Promise<void>) | null = null;
+  try {
+    stopApi = (await extras.startApi?.()) ?? null;
+  } catch (error) {
+    console.error(
+      `Local API unavailable: ${error instanceof Error ? error.message : String(error)}`,
+    );
+  }
   let watcher: Promise<void> | undefined;
   try {
     const connection = await loadObsidianConnection();
@@ -333,10 +414,12 @@ export async function runService(shutdownAfterMs?: number): Promise<void> {
   startBackgroundPull();
   startBackgroundRhythm();
   startBackgroundSchedules();
+  startBackgroundHealth();
   const dailyPull = setInterval(() => {
     startBackgroundPull();
     startBackgroundRhythm();
     startBackgroundSchedules();
+    startBackgroundHealth();
   }, HOUR_MS);
   startAutoReindex();
   const autoReindex = setInterval(startAutoReindex, REINDEX_CHECK_MS);
@@ -372,6 +455,7 @@ export async function runService(shutdownAfterMs?: number): Promise<void> {
     if (shutdownAfterMs !== undefined)
       testShutdown = setTimeout(() => shutdown("timer"), shutdownAfterMs);
   });
+  await stopApi?.();
   await watcher;
   console.log("Ocean runtime stopped.");
 }

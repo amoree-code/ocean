@@ -362,6 +362,45 @@ test("persists and runs a due local schedule once", async () => {
   delete process.env.OCEAN_ROOT;
 });
 
+test("a guarded schedule runs on a profile that needs approval", async () => {
+  const root = await mkdtemp(
+    path.join(os.tmpdir(), "ocean-schedule-approval-"),
+  );
+  await mkdir(path.join(root, SYSTEM_DIR, "profiles"), { recursive: true });
+  await writeFile(
+    path.join(root, SYSTEM_DIR, "profiles", "gated.json"),
+    JSON.stringify({
+      name: "gated",
+      provider: "claude",
+      model: "sonnet",
+      role: "assistant",
+      governance: { approvalRequired: true },
+    }),
+  );
+  process.env.OCEAN_ROOT = root;
+  try {
+    await saveSchedule({
+      id: "watch",
+      profile: "gated",
+      prompt: "watch",
+      intervalMs: 1000,
+      nextRunAt: new Date(0).toISOString(),
+      enabled: true,
+      guard: GUARD,
+    });
+    assert.deepEqual(
+      await runDueSchedules(root, async () => ({
+        exitCode: 0,
+        events: [],
+        stderr: "",
+      })),
+      ["watch"],
+    );
+  } finally {
+    delete process.env.OCEAN_ROOT;
+  }
+});
+
 test("run-due uses a cross-process lease for concurrent callers", async () => {
   const root = await mkdtemp(path.join(os.tmpdir(), "ocean-schedule-lease-"));
   await mkdir(path.join(root, SYSTEM_DIR, "profiles"), { recursive: true });

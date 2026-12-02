@@ -1,4 +1,3 @@
-import { timingSafeEqual } from "node:crypto";
 import {
   createServer,
   type IncomingMessage,
@@ -6,6 +5,7 @@ import {
 } from "node:http";
 import { actionFingerprint } from "@ocean/core/domain/mcp/mcp-contract.js";
 import type { AgentRuntimeDeps } from "@ocean/core/domain/ports/runtime-ports.js";
+import { sameSecret } from "@ocean/services/api/auth.js";
 import { runAgent } from "@ocean/work/runs/run-agent.js";
 
 type GatewayRequest = {
@@ -24,16 +24,6 @@ export type GatewayAdapter = {
   id: string;
   normalize(input: unknown): GatewayMessage;
 };
-
-function sameSecret(expected: string, actual: string | undefined): boolean {
-  if (actual === undefined) return false;
-  const expectedBytes = Buffer.from(expected);
-  const actualBytes = Buffer.from(actual);
-  return (
-    expectedBytes.length === actualBytes.length &&
-    timingSafeEqual(expectedBytes, actualBytes)
-  );
-}
 
 export const telegramAdapter: GatewayAdapter = {
   id: "telegram",
@@ -70,7 +60,7 @@ export const telegramAdapter: GatewayAdapter = {
   },
 };
 
-function createGatewayHandler(
+export function createGatewayHandler(
   expectedToken: string,
   cwd: string,
   runtime: AgentRuntimeDeps,

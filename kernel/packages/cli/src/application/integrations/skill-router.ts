@@ -4,6 +4,7 @@ import path from "node:path";
 import { clientSkillRoots } from "@ocean/connect/skills/core-skill-sync.js";
 import {
   profileCatalog,
+  recordProfileSelection,
   sessionProfile,
 } from "@ocean/core/profiles/session-profile.js";
 import {
@@ -317,6 +318,17 @@ async function promptProfiles(
       prompt,
       catalog,
     });
+    // A session that sits on base for want of any other signal took its profile from this
+    // message (T-344): one line in the selections log, so the doctor can count it.
+    if (
+      session.confidence === "low" &&
+      session.why.some((line) => line.startsWith("prompt matches "))
+    )
+      await recordProfileSelection({
+        source: "prompt",
+        project: project?.status === "bound" ? project.projectId : "unbound",
+        session,
+      });
     const of = (name: string) =>
       catalog.profiles.find((profile) => profile.name === name);
     const all = [session.primary, ...session.secondary];

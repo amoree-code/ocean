@@ -1,4 +1,7 @@
-import { fillProjectProfiles } from "@ocean/core/profiles/project-profile-fill.js";
+import {
+  fillAllProjectProfiles,
+  fillProjectProfiles,
+} from "@ocean/core/profiles/project-profile-fill.js";
 import { migrateProjectBindings } from "@ocean/core/shared/project-legacy.js";
 import {
   PROJECT_CATEGORIES,
@@ -96,6 +99,8 @@ export async function commandProject(): Promise<void> {
       .filter((binding) => !wanted || binding.category === wanted);
     console.log(JSON.stringify(bindings, null, 2));
     if (errors.length) process.exitCode = 2;
+  } else if (action === "register" && process.argv.includes("--profiles")) {
+    console.log(JSON.stringify(await fillAllProjectProfiles(), null, 2));
   } else if (action === "register") {
     const result = await autoRegisterProject(process.argv[4] ?? process.cwd(), {
       explicit: true,

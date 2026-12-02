@@ -4,6 +4,7 @@ import type { Profile } from "../domain/profiles/profile.js";
 import {
   type ProfileResolution,
   resolveProfile,
+  type TaskSignals,
 } from "../domain/profiles/profile-resolution.js";
 import { oceanPath, SYSTEM_DIR } from "../shared/paths.js";
 import {
@@ -92,6 +93,7 @@ export async function sessionProfile(options: {
   projectId?: string;
   cwd?: string;
   prompt?: string;
+  task?: TaskSignals;
   catalog?: ProfileCatalog;
 }): Promise<SessionProfile> {
   try {
@@ -106,6 +108,7 @@ export async function sessionProfile(options: {
       profiles: catalog.profiles,
       projectProfiles: projectProfilesList,
       signals,
+      task: options.task,
       prompt: options.prompt,
     });
     return {
@@ -178,7 +181,7 @@ export function profileBundle(profile: ProfileSummary): string {
 // Every session choice is one line in bridge/state/profiles/selections.jsonl beside `ocean
 // run`'s task selections (plan §3.2); P5 reads it to find misroutes. Best-effort.
 export async function recordProfileSelection(entry: {
-  source: "hook" | "context";
+  source: "hook" | "context" | "prompt";
   project: string;
   session: SessionProfile;
 }): Promise<void> {
