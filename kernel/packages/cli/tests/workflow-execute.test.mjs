@@ -265,7 +265,7 @@ test("ocean workflows run executes an all-auto workflow and records the run", ()
   mkdirSync(path.join(root, "bridge", "workflows"), { recursive: true });
   writeFileSync(
     path.join(root, "bridge", "workflows", "go.md"),
-    `---\ntrigger: manual\nprofile: p\nsteps:\n  - id: touch\n    kind: command\n    run: touch ${marker}\n    reversible: true\n  - id: tell\n    kind: notify\n    message: done\n---\n`,
+    `---\ntrigger: manual\nprofile: p\nsteps:\n  - id: touch\n    kind: command\n    run: touch ${marker.replaceAll("\\", "/")}\n    reversible: true\n  - id: tell\n    kind: notify\n    message: done\n---\n`,
   );
   const result = spawnSync(process.execPath, [MAIN, "workflows", "run", "go"], {
     env: { ...process.env, OCEAN_ROOT: root },
