@@ -1,5 +1,7 @@
+import { readFileSync } from "node:fs";
 import { isPaused } from "@ocean/work/runs/decision/pause.js";
 import { loadAcceptedRules } from "@ocean/work/runs/decision/rules.js";
+import { draftWorkflow } from "@ocean/work/runs/workflow/draft.js";
 import {
   approveWorkflowRun,
   cancelRun,
@@ -19,7 +21,7 @@ import {
 import { defaultAgentRuntime } from "../../../composition/runtime.js";
 import { fireTrigger, withWorkflowDeps } from "../workflows-runtime.js";
 
-// `ocean workflows list|test <id>|run <id>|approve <id> <run>|retry <id> <run>|fire <event> [json]|cancel <run>|enable <id>|disable <id>|templates|install <template> [id]` (T-346).
+// `ocean workflows list|test <id>|run <id>|approve <id> <run>|retry <id> <run>|fire <event> [json]|cancel <run>|enable <id>|disable <id>|templates|install <template> [id]|create <id> [--yes]` (T-346).
 // `list` and `test` are read-only. `test` is a dry run: it parses the file and shows what each
 // step would do and which way the decision check would send it, and executes nothing. `run`
 // executes; every step goes through the Phase 4 decision check first.
@@ -219,8 +221,44 @@ export async function commandWorkflows(): Promise<void> {
     );
     return;
   }
+  if (action === "create") {
+    const id = process.argv[4];
+    if (!id || id.startsWith("--")) {
+      console.error(
+        "Usage: ocean workflows create <id> [--yes]  (the workflow file on stdin)",
+      );
+      process.exitCode = 1;
+      return;
+    }
+    const save = process.argv.includes("--yes");
+    const result = await draftWorkflow(id, readFileSync(0, "utf8"), { save });
+    if (!result.ok) {
+      console.error(JSON.stringify({ id, problems: result.problems }, null, 2));
+      process.exitCode = 1;
+      return;
+    }
+    console.log(
+      JSON.stringify(
+        {
+          id,
+          saved: result.saved,
+          enabled: false,
+          preview: planWorkflow(result.workflow, {
+            paused: isPaused(result.workflow.profile),
+            rules: loadAcceptedRules(),
+          }),
+          next: result.saved
+            ? `ocean workflows enable ${id}`
+            : "Nothing was saved. Run again with --yes to save it (switched off).",
+        },
+        null,
+        2,
+      ),
+    );
+    return;
+  }
   console.error(
-    "Usage: ocean workflows list|test <id>|run <id>|approve <id> <run-id>|retry <id> <run-id>|fire <event> [json]|cancel <run-id>|enable <id>|disable <id>|templates|install <template> [id]",
+    "Usage: ocean workflows list|test <id>|run <id>|approve <id> <run-id>|retry <id> <run-id>|fire <event> [json]|cancel <run-id>|enable <id>|disable <id>|templates|install <template> [id]|create <id> [--yes]",
   );
   process.exitCode = 1;
 }
