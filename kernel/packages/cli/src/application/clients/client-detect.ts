@@ -4,6 +4,7 @@ import { accessSync, constants, existsSync, realpathSync } from "node:fs";
 import { mkdir, readFile, unlink } from "node:fs/promises";
 import path from "node:path";
 import { promisify } from "node:util";
+import type { Notification } from "@ocean/core/domain/notify/notify.js";
 import { atomicWrite } from "@ocean/core/shared/fs-utils.js";
 import { oceanPath, SYSTEM_DIR } from "@ocean/core/shared/paths.js";
 import {
@@ -193,20 +194,19 @@ type Run = (command: string, args: string[]) => Promise<unknown>;
 const runCommand: Run = (command, args) => promisify(execFile)(command, args);
 const domain = () => `gui/${process.getuid?.() ?? ""}`;
 
-// AppleScript string literal: backslash and double quote escaped; labels come from the registry.
-const appleString = (text: string) =>
-  `"${text.replaceAll("\\", "\\\\").replaceAll('"', '\\"')}"`;
-
-// One notification per new client. Best effort: a refused notification never fails the run.
+// One notification per new client, through the notify port (it applies quiet hours and never
+// throws, so a refused notification never fails the run).
 export async function notifyNewClients(
   offers: NewClient[],
-  run: Run = runCommand,
+  send: (notification: Notification) => Promise<unknown>,
 ): Promise<void> {
   for (const offer of offers)
-    await run("osascript", [
-      "-e",
-      `display notification ${appleString(`Connect it to Ocean: ${offer.command}`)} with title "Ocean" subtitle ${appleString(`${offer.label} is installed`)}`,
-    ]).catch(() => {});
+    await send({
+      kind: "client",
+      title: "Ocean",
+      subtitle: `${offer.label} is installed`,
+      body: `Connect it to Ocean: ${offer.command}`,
+    });
 }
 
 // Writes the plist, records every installed client as seen, and (re)loads the job. Loading is

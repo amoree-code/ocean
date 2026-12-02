@@ -355,8 +355,9 @@ test("the 14 shipped v3 profiles load, extend base, and resolve from their own t
       profiles: candidates,
       prompt: "audit my meta ads campaign roas and retargeting",
     });
-    assert.equal(ads.primary, "base");
-    assert.ok(ads.secondary.includes("marketing-ads"), JSON.stringify(ads));
+    // T-344: with nothing else to route on, the prompt's own strong match is the primary.
+    assert.equal(ads.primary, "marketing-ads", JSON.stringify(ads));
+    assert.equal(ads.confidence, "low");
     const ui = resolveProfile({
       profiles: candidates,
       signals: ["dep:react", "dep:tailwindcss"],

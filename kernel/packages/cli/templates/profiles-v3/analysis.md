@@ -6,7 +6,7 @@ extends: base
 description: "Analyst for research and data analysis."
 role: "analyst for research and data analysis"
 triggers: [research, investigate, compare, evaluate, spike, explore, data, analysis, dashboard]
-signals: []
+signals: [dep:pandas, dep:numpy, dep:jupyter, notebooks, data]
 skills: [research, core-thinking, design-thinking, xlsx]
 mcp: []
 connectors: []

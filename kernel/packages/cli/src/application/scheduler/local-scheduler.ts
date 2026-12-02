@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import {
   mkdir,
   open,
@@ -20,7 +21,7 @@ import {
   emptyUsage,
   writeEscalation,
 } from "@ocean/work/runs/guard-runtime.js";
-import { runAgent } from "@ocean/work/runs/run-agent.js";
+import { type AgentRunRequest, runAgent } from "@ocean/work/runs/run-agent.js";
 
 export type Schedule = {
   id: string;
@@ -89,6 +90,40 @@ export async function setScheduleEnabled(
 const guarded = (schedule: Schedule) =>
   guardProblems(schedule.guard).length === 0;
 
+// A scheduled run has no one to approve it, so the guard is the approval: the owner added the
+// schedule with a run cap, a token budget and a verifier, and those bound every run. Without a
+// guard the contract is unapproved, so a profile that needs approval still refuses (T-344:
+// scholarship-watch never ran because the scheduler passed no contract at all).
+function scheduledRequest(schedule: Schedule, cwd: string): AgentRunRequest {
+  const sessionId = randomUUID();
+  return {
+    sessionId,
+    profileName: schedule.profile,
+    prompt: schedule.prompt,
+    cwd,
+    runContract: {
+      runId: `schedule-${schedule.id}`,
+      sessionId,
+      profile: schedule.profile,
+      workingDirectory: cwd,
+      allowedTools: [],
+      deniedTools: [],
+      stopConditions: [
+        "task complete",
+        "missing input",
+        "verification failure",
+        "budget exhausted",
+      ],
+      approval: { required: true, approved: guarded(schedule) },
+      budget: {
+        timeoutMs: schedule.intervalMs,
+        maxAttempts: 1,
+        maxOutputBytes: 1_000_000,
+      },
+    },
+  };
+}
+
 // After a completed run: count it and its tokens, run the verifier, and stop the schedule (and
 // tell the owner) when a guard trips. Mutates `schedule`.
 async function applyGuard(
@@ -131,10 +166,7 @@ export async function runSchedule(
   const schedule = (await listSchedules()).find((item) => item.id === id);
   if (!schedule) throw new Error(`Schedule not found: ${id}`);
   assertGuard(schedule.guard);
-  const session = await runAgent(
-    { profileName: schedule.profile, prompt: schedule.prompt, cwd },
-    runtime,
-  );
+  const session = await runAgent(scheduledRequest(schedule, cwd), runtime);
   if (session.status !== "completed") return;
   await applyGuard(schedule, session.sessionId, cwd, runtime);
   await mutateSchedules((current) =>
@@ -164,10 +196,7 @@ export async function runDueSchedules(
     if (!lease) continue;
     running.add(schedule.id);
     try {
-      const session = await runAgent(
-        { profileName: schedule.profile, prompt: schedule.prompt, cwd },
-        runtime,
-      );
+      const session = await runAgent(scheduledRequest(schedule, cwd), runtime);
       if (session.status !== "completed")
         throw new Error(`Scheduled run failed: ${session.sessionId}`);
       schedule.nextRunAt = new Date(now + schedule.intervalMs).toISOString();
@@ -216,7 +245,7 @@ export async function runSchedulerWorkerOnce(
     try {
       try {
         const session = await runAgent(
-          { profileName: schedule.profile, prompt: schedule.prompt, cwd },
+          scheduledRequest(schedule, cwd),
           runtime,
         );
         if (session.status !== "completed")

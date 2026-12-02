@@ -128,29 +128,26 @@ test("the first run records what is installed; later runs offer only new, wireab
   }
 });
 
-test("a notification names the client and the command, with quotes escaped", async () => {
-  const calls = [];
+test("a client notification names the client and the command", async () => {
+  const sent = [];
   await notifyNewClients(
     [
       {
         client: "x",
-        label: 'A "b"',
+        label: "A",
         command: "ocean clients apply --client x --yes",
       },
     ],
-    async (command, args) => calls.push([command, ...args]),
+    async (notification) => sent.push(notification),
   );
-  assert.equal(calls.length, 1);
-  assert.equal(calls[0][0], "osascript");
-  assert.match(calls[0][2], /subtitle "A \\"b\\" is installed"/);
-  assert.match(calls[0][2], /ocean clients apply --client x --yes/);
-  // A refused notification never fails the run.
-  await notifyNewClients(
-    [{ client: "x", label: "X", command: "c" }],
-    async () => {
-      throw new Error("denied");
+  assert.deepEqual(sent, [
+    {
+      kind: "client",
+      title: "Ocean",
+      subtitle: "A is installed",
+      body: "Connect it to Ocean: ocean clients apply --client x --yes",
     },
-  );
+  ]);
 });
 
 test(

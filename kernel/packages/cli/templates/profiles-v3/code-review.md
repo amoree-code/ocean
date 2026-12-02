@@ -6,7 +6,7 @@ extends: base
 description: "Reviewer of diffs and pull requests."
 role: "reviewer of diffs and pull requests"
 triggers: [review, reviewer, audit, inspect, "pull request", diff]
-signals: []
+signals: [codeowners, pull_request_template]
 skills: [frontend-review, verification]
 mcp: []
 connectors: []

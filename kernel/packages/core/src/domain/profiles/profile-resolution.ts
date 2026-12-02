@@ -5,8 +5,10 @@ import { tokenize } from "../../shared/text-tokens.js";
 // give the same answer.
 //
 // The primary profile is fixed for a session: the project's own `profiles` list, else the
-// task, else the repository's signals, else `base`. Prompt text never changes the primary; a
-// strong trigger match only adds a secondary profile whose skills may be suggested.
+// task, else the repository's signals, else the prompt's own strong match (T-344: a session
+// that would sit on `base` for want of any other signal takes the profile the message calls
+// for), else `base`. Once one of the first three answers, prompt text only adds a secondary
+// profile whose skills may be suggested.
 
 export type ProfileCandidate = {
   name: string;
@@ -328,6 +330,20 @@ export function resolveProfile(input: ResolveProfileInput): ProfileResolution {
       primary = best.name;
       confidence = best.score >= 2 ? "medium" : "low";
       why.push(`repository has ${best.hits.join(", ")}`);
+    }
+  }
+
+  // Last resort before `base`: the prompt names the work (two triggers, or a phrase). Low
+  // confidence, because the words can mislead; it is re-decided on every prompt until the
+  // project, task or repository settles it.
+  if (!primary && input.prompt) {
+    const best = scoreText(profiles, input.prompt).find(
+      (score) => score.score >= 2 || score.phrase,
+    );
+    if (best) {
+      primary = best.name;
+      confidence = "low";
+      why.push(`prompt matches ${best.name}: ${best.hits.join(", ")}`);
     }
   }
 

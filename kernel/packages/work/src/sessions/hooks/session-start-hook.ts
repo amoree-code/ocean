@@ -3,6 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import { buildOceanBootstrap } from "@ocean/context/resource-injection.js";
 import { MEMORY_AUTHORITY_LINE } from "@ocean/core/domain/mcp/memory-contract.js";
+import type { TaskSignals } from "@ocean/core/domain/profiles/profile-resolution.js";
 import { fillProjectProfiles } from "@ocean/core/profiles/project-profile-fill.js";
 import {
   baseProfileBody,
@@ -39,6 +40,7 @@ import {
   connectedLine,
   recordConnected,
 } from "@ocean/core/shared/visibility.js";
+import { listTasks } from "../../tasks/list-tasks.js";
 import { startBrief } from "./start-brief.js";
 import { unlinkedFolderWarning } from "./unlinked-warning.js";
 
@@ -200,9 +202,11 @@ export async function claudeSessionStartHook(
       rulesProblem = error instanceof Error ? error.message : String(error);
     }
   const catalog = await profileCatalog().catch(() => undefined);
+  const projectId = project.status === "bound" ? project.projectId : undefined;
   const profile = await sessionProfile({
-    projectId: project.status === "bound" ? project.projectId : undefined,
+    projectId,
     cwd,
+    task: await onlyActiveTask(projectId),
     catalog,
   });
   const bootstrap = buildOceanBootstrap(project, {
@@ -298,6 +302,22 @@ export async function oceanContext(
     }),
   );
   return contextFor(project, cwd);
+}
+
+// The project's one active task, as the resolver's task signals: with two or more active, no
+// task says which one this session is for, so none is passed (T-344).
+async function onlyActiveTask(
+  projectId: string | undefined,
+): Promise<TaskSignals | undefined> {
+  if (!projectId) return undefined;
+  try {
+    const active = await listTasks("active", projectId);
+    if (active.length !== 1) return undefined;
+    const [task] = active;
+    return { id: task.id, title: task.title, objective: task.goal };
+  } catch {
+    return undefined;
+  }
 }
 
 async function contextFor(

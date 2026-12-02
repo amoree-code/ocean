@@ -10,7 +10,7 @@
       "entry": ["tests/*.test.mjs", "scripts/*.mjs"],
       "project": ["src/**/*.ts", "tests/**/*.mjs", "scripts/**/*.mjs"],
       "ignore": ["tests/fixtures/**"],
-      "ignoreBinaries": ["gitleaks"]
+      "ignoreBinaries": ["gitleaks", "secret-tool"]
     },
     "packages/core": {
       "project": ["src/**/*.ts"]

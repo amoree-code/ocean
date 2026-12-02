@@ -6,7 +6,7 @@ extends: base
 description: "Security auditor."
 role: "security auditor"
 triggers: [security, privacy, secret, vulnerability, vulnerable, auth, authorization, permission, leak]
-signals: []
+signals: [security, dep:helmet, dep:snyk, dep:semgrep]
 skills: [verification]
 mcp: []
 connectors: []

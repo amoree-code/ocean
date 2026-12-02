@@ -109,6 +109,26 @@ function option(args: string[], flag: string): string | undefined {
   return index >= 0 ? args[index + 1] : undefined;
 }
 
+// What Claude use cost over the last `days` days, grouped by `by` (the CLI and the local API both read this).
+export async function costReport(
+  days: number,
+  by: GroupBy,
+): Promise<SpendReport> {
+  const now = Date.now();
+  const records = await scanTranscripts(
+    transcriptsRoot(),
+    now - days * 86_400_000,
+  );
+  const meter = parseMeter(await readFile(meterFile(), "utf8").catch(() => ""));
+  return summarizeSpend(records, {
+    now,
+    days,
+    by,
+    capture: await readExtractionLog(),
+    meter,
+  });
+}
+
 // `ocean cost` (T-340): what Claude use cost over the last N days, from local transcripts, the
 // extraction log and the Desktop app's plan meter, with what looks wrong flagged.
 export async function runCostCommand(args: string[]): Promise<void> {
@@ -129,19 +149,7 @@ export async function runCostCommand(args: string[]): Promise<void> {
     process.exitCode = 1;
     return;
   }
-  const now = Date.now();
-  const records = await scanTranscripts(
-    transcriptsRoot(),
-    now - days * 86_400_000,
-  );
-  const meter = parseMeter(await readFile(meterFile(), "utf8").catch(() => ""));
-  const report = summarizeSpend(records, {
-    now,
-    days,
-    by,
-    capture: await readExtractionLog(),
-    meter,
-  });
+  const report = await costReport(days, by);
   console.log(
     args.includes("--json")
       ? JSON.stringify(report, null, 2)
