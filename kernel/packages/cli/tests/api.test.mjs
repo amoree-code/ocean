@@ -12,6 +12,7 @@ import {
 } from "@ocean/work/runs/decision/decision.js";
 import { recordDecision } from "@ocean/work/runs/decision/ledger.js";
 import { saveUndoSnapshot } from "@ocean/work/runs/decision/undo.js";
+import { recordRunState } from "@ocean/work/runs/run-ledger.js";
 import { openSessionStore } from "@ocean/work/sessions/session-store.js";
 import {
   apiToken,
@@ -239,6 +240,7 @@ test("api: every read route answers with a valid token", async () => {
       "/cost?days=1",
       "/queue",
       "/actions",
+      "/runs",
     ]) {
       const { status } = await get(route);
       assert.equal(status, 200, route);
@@ -607,5 +609,81 @@ test("api: three approvals propose a rule; /rules lists it; accept and dismiss a
   } finally {
     await api.close();
     delete process.env.OCEAN_ROOT;
+  }
+});
+
+test("api: /runs lists every run with its state; /runs/:id reads one; bad filters are 400", async () => {
+  await workspace();
+  const events = createEventHub();
+  const api = await serve({
+    tokens: "t",
+    events,
+    routes: apiRoutes({ events }),
+  });
+  try {
+    const get = async (route) => {
+      const response = await api.call(route, { headers: bearer("t") });
+      return { status: response.status, body: await response.json() };
+    };
+    assert.equal((await get("/runs")).body.runs.length, 0);
+    const store = await openSessionStore();
+    try {
+      for (const id of ["s1", "s2"])
+        store.create({
+          sessionId: id,
+          provider: "claude",
+          providerSessionId: null,
+          parentSessionId: null,
+          profile: "helper",
+          workingDirectory: "/tmp",
+          resumeData: null,
+        });
+      recordRunState(store, "s1", {
+        runId: "s1",
+        state: "running",
+        source: "schedule",
+        profile: "helper",
+        label: "morning",
+      });
+      recordRunState(store, "s1", { runId: "s1", state: "done" });
+      recordRunState(store, "s2", {
+        runId: "s2",
+        state: "running",
+        source: "ask",
+        profile: "helper",
+      });
+      recordRunState(store, "s2", {
+        runId: "s2",
+        state: "failed",
+        reason: "provider exited with code 1",
+      });
+    } finally {
+      store.close();
+    }
+    const all = (await get("/runs")).body;
+    assert.deepEqual(all.runs.map((run) => run.runId).sort(), ["s1", "s2"]);
+    assert.deepEqual(
+      all.board.done.map((run) => run.runId),
+      ["s1"],
+    );
+    assert.deepEqual(
+      all.board.failed.map((run) => run.runId),
+      ["s2"],
+    );
+    assert.deepEqual(
+      (await get("/runs?source=schedule")).body.runs.map((run) => run.runId),
+      ["s1"],
+    );
+    assert.equal(
+      (await get("/runs?state=failed")).body.runs[0].reason,
+      "provider exited with code 1",
+    );
+    assert.equal((await get("/runs/s1")).body.label, "morning");
+    assert.equal((await get("/runs/ghost")).status, 404);
+    assert.equal((await get("/runs?state=bogus")).status, 400);
+    assert.equal((await get("/runs?source=bogus")).status, 400);
+    assert.equal((await get("/runs?limit=0")).status, 400);
+  } finally {
+    await api.close();
   }
 });

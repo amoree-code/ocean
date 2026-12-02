@@ -25,11 +25,26 @@ import {
 import { performUndo } from "@ocean/work/runs/decision/undo.js";
 import { runAgent } from "@ocean/work/runs/run-agent.js";
 import {
+  currentRun,
+  listRuns,
+  RUN_SOURCES,
+  RUN_STATES,
+  type RunSource,
+  type RunState,
+  runBoard,
+} from "@ocean/work/runs/run-ledger.js";
+import { cancelRun, retryBlock } from "@ocean/work/runs/workflow/execute.js";
+import { composioEvent } from "@ocean/work/runs/workflow/trigger.js";
+import { loadWorkflow } from "@ocean/work/runs/workflow/workflow.js";
+import {
   openSessionStore,
   openSessionStoreReadOnly,
 } from "@ocean/work/sessions/session-store.js";
 import { listTasksForFolder } from "@ocean/work/tasks/list-tasks.js";
-import { createGatewayHandler } from "../../../application/gateway/webhook-gateway.js";
+import {
+  createGatewayHandler,
+  unscopedGatewayToken,
+} from "../../../application/gateway/webhook-gateway.js";
 import {
   GROUPS,
   type GroupBy,
@@ -39,6 +54,7 @@ import { defaultAgentRuntime } from "../../../composition/runtime.js";
 import { serviceStatus } from "../../../infrastructure/process/service.js";
 import { costReport } from "../cost-command.js";
 import { readSavedHealth } from "../health/health-report.js";
+import { fireTrigger, retryInBackground } from "../workflows-runtime.js";
 
 // The local API's routes (T-344, 3d): every read route answers from the data the CLI already
 // reads; the act routes need `act` scope, and /ask needs an explicit approval. Queue and
@@ -244,6 +260,23 @@ async function ask(body: unknown, caller: string) {
   return ok({ sessionId: session.sessionId, status: session.status, profile });
 }
 
+const TRIGGER_NAME = /^[a-z0-9][a-z0-9._-]*$/;
+const TRIGGERS_PER_MINUTE = 30;
+
+// Starts the matching workflows in the background and answers at once: an agent step can take
+// minutes. 202 with the ids that matched, 404 when none did.
+function accepted(event: Parameters<typeof fireTrigger>[0]) {
+  const { matched, done } = fireTrigger(event);
+  done.catch((error) =>
+    console.error(
+      `workflow trigger failed: ${error instanceof Error ? error.message : String(error)}`,
+    ),
+  );
+  return matched.length
+    ? { status: 202, body: { matched } }
+    : bad(404, "No enabled workflow listens for this trigger");
+}
+
 export function apiRoutes(options: {
   events: EventHub;
   gatewayToken?: string;
@@ -345,6 +378,86 @@ export function apiRoutes(options: {
       scope: "read",
       handler: async () =>
         ok({ items: await readLedger((store) => listQueue(store), []) }),
+    },
+    {
+      method: "GET",
+      path: "/runs",
+      scope: "read",
+      handler: async ({ query }) => {
+        const state = query.get("state");
+        const source = query.get("source");
+        if (state && !RUN_STATES.includes(state as RunState))
+          return bad(400, `state must be one of ${RUN_STATES.join(", ")}`);
+        if (source && !RUN_SOURCES.includes(source as RunSource))
+          return bad(400, `source must be one of ${RUN_SOURCES.join(", ")}`);
+        const limit = intParam(query.get("limit"), 100, 1, 500);
+        if (limit === null) return bad(400, "limit must be 1-500");
+        const runs = await readLedger(
+          (store) =>
+            listRuns(store, {
+              state: (state as RunState) ?? undefined,
+              source: (source as RunSource) ?? undefined,
+              profile: query.get("profile") ?? undefined,
+              taskId: query.get("task") ?? undefined,
+              parentRunId: query.get("parent") ?? undefined,
+            }).slice(0, limit),
+          [],
+        );
+        return ok({ runs, board: runBoard(runs) });
+      },
+    },
+    {
+      method: "GET",
+      path: "/runs/:id",
+      scope: "read",
+      handler: async ({ params }) => {
+        const run = await readLedger(
+          (store) => currentRun(store, params.id),
+          null,
+        );
+        return run ? ok(run) : bad(404, "No such run");
+      },
+    },
+    {
+      method: "POST",
+      path: "/runs/:id/cancel",
+      scope: "act",
+      handler: async ({ params }) => {
+        try {
+          return ok(await writeLedger((store) => cancelRun(store, params.id)));
+        } catch (error) {
+          const message =
+            error instanceof Error ? error.message : String(error);
+          return bad(message.startsWith("No such") ? 404 : 409, message);
+        }
+      },
+    },
+    {
+      // Only a failed or cancelled workflow run can be retried. Starts it again from the first
+      // step in the background and answers 202; the new run shows in /runs with `retryOf`.
+      method: "POST",
+      path: "/runs/:id/retry",
+      scope: "act",
+      handler: async ({ params }) => {
+        const run = await readLedger(
+          (store) => currentRun(store, params.id),
+          null,
+        );
+        if (!run) return bad(404, "No such run");
+        if (run.source !== "workflow" || !run.workflowId)
+          return bad(400, "Only a workflow run can be retried");
+        const entry = loadWorkflow(run.workflowId);
+        if (!entry?.workflow)
+          return bad(404, "The workflow file is missing or has problems");
+        const workflow = entry.workflow;
+        const blocked = await readLedger(
+          (store) => retryBlock(store, workflow, params.id),
+          "No ledger",
+        );
+        if (blocked) return bad(409, blocked);
+        retryInBackground(workflow, params.id);
+        return { status: 202, body: { retrying: params.id } };
+      },
     },
     {
       method: "GET",
@@ -476,6 +589,53 @@ export function apiRoutes(options: {
         };
       },
     });
+  }
+  routes.push({
+    method: "POST",
+    path: "/triggers/event/:name",
+    scope: "act",
+    handler: ({ params, body }) =>
+      TRIGGER_NAME.test(params.name)
+        ? accepted({ kind: "event", names: [params.name], payload: body })
+        : bad(400, "Invalid trigger name"),
+  });
+  // Webhook and Composio triggers come from outside: the gateway token, unscoped only.
+  if (options.gatewayToken) {
+    const spec = options.gatewayToken;
+    const hits: number[] = [];
+    const outside = (token: string | undefined) => {
+      if (!unscopedGatewayToken(spec, token))
+        return { status: 401, body: "Unauthorized" };
+      const now = Date.now();
+      while (hits[0] !== undefined && hits[0] < now - 60_000) hits.shift();
+      if (hits.length >= TRIGGERS_PER_MINUTE)
+        return { status: 429, body: "Rate limit exceeded" };
+      hits.push(now);
+      return null;
+    };
+    routes.push(
+      {
+        method: "POST",
+        path: "/triggers/webhook/:name",
+        scope: "own",
+        handler: ({ params, body, token }) =>
+          outside(token) ??
+          (TRIGGER_NAME.test(params.name)
+            ? accepted({ kind: "webhook", names: [params.name], payload: body })
+            : bad(400, "Invalid trigger name")),
+      },
+      {
+        method: "POST",
+        path: "/triggers/composio",
+        scope: "own",
+        handler: ({ body, token }) => {
+          const denied = outside(token);
+          if (denied) return denied;
+          const event = composioEvent(body);
+          return event ? accepted(event) : bad(400, "Not a Composio trigger");
+        },
+      },
+    );
   }
   return routes;
 }

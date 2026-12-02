@@ -24,6 +24,7 @@ import { commandSessions } from "./commands/sessions.js";
 import { commandSetup } from "./commands/setup.js";
 import { commandSkill } from "./commands/skill.js";
 import { commandTasks } from "./commands/tasks.js";
+import { commandWorkflows } from "./commands/workflows.js";
 import { runProfilesCommand } from "./profiles-command.js";
 import { runUninstallCommand } from "./uninstall-command.js";
 
@@ -44,6 +45,7 @@ export const commandRegistry: Record<string, CommandHandler> = {
   run: commandRun,
   profiles: () => runProfilesCommand(process.argv.slice(3)),
   schedule: commandSchedule,
+  workflows: commandWorkflows,
   service: commandService,
   cost: commandCost,
   clients: commandClients,

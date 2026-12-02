@@ -1,7 +1,13 @@
 import type { Server } from "node:http";
-import { oceanEnv } from "@ocean/core/shared/paths.js";
+import { oceanEnv, oceanRoot } from "@ocean/core/shared/paths.js";
 import { createEventHub, type EventHub } from "@ocean/services/api/events.js";
 import { createApiServer } from "@ocean/services/api/server.js";
+import {
+  diffSnapshots,
+  type Snapshot,
+  snapshotPath,
+} from "@ocean/work/runs/workflow/watch.js";
+import { loadWorkflows } from "@ocean/work/runs/workflow/workflow.js";
 import {
   apiToken,
   clearApiDiscovery,
@@ -9,6 +15,7 @@ import {
   writeApiDiscovery,
 } from "../../../infrastructure/api/token-store.js";
 import { readSavedHealth } from "../health/health-report.js";
+import { fireDue, fireTrigger } from "../workflows-runtime.js";
 import { apiRoutes } from "./routes.js";
 
 // `ocean service` starts the local API here (T-344, 3d): 127.0.0.1 only, the token from the
@@ -16,6 +23,8 @@ import { apiRoutes } from "./routes.js";
 
 const DEFAULT_PORT = 4747;
 const HEALTH_POLL_MS = 30_000;
+const FILE_POLL_MS = 15_000;
+const INTERVAL_POLL_MS = 30_000;
 
 function listen(server: Server, port: number): Promise<number> {
   return new Promise((resolve, reject) => {
@@ -53,6 +62,56 @@ function watchHealth(events: EventHub): NodeJS.Timeout {
   return timer;
 }
 
+// A workflow whose trigger is `file <path>` fires when something under that path appears,
+// changes or goes. The first look only takes the baseline, so a restart fires nothing.
+function watchFiles(): NodeJS.Timeout {
+  const before = new Map<string, Snapshot>();
+  const look = () => {
+    const paths = new Set<string>();
+    for (const entry of loadWorkflows())
+      if (entry.workflow?.enabled && entry.workflow.trigger.kind === "file")
+        paths.add(entry.workflow.trigger.name);
+    for (const known of before.keys())
+      if (!paths.has(known)) before.delete(known);
+    for (const path of paths) {
+      const after = snapshotPath(oceanRoot(), path);
+      const last = before.get(path);
+      before.set(path, after);
+      if (!last) continue;
+      const changed = diffSnapshots(last, after);
+      if (!changed.length) continue;
+      fireTrigger({
+        kind: "file",
+        names: [path],
+        payload: { changed: changed.slice(0, 50) },
+      }).done.catch((error) =>
+        console.error(
+          `file trigger failed: ${error instanceof Error ? error.message : String(error)}`,
+        ),
+      );
+    }
+  };
+  look();
+  const timer = setInterval(look, FILE_POLL_MS);
+  timer.unref();
+  return timer;
+}
+
+// A workflow whose trigger is `every <n><unit>` starts when its interval is up. A workflow that
+// never ran starts one interval after the service came up, so a restart does not fire them all.
+function watchIntervals(): NodeJS.Timeout {
+  const armedAt = Date.now();
+  const timer = setInterval(() => {
+    fireDue(armedAt).catch((error) =>
+      console.error(
+        `interval trigger failed: ${error instanceof Error ? error.message : String(error)}`,
+      ),
+    );
+  }, INTERVAL_POLL_MS);
+  timer.unref();
+  return timer;
+}
+
 // Returns a stop function, or null when another service already serves the API.
 export async function startApiServer(): Promise<(() => Promise<void>) | null> {
   if (await readApiDiscovery()) return null;
@@ -70,9 +129,13 @@ export async function startApiServer(): Promise<(() => Promise<void>) | null> {
   });
   await writeApiDiscovery(port);
   const poll = watchHealth(events);
+  const filePoll = watchFiles();
+  const intervalPoll = watchIntervals();
   console.log(`Ocean local API listening on 127.0.0.1:${port}`);
   return async () => {
     clearInterval(poll);
+    clearInterval(filePoll);
+    clearInterval(intervalPoll);
     server.closeAllConnections();
     await new Promise((resolve) => server.close(resolve));
     await clearApiDiscovery();

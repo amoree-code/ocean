@@ -146,6 +146,22 @@ export function createGatewayHandler(
   };
 }
 
+// A trigger starts a workflow, not one profile's agent, so only a credential with no profile
+// scope (`id=token` or a bare token) may fire one.
+export function unscopedGatewayToken(
+  spec: string,
+  token: string | undefined,
+): boolean {
+  return spec.split(",").some((entry) => {
+    const separator = entry.indexOf("=");
+    const label = separator < 1 ? "" : entry.slice(0, separator);
+    return (
+      !label.includes("@") &&
+      sameSecret(separator < 1 ? entry : entry.slice(separator + 1), token)
+    );
+  });
+}
+
 export async function handleGatewayRequest(
   input: unknown,
   token: string | undefined,

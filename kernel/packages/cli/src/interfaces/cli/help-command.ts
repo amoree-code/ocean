@@ -3,7 +3,7 @@ const commandGroups = [
     "Workspace",
     "setup, uninstall, doctor, policy, context, project, tasks, sessions",
   ],
-  ["Execution", "run, profiles, schedule, service, cost"],
+  ["Execution", "run, profiles, schedule, workflows, service, cost"],
   ["Providers", "clients, connectors, mcp, skills, browser"],
   ["Knowledge", "memory, capture, day, health, obsidian"],
   [
@@ -65,6 +65,10 @@ export const commandHelp: Record<string, [summary: string, usage: string]> = {
   schedule: [
     "Add, list and run scheduled agent runs.",
     "ocean schedule list|add <id> <profile> <interval-ms> --verify <cmd> --max-runs N --budget-tokens N --no-progress N --escalate inbox <prompt>|enable|disable|run-due|run-now|worker-once|worker",
+  ],
+  workflows: [
+    "List workflow files; test is a dry run that executes nothing; run executes one, each step through the decision check; approve continues a run that stopped for you; fire starts the workflows listening for an event; cancel stops a run; retry starts a failed or cancelled run again; enable and disable set the enabled flag in the file; templates lists the starter workflows and install copies one into bridge/workflows, switched off; create reads a drafted workflow file from stdin, checks it, shows the preview and saves it (switched off) only with --yes.",
+    "ocean workflows list | test <id> | run <id> | approve <id> <run-id> | retry <id> <run-id> | fire <event> [json] | cancel <run-id> | enable <id> | disable <id> | templates | install <template> [id] | create <id> [--yes]",
   ],
   service: [
     "Run the background service in the foreground (setup's login entry starts it); webhook serves the local gateway on 127.0.0.1.",
