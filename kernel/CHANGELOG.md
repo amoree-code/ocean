@@ -7,6 +7,8 @@ with `!` (`feat!: …`). Each push to `main` releases what is under Unreleased (
 
 ## Unreleased
 
+## 3.4.0 (2026-12-02)
+
 - feat(ui): Ocean Home dashboard as an Obsidian plugin in `packages/ui` — live panels, CUSTOMIZE mode (drag, corner resize, field toggles, templates), and auto, dark, paper and high-contrast themes; install with `node packages/ui/build.mjs --vault <vault>` and no build tools
 - feat(cli): `GET /schedule` (read scope) lists the local schedules (id, profile, enabled, interval, next run) without exposing prompt text
 
