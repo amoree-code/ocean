@@ -7,6 +7,8 @@ with `!` (`feat!: …`). Each push to `main` releases what is under Unreleased (
 
 ## Unreleased
 
+- feat(cli): T-344 foundations — profile routing picks a routed profile instead of `base`; one health report (doctor, telemetry, failures, schedules, scorecard) behind `ocean health`, a daily service check and the API; a notify port with macOS, Linux and Windows adapters and quiet hours (`bridge/config/notify.json`); a local API served by `ocean service` on 127.0.0.1 (scoped tokens, rate limit, `GET /status /health /profiles /sessions /tasks /cost`, SSE `/events`, `POST /ask` that needs `approved: true`, `POST /webhook` for the gateway; the token sits in the OS keychain, `ocean service token` prints it); scheduled runs carry a guard-approved run contract, so `scholarship-watch` runs (#386)
+
 ## 3.0.0 (2026-12-01)
 
 - refactor(cli)!: T-343 renames the packages — `loop` is now `work`, `market` is `connect` and `harness` is `cli` (`packages/cli` holds the `ocean` binary); `ocean client sync` repoints client, service and shim entries that still name `packages/harness` (#374, #375, #376)
