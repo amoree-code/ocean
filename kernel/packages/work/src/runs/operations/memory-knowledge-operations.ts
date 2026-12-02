@@ -45,6 +45,7 @@ import {
   relativeToOcean,
   requireAbsentTarget,
 } from "./record-io.js";
+import { captureBeforeWrite } from "./write-capture.js";
 
 // 05-knowledge holds two folders (T-329 phase 4).
 const KNOWLEDGE_KINDS = ["decisions", "lessons"];
@@ -337,6 +338,7 @@ export async function writeRecord(
     return operationResult(operation, `write refused: ${absent.reason}`);
 
   try {
+    await captureBeforeWrite(target.value);
     await mkdir(path.dirname(target.value), { recursive: true });
     const provenance =
       options.provenance ??

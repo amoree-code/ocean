@@ -7,6 +7,13 @@ import { SYSTEM_DIR } from "@ocean/core/shared/paths.js";
 import { createEventHub } from "@ocean/services/api/events.js";
 import { createApiServer } from "@ocean/services/api/server.js";
 import {
+  buildActionRecord,
+  decide,
+} from "@ocean/work/runs/decision/decision.js";
+import { recordDecision } from "@ocean/work/runs/decision/ledger.js";
+import { saveUndoSnapshot } from "@ocean/work/runs/decision/undo.js";
+import { openSessionStore } from "@ocean/work/sessions/session-store.js";
+import {
   apiToken,
   clearApiDiscovery,
   readApiDiscovery,
@@ -431,6 +438,173 @@ test("api: POST /ask with approved: true runs the routed profile through the pro
     assert.equal(sessions.sessions[0].sessionId, body.sessionId);
   } finally {
     process.env.PATH = originalPath;
+    await api.close();
+    delete process.env.OCEAN_ROOT;
+  }
+});
+
+test("api: /queue and /actions read the decision ledger; approve, reject and undo act on it", async () => {
+  const root = await workspace();
+  const events = createEventHub();
+  const api = await serve({
+    tokens: "t",
+    events,
+    routes: apiRoutes({ events }),
+  });
+  try {
+    const call = async (route, method = "GET") => {
+      const response = await api.call(route, {
+        method,
+        headers: bearer("t"),
+      });
+      return { status: response.status, body: await response.json() };
+    };
+    assert.deepEqual((await call("/queue")).body, { items: [] });
+    const store = await openSessionStore();
+    try {
+      store.create({
+        sessionId: "s1",
+        provider: "claude",
+        providerSessionId: null,
+        parentSessionId: null,
+        profile: "helper",
+        workingDirectory: root,
+        resumeData: null,
+      });
+      const make = (over) =>
+        buildActionRecord({
+          profile: "helper",
+          op: "task.update",
+          target: path.join(root, "t.md"),
+          confidence: "high",
+          ...over,
+        });
+      recordDecision(store, "s1", decide(make({ id: "auto-0001" })));
+      recordDecision(store, "s1", decide(make({ id: "q-1", money: true })));
+      recordDecision(
+        store,
+        "s1",
+        decide(make({ id: "q-2", newRecipient: true })),
+      );
+    } finally {
+      store.close();
+    }
+    const queue = (await call("/queue")).body.items;
+    assert.deepEqual(
+      queue.map((item) => item.actionId),
+      ["q-1", "q-2"],
+    );
+    assert.deepEqual(queue[0].reasons, ["money"]);
+    const actions = (await call("/actions")).body.items;
+    assert.equal(actions[0].actionId, "auto-0001");
+    assert.equal(actions[0].undo.state, "available");
+
+    const approved = await call("/queue/q-1/approve", "POST");
+    assert.equal(approved.status, 200);
+    assert.ok(approved.body.grant.grantId);
+    assert.equal((await call("/queue/q-1/approve", "POST")).status, 409);
+    assert.equal((await call("/queue/ghost/approve", "POST")).status, 404);
+    const rejected = await call("/queue/q-2/reject", "POST");
+    assert.equal(rejected.body.grant, null);
+    assert.deepEqual((await call("/queue")).body, { items: [] });
+
+    // No snapshot was kept yet: the undo is refused and stays available.
+    const refused = await call("/actions/auto-0001/undo", "POST");
+    assert.equal(refused.status, 409);
+    assert.match(refused.body.error ?? refused.body.reason ?? "", /snapshot/i);
+    assert.equal(
+      (await call("/actions")).body.items[0].undo.state,
+      "available",
+    );
+
+    // The action wrote t.md over "old"; the snapshot lets the undo put "old" back.
+    await writeFile(path.join(root, "t.md"), "new");
+    await saveUndoSnapshot("auto-0001", [
+      { path: path.join(root, "t.md"), before: "old" },
+    ]);
+    const undone = await call("/actions/auto-0001/undo", "POST");
+    assert.equal(undone.status, 200);
+    assert.equal(undone.body.executed, true);
+    assert.equal(undone.body.undo, "restore-previous");
+    assert.deepEqual(undone.body.restored, ["t.md"]);
+    assert.equal(await readFile(path.join(root, "t.md"), "utf8"), "old");
+    assert.equal((await call("/actions/auto-0001/undo", "POST")).status, 409);
+    assert.equal((await call("/actions")).body.items[0].undo.state, "undone");
+  } finally {
+    await api.close();
+    delete process.env.OCEAN_ROOT;
+  }
+});
+
+test("api: three approvals propose a rule; /rules lists it; accept and dismiss answer it", async () => {
+  const root = await workspace();
+  const events = createEventHub();
+  const api = await serve({
+    tokens: "t",
+    events,
+    routes: apiRoutes({ events }),
+  });
+  try {
+    const call = async (route, method = "GET") => {
+      const response = await api.call(route, {
+        method,
+        headers: bearer("t"),
+      });
+      return { status: response.status, body: await response.json() };
+    };
+    assert.deepEqual((await call("/rules")).body, { items: [] });
+    const store = await openSessionStore();
+    try {
+      store.create({
+        sessionId: "s1",
+        provider: "claude",
+        providerSessionId: null,
+        parentSessionId: null,
+        profile: "helper",
+        workingDirectory: root,
+        resumeData: null,
+      });
+      for (const id of ["lc-0001", "lc-0002", "lc-0003"])
+        recordDecision(
+          store,
+          "s1",
+          decide(
+            buildActionRecord({
+              id,
+              profile: "helper",
+              op: "task.update",
+              target: path.join(root, "t.md"),
+              confidence: "medium",
+            }),
+          ),
+        );
+    } finally {
+      store.close();
+    }
+    const first = await call("/queue/lc-0001/approve", "POST");
+    const second = await call("/queue/lc-0002/approve", "POST");
+    assert.deepEqual(
+      [first.body.proposedRules, second.body.proposedRules],
+      [[], []],
+    );
+    const third = await call("/queue/lc-0003/approve", "POST");
+    assert.deepEqual(third.body.proposedRules, ["helper-task-update"]);
+    const listed = (await call("/rules")).body.items;
+    assert.equal(listed[0].status, "proposed");
+    const file = path.join(root, SYSTEM_DIR, "rules", "helper-task-update.md");
+    assert.match(await readFile(file, "utf8"), /status: proposed/);
+    assert.equal((await call("/rules/ghost/accept", "POST")).status, 404);
+    const accepted = await call("/rules/helper-task-update/accept", "POST");
+    assert.equal(accepted.status, 200);
+    assert.equal(accepted.body.rule.status, "accepted");
+    assert.equal(
+      (await call("/rules/helper-task-update/accept", "POST")).status,
+      409,
+    );
+    assert.match(await readFile(file, "utf8"), /status: accepted/);
+    const dismissed = await call("/rules/helper-task-update/dismiss", "POST");
+    assert.equal(dismissed.body.rule.status, "dismissed");
+  } finally {
     await api.close();
     delete process.env.OCEAN_ROOT;
   }

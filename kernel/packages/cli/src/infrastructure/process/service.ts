@@ -10,11 +10,14 @@ import type { EmbedderPort } from "@ocean/core/domain/ports/embedder-port.js";
 import { loadObsidianConnection } from "@ocean/services/integrations/obsidian/vault-discovery.js";
 import { watchObsidianVault } from "@ocean/services/integrations/obsidian/vault-sync.js";
 import { refreshClaudeProjects } from "../../application/pull/server-capture.js";
+import { checkSpendCaps } from "../../application/spend/spend-caps.js";
+import { defaultNotify } from "../../composition/notify.js";
 import { createOllamaEmbedder } from "../providers/ollama-embedder.js";
 
 const HOUR_MS = 60 * 60 * 1000;
 const REINDEX_CHECK_MS = 2 * 60 * 1000;
 const CLAUDE_PROJECTS_MS = 15 * 60 * 1000;
+const SPEND_CAPS_MS = 5 * 60 * 1000;
 
 let reindexing = false;
 
@@ -428,6 +431,10 @@ export async function runService(
     startClaudeProjectsRefresh,
     CLAUDE_PROJECTS_MS,
   );
+  // T-345 slice 6: a profile over its daily spend cap is paused and the owner told.
+  const checkCaps = () => void checkSpendCaps(defaultNotify);
+  checkCaps();
+  const spendCaps = setInterval(checkCaps, SPEND_CAPS_MS);
   await new Promise<void>((resolve) => {
     let testShutdown: NodeJS.Timeout | undefined;
     const shutdown = (signal: string) => {
@@ -436,6 +443,7 @@ export async function runService(
       clearInterval(dailyPull);
       clearInterval(autoReindex);
       clearInterval(claudeProjects);
+      clearInterval(spendCaps);
       controller.abort();
       process.off("SIGINT", shutdown);
       process.off("SIGTERM", shutdown);

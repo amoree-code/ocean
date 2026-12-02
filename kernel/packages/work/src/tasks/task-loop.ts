@@ -19,6 +19,7 @@ import {
   resolveTaskReference,
   type TaskLocation,
 } from "@ocean/core/shared/task-reference.js";
+import { OceanPausedError } from "../runs/decision/pause.js";
 import { afterGuardedRun, writeEscalation } from "../runs/guard-runtime.js";
 import { runAgent } from "../runs/run-agent.js";
 import { checkpointTask } from "./checkpoint-task.js";
@@ -220,6 +221,13 @@ function iterationSteps(
         if (session.status !== "completed")
           throw new Error(`session ${session.status}`);
       } catch (error) {
+        // A pause is not a failure: the iteration is given back and the loop waits.
+        if (error instanceof OceanPausedError) {
+          loop.iterations -= 1;
+          loop.lastError = error.message;
+          loop.nextRunAt = new Date(Date.now() + loop.intervalMs).toISOString();
+          return { loop, next: "end" };
+        }
         recordFailure(loop, error);
         return { loop, next: "end" };
       }
