@@ -43,7 +43,7 @@ function oneLine(text: string, max = 80): string {
   return flat.length > max ? `${flat.slice(0, max - 1)}…` : flat;
 }
 
-function actionFor(
+export function stepAction(
   workflow: Workflow,
   step: WorkflowStep,
 ): { input: ActionInput; summary: string } | null {
@@ -95,7 +95,7 @@ export function planWorkflow(
   options: DecideOptions = {},
 ): WorkflowPlan {
   const steps: StepPlan[] = workflow.steps.map((step) => {
-    const action = actionFor(workflow, step);
+    const action = stepAction(workflow, step);
     if (!action)
       return {
         id: step.id,
@@ -116,9 +116,7 @@ export function planWorkflow(
   return {
     id: workflow.id,
     trigger:
-      workflow.trigger.kind === "interval"
-        ? workflow.trigger.text
-        : workflow.trigger.kind,
+      workflow.trigger.kind === "manual" ? "manual" : workflow.trigger.text,
     profile: workflow.profile,
     enabled: workflow.enabled,
     paused: options.paused === true,

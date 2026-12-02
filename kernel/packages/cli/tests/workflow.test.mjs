@@ -108,7 +108,7 @@ test("problems are listed, not thrown: unknown keys, bad kinds, duplicate ids, b
   );
   assert.equal(entry.workflow, null);
   const text = entry.problems.join("\n");
-  assert.match(text, /trigger: "on webhook" is not supported yet/);
+  assert.match(text, /trigger: "on webhook" is not one of: manual, every/);
   assert.match(text, /unknown key "colour"/);
   assert.match(text, /unknown key "run" for a agent step/);
   assert.match(text, /kind must be one of/);

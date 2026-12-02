@@ -4,6 +4,7 @@ import {
   guardProblems,
   type LoopGuard,
 } from "@ocean/core/domain/runs/loop-guard.js";
+import { atomicWrite } from "@ocean/core/shared/fs-utils.js";
 import { oceanPath, SYSTEM_DIR } from "@ocean/core/shared/paths.js";
 
 // T-346 (Phase 4b, increment 2): a workflow is a Markdown file, `bridge/workflows/<id>.md`.
@@ -12,7 +13,7 @@ import { oceanPath, SYSTEM_DIR } from "@ocean/core/shared/paths.js";
 // same decision check as everything else (plan.ts, then the executor).
 //
 //   ---
-//   trigger: every 24h        # or: manual
+//   trigger: every 24h        # or: manual | event <name> | webhook <name> | composio <slug> | file <path>
 //   profile: researcher
 //   enabled: true
 //   on_fail: escalate         # escalate | stop | retry
@@ -61,9 +62,16 @@ export type WorkflowStep = StepBase &
     | { kind: "notify"; message: string; to: string }
   );
 
+// T-346 increment 3: besides the clock, a workflow can start on an Ocean event, a webhook, a
+// Composio trigger or a file change. `name` is the event name, hook name, trigger slug or the
+// path (relative to the Ocean root); trigger.ts matches them to what happened.
+const EVENT_TRIGGERS = ["event", "webhook", "composio", "file"] as const;
+export type EventTriggerKind = (typeof EVENT_TRIGGERS)[number];
+
 type Trigger =
   | { kind: "manual" }
-  | { kind: "interval"; intervalMs: number; text: string };
+  | { kind: "interval"; intervalMs: number; text: string }
+  | { kind: EventTriggerKind; name: string; text: string };
 
 export type Workflow = {
   id: string;
@@ -183,9 +191,31 @@ function split(content: string): { front: string; body: string } | null {
 const DURATION = /^(\d+(?:\.\d+)?)\s*(ms|s|m|h|d)$/;
 const UNIT_MS = { ms: 1, s: 1000, m: 60_000, h: 3_600_000, d: 86_400_000 };
 
+const TRIGGER_NAME = /^[a-z0-9][a-z0-9._-]*$/;
+
+// A file trigger names a path inside the Ocean root: relative, no `..`. The others are slugs.
+function triggerNameProblem(
+  kind: EventTriggerKind,
+  name: string,
+): string | null {
+  if (kind === "file") {
+    const parts = name.split("/");
+    return name.startsWith("/") ||
+      parts.includes("..") ||
+      parts.some((part) => part === "")
+      ? `a file trigger must be a path inside the Ocean root, like "04-projects/notes.md" (got "${name}")`
+      : null;
+  }
+  return TRIGGER_NAME.test(name)
+    ? null
+    : `a ${kind} name uses lowercase letters, digits, "." "_" "-" (got "${name}")`;
+}
+
 function parseTrigger(value: Node | undefined, problems: string[]): Trigger {
   if (typeof value !== "string" || !value.trim()) {
-    problems.push('trigger: required ("manual" or "every 24h")');
+    problems.push(
+      'trigger: required ("manual", "every 24h", "event <name>", …)',
+    );
     return { kind: "manual" };
   }
   const text = value.trim();
@@ -198,10 +228,19 @@ function parseTrigger(value: Node | undefined, problems: string[]): Trigger {
     );
     if (intervalMs >= 1000) return { kind: "interval", intervalMs, text };
     problems.push("trigger: an interval must be at least 1s");
-  } else
-    problems.push(
-      `trigger: "${text}" is not supported yet (use "manual" or "every <n><ms|s|m|h|d>")`,
-    );
+  } else {
+    const named = /^(event|webhook|composio|file)\s+(\S+)$/.exec(text);
+    if (named) {
+      const kind = named[1] as EventTriggerKind;
+      const name = named[2];
+      const bad = triggerNameProblem(kind, name);
+      if (!bad) return { kind, name, text };
+      problems.push(`trigger: ${bad}`);
+    } else
+      problems.push(
+        `trigger: "${text}" is not one of: manual, every <n><ms|s|m|h|d>, event <name>, webhook <name>, composio <slug>, file <path>`,
+      );
+  }
   return { kind: "manual" };
 }
 
@@ -471,4 +510,41 @@ export function loadWorkflow(
   dir = workflowsDir(),
 ): WorkflowEntry | null {
   return loadWorkflows(dir).find((entry) => entry.id === id) ?? null;
+}
+
+// Sets `enabled:` in the frontmatter and touches nothing else. A file with no `enabled:` line
+// gets one right after `trigger:`. Null when the file has no frontmatter block.
+export function withEnabled(content: string, enabled: boolean): string | null {
+  const lines = content.split("\n");
+  if (lines[0]?.replace(/\r$/, "") !== "---") return null;
+  const end = lines.findIndex(
+    (line, index) => index > 0 && line.replace(/\r$/, "") === "---",
+  );
+  if (end === -1) return null;
+  const cr = lines[0].endsWith("\r") ? "\r" : "";
+  const line = `enabled: ${enabled}${cr}`;
+  const front = lines.slice(1, end);
+  const at = front.findIndex((text) => /^enabled:/.test(text));
+  if (at !== -1) front[at] = line;
+  else {
+    const after = front.findIndex((text) => /^trigger:/.test(text));
+    front.splice(after + 1, 0, line);
+  }
+  return [lines[0], ...front, ...lines.slice(end)].join("\n");
+}
+
+// `ocean workflows enable|disable <id>`: false when there is no such file.
+export async function setWorkflowEnabled(
+  id: string,
+  enabled: boolean,
+  dir = workflowsDir(),
+): Promise<boolean> {
+  if (!WORKFLOW_ID.test(id)) return false;
+  const file = path.join(dir, `${id}.md`);
+  if (!existsSync(file)) return false;
+  const next = withEnabled(readFileSync(file, "utf8"), enabled);
+  if (next === null)
+    throw new Error("the file must start with a --- frontmatter block");
+  await atomicWrite(file, next);
+  return true;
 }
