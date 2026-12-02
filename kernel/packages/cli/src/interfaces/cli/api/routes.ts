@@ -25,6 +25,15 @@ import {
 import { performUndo } from "@ocean/work/runs/decision/undo.js";
 import { runAgent } from "@ocean/work/runs/run-agent.js";
 import {
+  currentRun,
+  listRuns,
+  RUN_SOURCES,
+  RUN_STATES,
+  type RunSource,
+  type RunState,
+  runBoard,
+} from "@ocean/work/runs/run-ledger.js";
+import {
   openSessionStore,
   openSessionStoreReadOnly,
 } from "@ocean/work/sessions/session-store.js";
@@ -345,6 +354,45 @@ export function apiRoutes(options: {
       scope: "read",
       handler: async () =>
         ok({ items: await readLedger((store) => listQueue(store), []) }),
+    },
+    {
+      method: "GET",
+      path: "/runs",
+      scope: "read",
+      handler: async ({ query }) => {
+        const state = query.get("state");
+        const source = query.get("source");
+        if (state && !RUN_STATES.includes(state as RunState))
+          return bad(400, `state must be one of ${RUN_STATES.join(", ")}`);
+        if (source && !RUN_SOURCES.includes(source as RunSource))
+          return bad(400, `source must be one of ${RUN_SOURCES.join(", ")}`);
+        const limit = intParam(query.get("limit"), 100, 1, 500);
+        if (limit === null) return bad(400, "limit must be 1-500");
+        const runs = await readLedger(
+          (store) =>
+            listRuns(store, {
+              state: (state as RunState) ?? undefined,
+              source: (source as RunSource) ?? undefined,
+              profile: query.get("profile") ?? undefined,
+              taskId: query.get("task") ?? undefined,
+              parentRunId: query.get("parent") ?? undefined,
+            }).slice(0, limit),
+          [],
+        );
+        return ok({ runs, board: runBoard(runs) });
+      },
+    },
+    {
+      method: "GET",
+      path: "/runs/:id",
+      scope: "read",
+      handler: async ({ params }) => {
+        const run = await readLedger(
+          (store) => currentRun(store, params.id),
+          null,
+        );
+        return run ? ok(run) : bad(404, "No such run");
+      },
     },
     {
       method: "GET",

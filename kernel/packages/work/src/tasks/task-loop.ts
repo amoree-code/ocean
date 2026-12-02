@@ -194,6 +194,7 @@ function iterationSteps(
             prompt: `${loop.prompt}\n\nLoop checkpoint: ${loop.checkpoint}\nWork only on task ${loop.taskId}. Complete one bounded action, verify it, and record the next checkpoint.`,
             cwd: loop.cwd || cwd,
             taskId: loop.taskId,
+            run: { source: "task", label: loop.id },
             runContract: {
               runId: loop.id,
               sessionId,

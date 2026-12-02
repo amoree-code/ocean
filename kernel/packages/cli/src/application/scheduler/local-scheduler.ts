@@ -102,6 +102,7 @@ function scheduledRequest(schedule: Schedule, cwd: string): AgentRunRequest {
     profileName: schedule.profile,
     prompt: schedule.prompt,
     cwd,
+    run: { source: "schedule", label: schedule.id },
     runContract: {
       runId: `schedule-${schedule.id}`,
       sessionId,

@@ -373,8 +373,8 @@ test("a run records its execution plan and identity before any context or proces
     try {
       const events = store.listEvents(session.sessionId);
       assert.deepEqual(
-        events.slice(0, 3).map((event) => event.type),
-        ["session_entry_contract", "execution_plan", "user_input"],
+        events.slice(0, 4).map((event) => event.type),
+        ["run_state", "session_entry_contract", "execution_plan", "user_input"],
       );
       const recorded = JSON.parse(
         events.find((event) => event.type === "execution_plan").data,

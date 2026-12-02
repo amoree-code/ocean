@@ -179,6 +179,7 @@ test("connects profile, context, headless execution, and session storage", async
   assert.deepEqual(
     store.listEvents(session.sessionId).map((event) => event.type),
     [
+      "run_state",
       "session_entry_contract",
       "execution_plan",
       "user_input",
@@ -186,9 +187,18 @@ test("connects profile, context, headless execution, and session storage", async
       "context_cost",
       "json",
       "process_exit",
+      "run_state",
       "evidence",
       "session_summary",
     ],
+  );
+  // T-346: the same session is a run: running, then done, from the default source.
+  assert.deepEqual(
+    store
+      .listEvents(session.sessionId)
+      .filter((event) => event.type === "run_state")
+      .map((event) => JSON.parse(event.data).state),
+    ["running", "done"],
   );
   assert.equal(session.closeoutStatus, "completed");
   assert.ok(session.summaryPath);
@@ -497,15 +507,26 @@ test("marks the session failed and records the error event when the provider thr
   assert.deepEqual(
     store.listEvents(session.sessionId).map((event) => event.type),
     [
+      "run_state",
       "session_entry_contract",
       "execution_plan",
       "user_input",
       "context_manifest",
       "context_cost",
       "error",
+      "run_state",
       "session_summary",
     ],
   );
+  const states = store
+    .listEvents(session.sessionId)
+    .filter((event) => event.type === "run_state")
+    .map((event) => JSON.parse(event.data));
+  assert.deepEqual(
+    states.map((state) => state.state),
+    ["running", "failed"],
+  );
+  assert.ok(states[1].reason);
   store.close();
   delete process.env.OCEAN_ROOT;
 });

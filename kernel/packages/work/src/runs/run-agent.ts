@@ -49,6 +49,12 @@ import {
   readDirectoriesOutside,
 } from "./prompt-assembly.js";
 import { authorizeRun } from "./run-authorization.js";
+import {
+  currentRun,
+  type RunIdentity,
+  recordRunState,
+  TERMINAL_STATES,
+} from "./run-ledger.js";
 import { runToolLoop } from "./tool-loop.js";
 
 // Re-exported for existing importers (scheduler, task-loop, gateway).
@@ -66,6 +72,8 @@ export type AgentRunRequest = {
   title?: string;
   taskId?: string;
   handoffId?: string;
+  // T-346: where the run came from, for the run record. A run with no source is an owner `ask`.
+  run?: RunIdentity;
 };
 
 export async function runAgent(
@@ -144,7 +152,18 @@ export async function runAgent(
     }
   }
 
+  const runIdentity: RunIdentity = {
+    ...request.run,
+    source: request.run?.source ?? "ask",
+    profile: profile.name,
+    taskId: effectiveTaskId,
+  };
   try {
+    recordRunState(sessionStore, sessionId, {
+      ...runIdentity,
+      runId: sessionId,
+      state: "running",
+    });
     sessionStore.appendEvent(
       sessionId,
       "session_entry_contract",
@@ -314,6 +333,14 @@ export async function runAgent(
         stderr: redactRuntimeText(result.stderr),
       }),
     );
+    recordRunState(sessionStore, sessionId, {
+      runId: sessionId,
+      state: result.exitCode === 0 ? "done" : "failed",
+      reason:
+        result.exitCode === 0
+          ? null
+          : `provider exited with code ${result.exitCode}`,
+    });
     sessionStore.appendEvent(
       sessionId,
       "evidence",
@@ -351,11 +378,17 @@ export async function runAgent(
     sessionStore.clearProviderPid(sessionId);
     sessionStore.updateStatus(sessionId, "failed");
     sessionStore.scanCaptureItems(sessionId);
-    sessionStore.appendEvent(
-      sessionId,
-      "error",
-      redactRuntimeText(error instanceof Error ? error.message : String(error)),
+    const message = redactRuntimeText(
+      error instanceof Error ? error.message : String(error),
     );
+    sessionStore.appendEvent(sessionId, "error", message);
+    // A run that already finished (the throw came after its end event) keeps its state.
+    if (!isFinished(sessionStore, sessionId))
+      recordRunState(sessionStore, sessionId, {
+        runId: sessionId,
+        state: "failed",
+        reason: message,
+      });
     await finalizeSession(sessionStore, sessionId, { exitCode: 1 });
     await emitHook("run.error", {
       sessionId,
@@ -373,6 +406,11 @@ export async function runAgent(
   } finally {
     sessionStore.close();
   }
+}
+
+function isFinished(store: SessionStorePort, runId: string): boolean {
+  const run = currentRun(store, runId);
+  return !!run && TERMINAL_STATES.includes(run.state);
 }
 
 export async function resumeAgent(
