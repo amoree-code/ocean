@@ -27,6 +27,7 @@ const showBanner = (state) => {
   const request = (path, method, body) =>
     invoke("api", { path, method, body: body ?? null });
 
+  let settingsUI;
   let overview = { tasks: [], projectCount: 0, activity: null };
   const loadOverview = async () => {
     const reply = await request("/overview", "GET");
@@ -38,7 +39,10 @@ const showBanner = (state) => {
   const core = new OceanCore(
     {
       request,
-      save: (data) => invoke("store_save", { data }),
+      save: async (data) => {
+        await invoke("store_save", { data });
+        settingsUI?.followCoreTheme();
+      },
       notify: () => {},
       // Opening links from the dashboard is not wired yet.
       openLink: (target) => log(`openLink not wired: ${target}`),
@@ -51,6 +55,8 @@ const showBanner = (state) => {
   const mount = core.createMount(document.getElementById("home"), {
     fixedHeight: false,
   });
+  settingsUI = globalThis.OceanSettingsUI({ invoke, listen, core, mount, log });
+  await settingsUI.start();
   // The page is on screen: tell the watchdog before the first (slow) refresh.
   await invoke("mounted");
   await core.refresh(mount);

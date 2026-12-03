@@ -3,7 +3,7 @@
 use crate::hub::{Connection, HubState};
 use crate::windows;
 use tauri::{
-    AppHandle, Manager,
+    AppHandle, Emitter, Manager,
     image::Image,
     menu::{Menu, MenuItem, PredefinedMenuItem},
     tray::TrayIconBuilder,
@@ -36,10 +36,11 @@ fn title(state: &HubState) -> Option<String> {
 pub fn build(app: &tauri::App) -> tauri::Result<()> {
     let status = MenuItem::with_id(app, "status", "Ocean: connecting", false, None::<&str>)?;
     let open = MenuItem::with_id(app, "open", "Open dashboard", true, None::<&str>)?;
+    let settings = MenuItem::with_id(app, "settings", "Settings…", true, Some("CmdOrCtrl+,"))?;
     let quit = MenuItem::with_id(app, "quit", "Quit Ocean", true, None::<&str>)?;
     let menu = Menu::with_items(
         app,
-        &[&status, &open, &PredefinedMenuItem::separator(app)?, &quit],
+        &[&status, &open, &settings, &PredefinedMenuItem::separator(app)?, &quit],
     )?;
     TrayIconBuilder::with_id(TRAY_ID)
         .icon_templated(Image::from_bytes(include_bytes!("../assets/tray.png"))?)
@@ -47,6 +48,10 @@ pub fn build(app: &tauri::App) -> tauri::Result<()> {
         .tooltip("Ocean")
         .on_menu_event(|app, event| match event.id.as_ref() {
             "open" => windows::show_dashboard(app),
+            "settings" => {
+                windows::show_dashboard(app);
+                let _ = app.emit("open-settings", ());
+            }
             "quit" => app.exit(0),
             _ => {}
         })

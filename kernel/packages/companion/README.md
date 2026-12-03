@@ -33,3 +33,22 @@ a dev server and is not used here. The binary is not a `.app` bundle; bundling i
   excluded from that rewrite in `tauri.conf.json`
 
 Logs: `companion.log` in the app log folder (rotated at 512 KB).
+
+## What S4 adds (settings core)
+
+- Settings registry in `web/settings-core.js`: one entry per setting (id, category, section, type,
+  default, label, description, keywords). The panel, search, per-row and per-section reset,
+  changed dots and import/export are all generated from it. Pure JS, tested with
+  `node --test packages/companion/tests/settings-core.test.mjs`.
+- Persistence in Rust (`src-tauri/src/settings.rs`): `settings.json` in the app data folder,
+  `{schema, values}` with only non-defaults, atomic write. A file that does not parse moves to
+  `settings.json.bak`; a newer schema is kept as `settings.json.newer`; both show a notice.
+- Panel (`web/settings-ui.js`): gear in the header, `Cmd+,`, tray "Settings…", `Esc` closes.
+  Search, "Changed only", export (written to `exports/`, revealed in Finder), import (confirm
+  first), reset all.
+- General: open at launch, Dock icon. Appearance: theme, custom colours with a WCAG contrast
+  meter (warns below 4.5, never blocks), text size 80–150%, font family per role (empty keeps the
+  shipped font as fallback), reduce motion, CSS snippets from `snippets/` (each with a switch).
+- Layer order: tokens.css, built-in theme, colour overrides, font overrides, snippets.
+- Known gap: `queryLocalFonts` is absent in the macOS webview, so fonts are typed by name.
+- Not built yet: start on login, onboarding flow, Arabic UI strings.

@@ -5,6 +5,7 @@ mod discovery;
 mod hub;
 mod keychain;
 mod log;
+mod settings;
 mod sse;
 mod store;
 mod tray;
@@ -14,7 +15,7 @@ mod windows;
 use hub::{ApiResult, Hub, HubState};
 use serde_json::Value;
 use std::sync::Arc;
-use tauri::{AppHandle, Manager, RunEvent, State, WindowEvent};
+use tauri::{AppHandle, Emitter, Manager, RunEvent, State, WindowEvent};
 use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Modifiers, Shortcut, ShortcutState};
 
 #[tauri::command]
@@ -44,6 +45,94 @@ fn store_load(app: AppHandle) -> Option<Value> {
 #[tauri::command]
 fn store_save(app: AppHandle, data: Value) -> Result<(), String> {
     store::save(&app.path().app_data_dir().map_err(|e| e.to_string())?, &data)
+}
+
+fn data_dir(app: &AppHandle) -> Result<std::path::PathBuf, String> {
+    app.path().app_data_dir().map_err(|e| e.to_string())
+}
+
+/// Settings that Rust itself must act on. The web registry owns everything else.
+fn apply_settings(app: &AppHandle, values: &serde_json::Map<String, Value>) {
+    #[cfg(target_os = "macos")]
+    {
+        let dock = values.get("general.dockIcon").and_then(Value::as_bool).unwrap_or(true);
+        let _ = app.set_dock_visibility(dock);
+    }
+    #[cfg(not(target_os = "macos"))]
+    let _ = (app, values);
+    // Text and interface size: the web view's own zoom, 80 to 150 percent.
+    let percent = values.get("appearance.textSize").and_then(Value::as_f64).unwrap_or(100.0);
+    if let Some(window) = app.get_webview_window(windows::DASHBOARD) {
+        let _ = window.set_zoom(percent.clamp(80.0, 150.0) / 100.0);
+    }
+}
+
+fn broadcast_settings(app: &AppHandle, store: &settings::Settings) {
+    apply_settings(app, &store.values());
+    let _ = app.emit("settings-changed", store.snapshot());
+}
+
+#[tauri::command]
+fn settings_get(store: State<'_, settings::Settings>) -> Value {
+    store.snapshot()
+}
+
+#[tauri::command]
+fn settings_set(
+    app: AppHandle,
+    store: State<'_, settings::Settings>,
+    id: String,
+    value: Option<Value>,
+) -> Result<(), String> {
+    store.set(&data_dir(&app)?, &id, value)?;
+    broadcast_settings(&app, &store);
+    Ok(())
+}
+
+/// Import and reset-all. Returns how many incoming keys were dropped as invalid.
+#[tauri::command]
+fn settings_replace(
+    app: AppHandle,
+    store: State<'_, settings::Settings>,
+    values: serde_json::Map<String, Value>,
+) -> Result<usize, String> {
+    let dropped = store.replace(&data_dir(&app)?, values)?;
+    broadcast_settings(&app, &store);
+    Ok(dropped)
+}
+
+#[tauri::command]
+fn settings_dismiss_notice(store: State<'_, settings::Settings>) {
+    store.clear_notice();
+}
+
+/// Writes the export file and shows it in Finder. Returns the path.
+#[tauri::command]
+fn settings_export(app: AppHandle, store: State<'_, settings::Settings>) -> Result<String, String> {
+    let path = settings::export(&data_dir(&app)?, &store.values())?;
+    #[cfg(target_os = "macos")]
+    let _ = std::process::Command::new("open").arg("-R").arg(&path).spawn();
+    Ok(path.display().to_string())
+}
+
+#[tauri::command]
+fn snippets_list(app: AppHandle) -> Result<Vec<String>, String> {
+    Ok(settings::snippets_list(&data_dir(&app)?))
+}
+
+#[tauri::command]
+fn snippet_read(app: AppHandle, name: String) -> Result<String, String> {
+    settings::snippet_read(&data_dir(&app)?, &name)
+}
+
+/// Creates the snippets folder if needed and shows it in Finder.
+#[tauri::command]
+fn snippets_open(app: AppHandle) -> Result<String, String> {
+    let dir = settings::snippets_dir(&data_dir(&app)?);
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    #[cfg(target_os = "macos")]
+    let _ = std::process::Command::new("open").arg(&dir).spawn();
+    Ok(dir.display().to_string())
 }
 
 #[tauri::command]
@@ -80,7 +169,20 @@ pub fn run() {
         .manage(hub.clone())
         .manage(watchdog::Mounted::default())
         .invoke_handler(tauri::generate_handler![
-            api, hub_state, store_load, store_save, mounted, log_line
+            api,
+            hub_state,
+            store_load,
+            store_save,
+            mounted,
+            log_line,
+            settings_get,
+            settings_set,
+            settings_replace,
+            settings_dismiss_notice,
+            settings_export,
+            snippets_list,
+            snippet_read,
+            snippets_open
         ])
         // Closing the window hides it: the app lives in the menu bar. Quit is in the tray menu.
         .on_window_event(|window, event| {
@@ -94,6 +196,16 @@ pub fn run() {
                 log::init(dir);
             }
             log::line("start");
+            let store = settings::Settings::open(&app.path().app_data_dir()?);
+            let values = store.values();
+            app.manage(store);
+            apply_settings(app.handle(), &values);
+            // Default: the dashboard opens at launch. A setting can keep it in the menu bar.
+            if values.get("general.openAtLaunch").and_then(Value::as_bool) == Some(false) {
+                if let Some(window) = app.get_webview_window(windows::DASHBOARD) {
+                    let _ = window.hide();
+                }
+            }
             tray::build(app)?;
             let registered = app.global_shortcut().register(dashboard);
             if let Err(error) = &registered {
