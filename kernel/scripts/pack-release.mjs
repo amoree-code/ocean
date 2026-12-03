@@ -36,7 +36,14 @@ const readJson = async (file) => JSON.parse(await readFile(file, "utf8"));
 const workspace = new Map();
 for (const entry of await readdir(path.join(root, "packages"))) {
   const dir = path.join(root, "packages", entry);
-  workspace.set((await readJson(path.join(dir, "package.json"))).name, dir);
+  // Not every folder is an npm package (the desktop app is built by cargo, not published).
+  const manifest = await readJson(path.join(dir, "package.json")).catch(
+    (error) => {
+      if (error.code === "ENOENT") return null;
+      throw error;
+    },
+  );
+  if (manifest) workspace.set(manifest.name, dir);
 }
 const isWorkspaceSpec = (spec) => spec.startsWith("workspace:");
 

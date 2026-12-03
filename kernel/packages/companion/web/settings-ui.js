@@ -1,6 +1,7 @@
 // The Settings panel and the theme layers. Rendered from the registry in settings-core.js;
 // stores go through the Rust hub (`settings_set`). Every change applies live, there is no Save.
 const S = globalThis.OceanSettings;
+const K = globalThis.OceanShortcuts;
 const I18N = globalThis.OceanI18n;
 
 const el = (tag, props = {}, ...kids) => {
@@ -23,7 +24,6 @@ globalThis.OceanSettingsUI = function createSettingsUI({
   const T = (text, ...args) => I18N.T(text, ...args);
   const listeners = []; // called after the UI language changes
   let actionHandler = null; // set by the onboarding: "Run setup again" and friends
-  let gear;
   let values = {};
   let notice = null;
   let category = "general";
@@ -40,6 +40,9 @@ globalThis.OceanSettingsUI = function createSettingsUI({
   let bar;
   let search;
   const snippetCss = new Map(); // name -> text, cached per rescan
+  let recording = null; // {id, stop} while the shortcut recorder listens
+  let shortcutState = { active: {}, failed: {}, paused: false }; // from Rust
+  const keyNotes = {}; // setting id -> one-shot note shown under its keys
 
   // ---------- layers ----------
   const hex6 = (c) => {
@@ -72,6 +75,13 @@ globalThis.OceanSettingsUI = function createSettingsUI({
   function applyLayers() {
     // Theme: the shared core owns data.theme; keep it in step with the setting.
     const theme = S.settingValue(values, "appearance.theme");
+    const letterCase = S.settingValue(values, "appearance.letterCase");
+    if ((core.data.letterCase || "upper") !== letterCase) {
+      core.data.letterCase = letterCase;
+      for (const m of core.mounts) m.last = "";
+      core.refreshAll();
+      core.save();
+    }
     if (core.data.theme !== theme) {
       core.data.theme = theme;
       core.applyThemeAll();
@@ -146,16 +156,26 @@ globalThis.OceanSettingsUI = function createSettingsUI({
     if (JSON.stringify(clean) === JSON.stringify(S.settingValue(values, id)))
       return;
     const isDefault = JSON.stringify(clean) === JSON.stringify(def.default);
+    const before = values;
+    values = { ...values };
     if (isDefault) delete values[id];
     else values[id] = clean;
     applyLayers();
+    let saved = true;
     try {
       await invoke("settings_set", { id, value: isDefault ? null : clean });
     } catch (error) {
+      // Nothing was stored: put the old value back so the panel tells the truth.
+      saved = false;
+      values = before;
+      applyLayers();
       say(T("Could not save: {0}", error));
+      if (id.startsWith("shortcuts."))
+        keyNotes[id] = T("Taken by another app or by macOS. Pick other keys.");
     }
     if (id === "general.language") syncLanguage();
     else refreshRow(id);
+    return saved;
   }
   const reset = (id) => setValue(id, S.byId[id].default);
 
@@ -206,10 +226,7 @@ globalThis.OceanSettingsUI = function createSettingsUI({
     const wasOpen = open;
     panel?.remove();
     build();
-    if (gear) {
-      gear.setAttribute("aria-label", T("Settings"));
-      gear.title = T("Settings (⌘,)");
-    }
+    titleGear();
     if (wasOpen) {
       panel.hidden = false;
       render();
@@ -244,6 +261,28 @@ globalThis.OceanSettingsUI = function createSettingsUI({
         return box;
       }
       case "choice": {
+        // A few short options read better as a segmented control than as a menu.
+        const labels = def.options.map((o) => T(o.label));
+        if (labels.length <= 4 && labels.join("").length <= 40) {
+          const seg = el(
+            "div",
+            { className: "seg" },
+            def.options.map((o, i) => {
+              const b = el("button", {
+                type: "button",
+                textContent: labels[i],
+                className: o.value === v ? "on" : "",
+              });
+              b.setAttribute("role", "radio");
+              b.setAttribute("aria-checked", String(o.value === v));
+              b.onclick = () => o.value !== v && setValue(def.id, o.value);
+              return b;
+            }),
+          );
+          seg.setAttribute("role", "radiogroup");
+          seg.setAttribute("aria-label", T(def.label));
+          return seg;
+        }
         const select = el(
           "select",
           {},
@@ -281,6 +320,7 @@ globalThis.OceanSettingsUI = function createSettingsUI({
         return el("span", { className: "range" }, range, out);
       }
       case "text": {
+        if (def.id.startsWith("appearance.font.")) return fontPicker(def, v);
         const input = el("input", {
           type: "text",
           value: v,
@@ -288,9 +328,6 @@ globalThis.OceanSettingsUI = function createSettingsUI({
           maxLength: def.max || 200,
         });
         input.setAttribute("aria-label", T(def.label));
-        if (def.id.startsWith("appearance.font."))
-          input.setAttribute("list", "font-list");
-        input.onfocus = loadFontList;
         input.onchange = () => setValue(def.id, input.value);
         return input;
       }
@@ -309,9 +346,183 @@ globalThis.OceanSettingsUI = function createSettingsUI({
         return tokensEditor(def, v);
       case "snippets":
         return snippetsEditor(def, v);
+      case "shortcut":
+        return shortcutControl(def, v);
       default:
         return null;
     }
+  }
+
+  // ---------- shortcuts ----------
+  // Tooltip of the dashboard's SETTINGS button: the name and its live keys.
+  function gearTitle() {
+    const keys = K.label(S.bindingOf(values, "openSettings"));
+    return keys ? `${T("Settings")} (${keys})` : T("Settings");
+  }
+  function titleGear() {
+    for (const m of core.mounts) m.last = "";
+    core.refreshAll();
+  }
+
+  function shortcutControl(def, binding) {
+    const command = def.id.slice("shortcuts.".length);
+    const keycap = el("button", {
+      className: "keycap",
+      textContent: binding ? K.label(binding) : T("Off"),
+    });
+    keycap.setAttribute("aria-label", T("{0}: change keys", T(def.label)));
+    const off = el("button", {
+      className: "link",
+      textContent: T("turn off"),
+      hidden: !binding,
+    });
+    off.onclick = () => setValue(def.id, "");
+    const note = el("div", { className: "keynote" });
+    note.setAttribute("role", "status");
+    if (keyNotes[def.id]) {
+      note.textContent = keyNotes[def.id];
+      note.classList.add("bad");
+      delete keyNotes[def.id];
+    } else if (shortcutState.failed?.[def.id]) {
+      note.textContent = T(
+        "The system refused these keys: another app may use them.",
+      );
+      note.classList.add("bad");
+    }
+    keycap.onclick = () => record(def, command, keycap, note);
+    return el(
+      "div",
+      { className: "shortcut" },
+      el("div", { className: "keys" }, keycap, off),
+      note,
+    );
+  }
+
+  function record(def, command, keycap, note) {
+    recording?.stop();
+    const global = K.byId[command].scope === "global";
+    if (global) invoke("shortcuts_recording", { on: true });
+    keycap.textContent = T("Press keys…");
+    keycap.classList.add("rec");
+    note.className = "keynote";
+    note.textContent = T("Esc cancels, ⌫ turns it off.");
+    const stop = () => {
+      document.removeEventListener("keydown", onKey, true);
+      keycap.removeEventListener("blur", onBlur);
+      recording = null;
+      if (global) invoke("shortcuts_recording", { on: false });
+    };
+    const onBlur = () => {
+      stop();
+      refreshRow(def.id);
+    };
+    const onKey = (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      if (e.key === "Escape" && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        stop();
+        refreshRow(def.id);
+        return;
+      }
+      if (e.key === "Backspace" && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        stop();
+        setValue(def.id, "");
+        return;
+      }
+      const b = K.fromEvent(e);
+      if (!b) return; // a modifier alone: keep listening
+      const issue = K.problem(b);
+      if (issue) {
+        note.textContent = T(issue);
+        return;
+      }
+      stop();
+      applyBinding(def, command, b, keycap, note);
+    };
+    document.addEventListener("keydown", onKey, true);
+    keycap.addEventListener("blur", onBlur);
+    recording = { id: def.id, stop };
+  }
+
+  async function applyBinding(def, command, b, keycap, note) {
+    const bindingFor = (c) => S.bindingOf(values, c);
+    const [other] = K.conflicts(command, b, bindingFor);
+    if (!other) return saveBinding(def.id, b);
+    keycap.classList.remove("rec");
+    keycap.textContent = K.label(b);
+    const otherId = `shortcuts.${other}`;
+    const swap = el("button", { className: "primary", textContent: T("Swap") });
+    swap.onclick = async () => {
+      const mine = bindingFor(command);
+      const theirs = bindingFor(other);
+      if (!(await setValue(otherId, mine))) return;
+      if (!(await saveBinding(def.id, b))) await setValue(otherId, theirs);
+      else refreshRow(otherId);
+    };
+    const both = el("button", { textContent: T("Keep both") });
+    both.hidden = !K.canKeepBoth(command, other);
+    both.onclick = () => saveBinding(def.id, b);
+    const cancel = el("button", { textContent: T("Cancel") });
+    cancel.onclick = () => refreshRow(def.id);
+    note.className = "keynote conflict";
+    note.replaceChildren(
+      el("span", {
+        textContent: T(
+          "{0} is already used by “{1}”.",
+          K.label(b),
+          T(K.byId[other].label),
+        ),
+      }),
+      el("span", { className: "btns" }, swap, both, cancel),
+    );
+  }
+
+  // Stores a binding; a known macOS shortcut is allowed but named.
+  async function saveBinding(id, b) {
+    const ok = await setValue(id, b);
+    const sys = K.systemName(b);
+    if (ok && sys) {
+      keyNotes[id] = T("Also a macOS shortcut: {0}. Ocean takes it.", T(sys));
+      refreshRow(id);
+    }
+    if (id === "shortcuts.openSettings") titleGear();
+    return ok;
+  }
+
+  // In-window commands. Global ones come from Rust and never reach here as key events.
+  const RUN = {
+    openSettings: () => toggle(),
+    // Through the setting, so the panel and the store follow (applyLayers moves the core).
+    cycleTheme: () => {
+      const order = ["auto", "dark", "paper", "contrast"];
+      const now = S.settingValue(values, "appearance.theme");
+      setValue("appearance.theme", order[(order.indexOf(now) + 1) % 4]);
+    },
+    customize: () => {
+      toggle(false);
+      core.customize();
+    },
+  };
+  function onWindowKey(e) {
+    if (recording) return;
+    if (e.key === "Escape" && open) {
+      toggle(false);
+      return;
+    }
+    const b = K.fromEvent(e);
+    if (!b || K.problem(b)) return;
+    const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(
+      e.composedPath()[0]?.tagName || "",
+    );
+    if (typing && !/Command|Control/.test(b)) return;
+    let ran = false;
+    for (const c of K.COMMANDS) {
+      if (!c.ships || c.scope !== "window" || !RUN[c.id]) continue;
+      if (S.bindingOf(values, c.id) !== b) continue;
+      RUN[c.id]();
+      ran = true;
+    }
+    if (ran) e.preventDefault();
   }
 
   function tokensEditor(def, tokens) {
@@ -439,12 +650,12 @@ globalThis.OceanSettingsUI = function createSettingsUI({
     }
   }
 
-  let fontsLoaded = false;
-  async function loadFontList() {
-    if (fontsLoaded) return;
-    fontsLoaded = true;
-    const list = document.getElementById("font-list");
-    if (!list) return;
+  let fontList = null; // a promise of the installed families, loaded once
+  function loadFontList() {
+    fontList ??= readFontList();
+    return fontList;
+  }
+  async function readFontList() {
     // queryLocalFonts is absent in the macOS webview; the app lists installed families itself.
     let families = [];
     if (typeof globalThis.queryLocalFonts === "function") {
@@ -462,9 +673,117 @@ globalThis.OceanSettingsUI = function createSettingsUI({
         log(`fonts_list failed: ${error}`);
       }
     }
-    for (const family of families.slice(0, 1000))
-      list.append(el("option", { value: family }));
     log(`font list: ${families.length} families`);
+    return families;
+  }
+
+  // Font field: type to filter, each family drawn in its own face, first row keeps the shipped
+  // font. The list is fixed-positioned so the card never clips it.
+  function fontPicker(def, value) {
+    const input = el("input", {
+      type: "text",
+      value,
+      placeholder: T(def.placeholder || ""),
+      maxLength: def.max || 200,
+      spellcheck: false,
+      autocomplete: "off",
+    });
+    input.setAttribute("aria-label", T(def.label));
+    input.setAttribute("role", "combobox");
+    input.setAttribute("aria-expanded", "false");
+    input.style.fontFamily = value ? `"${value}", inherit` : "";
+    const list = el("div", { className: "fp-list" });
+    list.setAttribute("role", "listbox");
+    list.hidden = true;
+    let items = [];
+    let active = -1;
+    const commit = (family) => {
+      list.hidden = true;
+      input.setAttribute("aria-expanded", "false");
+      input.value = family;
+      if (family !== value) setValue(def.id, family);
+    };
+    const mark = (i) => {
+      active = i;
+      for (const [j, n] of items.entries()) n.classList.toggle("on", j === i);
+      items[i]?.scrollIntoView({ block: "nearest" });
+    };
+    const fill = async () => {
+      const q = input.value.trim().toLowerCase();
+      const families = await loadFontList();
+      const hits = families
+        .filter((f) => !q || f.toLowerCase().includes(q))
+        .slice(0, 200);
+      const row = (family, text, cls) => {
+        const n = el("div", { className: `fp-item ${cls}`, textContent: text });
+        n.setAttribute("role", "option");
+        n.dataset.family = family;
+        if (family) n.style.fontFamily = `"${family}", inherit`;
+        n.onmousedown = (e) => {
+          e.preventDefault(); // keep focus in the field
+          commit(family);
+        };
+        return n;
+      };
+      items = [
+        row("", T("Shipped font (default)"), "dflt"),
+        ...hits.map((f) => row(f, f, "")),
+      ];
+      list.replaceChildren(
+        ...items,
+        ...(hits.length
+          ? []
+          : [
+              el("div", {
+                className: "fp-none",
+                textContent: T("No installed font matches."),
+              }),
+            ]),
+      );
+      const r = input.getBoundingClientRect();
+      const below = innerHeight - r.bottom - 12;
+      Object.assign(list.style, {
+        left: `${r.left}px`,
+        width: `${Math.max(r.width, 260)}px`,
+        maxHeight: `${Math.max(160, Math.min(300, below > 200 ? below : r.top - 12))}px`,
+        top: below > 200 ? `${r.bottom + 4}px` : "",
+        bottom: below > 200 ? "" : `${innerHeight - r.top + 4}px`,
+      });
+      list.hidden = false;
+      input.setAttribute("aria-expanded", "true");
+      mark(-1);
+    };
+    input.onfocus = fill;
+    input.oninput = fill;
+    input.onblur = () => {
+      list.hidden = true;
+      input.setAttribute("aria-expanded", "false");
+      if (input.value.trim() !== value) setValue(def.id, input.value.trim());
+    };
+    input.onkeydown = (e) => {
+      if (list.hidden) return;
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault();
+        const n = items.length;
+        if (e.key === "ArrowDown") mark((active + 1) % n);
+        else mark(active <= 0 ? n - 1 : active - 1);
+      } else if (e.key === "Enter") {
+        e.preventDefault();
+        commit(active >= 0 ? items[active].dataset.family : input.value.trim());
+      } else if (e.key === "Escape") {
+        e.stopPropagation(); // close the list, not the dialog
+        list.hidden = true;
+        input.setAttribute("aria-expanded", "false");
+      }
+    };
+    pane?.addEventListener(
+      "scroll",
+      () => {
+        if (!list.hidden) input.blur();
+      },
+      { once: true },
+    );
+    return el("div", { className: "fp" }, input, list);
   }
 
   function row(def) {
@@ -588,8 +907,11 @@ globalThis.OceanSettingsUI = function createSettingsUI({
     pane.replaceChildren(...out);
   }
 
-  function confirmBar(text, onYes) {
-    const yes = el("button", { className: "primary", textContent: T("Apply") });
+  function confirmBar(text, onYes, { yes: yesText, danger = false } = {}) {
+    const yes = el("button", {
+      className: danger ? "danger solid" : "primary",
+      textContent: yesText || T("Apply"),
+    });
     const no = el("button", { textContent: T("Cancel") });
     const clear = () => bar.replaceChildren();
     yes.onclick = async () => {
@@ -597,7 +919,13 @@ globalThis.OceanSettingsUI = function createSettingsUI({
       await onYes();
     };
     no.onclick = clear;
-    bar.replaceChildren(el("span", { textContent: text }), yes, no);
+    // Shown in the footer in place of its buttons: question, then Cancel, then Apply.
+    bar.replaceChildren(
+      el("span", { className: "q", textContent: text }),
+      no,
+      yes,
+    );
+    no.focus();
   }
 
   function build() {
@@ -611,7 +939,8 @@ globalThis.OceanSettingsUI = function createSettingsUI({
       query = search.value;
       render();
     };
-    const only = el("input", { type: "checkbox" });
+    const only = el("input", { type: "checkbox", className: "switch small" });
+    only.setAttribute("role", "switch");
     only.onchange = () => {
       changedOnly = only.checked;
       render();
@@ -663,10 +992,14 @@ globalThis.OceanSettingsUI = function createSettingsUI({
       textContent: T("Reset all"),
     });
     resetAll.onclick = () =>
-      confirmBar(T("Reset every setting to its default?"), async () => {
-        await replaceAll({});
-        say(T("All settings reset."));
-      });
+      confirmBar(
+        T("Reset every setting to its default?"),
+        async () => {
+          await replaceAll({});
+          say(T("All settings reset."));
+        },
+        { yes: T("Reset all"), danger: true },
+      );
 
     status = el("span", { className: "status" });
     status.setAttribute("role", "status");
@@ -687,13 +1020,13 @@ globalThis.OceanSettingsUI = function createSettingsUI({
           close,
         ),
         el("div", { className: "body" }, el("nav"), pane),
-        bar,
         el(
           "footer",
           {},
           el("div", { className: "btns" }, exportBtn, importBtn, file),
           status,
           resetAll,
+          bar,
         ),
       ),
     );
@@ -731,25 +1064,21 @@ globalThis.OceanSettingsUI = function createSettingsUI({
         ["dark", "paper", "contrast"].includes(legacy)
       )
         values["appearance.theme"] = legacy;
-      document.body.append(el("datalist", { id: "font-list" }));
       syncLanguage(); // builds the panel
       applyLayers();
       if (values["appearance.theme"] === legacy && legacy)
         invoke("settings_set", { id: "appearance.theme", value: legacy });
 
-      // Header gear and shortcuts.
-      gear = el("button", { id: "gear", textContent: "⚙" });
-      gear.setAttribute("aria-label", T("Settings"));
-      gear.title = T("Settings (⌘,)");
-      gear.onclick = () => toggle();
-      document.body.append(gear);
-      document.addEventListener("keydown", (e) => {
-        if ((e.metaKey || e.ctrlKey) && e.key === ",") {
-          e.preventDefault();
-          toggle();
-        } else if (e.key === "Escape" && open) {
-          toggle(false);
-        }
+      // Shortcuts. The SETTINGS button lives in the dashboard header (core io.openSettings).
+      document.addEventListener("keydown", onWindowKey);
+      try {
+        shortcutState = await invoke("shortcuts_state");
+      } catch (error) {
+        log(`shortcuts_state: ${error}`);
+      }
+      await listen("shortcuts-state", (event) => {
+        shortcutState = event.payload;
+        if (open && !recording) render();
       });
       await listen("open-settings", () => toggle(true));
       // Another window (later) or an import changed the file: adopt it.
@@ -758,13 +1087,15 @@ globalThis.OceanSettingsUI = function createSettingsUI({
         if (JSON.stringify(next) === JSON.stringify(values)) return;
         values = next;
         applyLayers();
-        if (!syncLanguage() && open) render();
+        titleGear();
+        if (!syncLanguage() && open && !recording) render();
       });
       log(
         `settings ready: ${Object.keys(values).length} changed, queryLocalFonts ${typeof globalThis.queryLocalFonts === "function" ? "present" : "absent"}`,
       );
     },
     toggle,
+    gearTitle,
     get values() {
       return values;
     },
@@ -794,6 +1125,10 @@ globalThis.OceanSettingsUI = function createSettingsUI({
       const t = core.themeOf();
       if (t !== S.settingValue(values, "appearance.theme"))
         setValue("appearance.theme", t);
+      // The LETTERS chip in the footer changes the core; the setting follows it.
+      const c = core.data.letterCase === "sentence" ? "sentence" : "upper";
+      if (c !== S.settingValue(values, "appearance.letterCase"))
+        setValue("appearance.letterCase", c);
     },
   };
 };

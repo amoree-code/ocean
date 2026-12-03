@@ -7,6 +7,8 @@
 //   io.openLink(target)               open a task or note path
 //   io.isLight()                      true when the host is in a light theme ("auto" follows it)
 //   io.local(now)                     optional: { tasks, projectCount, activity } from the vault
+//   io.openSettings()                 optional: the face has a settings panel (adds SETTINGS)
+//   io.settingsTitle()                optional: tooltip for SETTINGS, e.g. with its shortcut
 // Rules: no token here; the face holds it. Dashboards read the local API; no logic in the UI.
 const REFRESH_MS = 30000;
 const SLOW_MS = 90000;
@@ -183,14 +185,38 @@ class OceanCore {
     this.refreshAll();
   }
   async viewModel() {
-    return { ...(await this.model()), theme: this.themeOf() };
+    return {
+      ...(await this.model()),
+      theme: this.themeOf(),
+      letterCase: this.data.letterCase === "sentence" ? "sentence" : "upper",
+      settings: typeof this.io.openSettings === "function",
+      settingsTitle: this.io.settingsTitle?.() || "Settings",
+    };
+  }
+
+  // Labels in capitals (the default) or in sentence case. User text is never changed.
+  async cycleCase() {
+    this.data.letterCase =
+      this.data.letterCase === "sentence" ? "upper" : "sentence";
+    await this.save();
+    for (const m of this.mounts) m.last = "";
+    this.refreshAll();
+  }
+
+  // Edit mode keeps the layout it started from, so CANCEL can put it back.
+  startEdit(m) {
+    m.edit = {
+      confirm: false,
+      before: JSON.parse(JSON.stringify(normLayout(this.data.layout))),
+    };
+    m.last = "";
   }
 
   // Open the layout editor on the first visible mount.
   customize() {
     const m = [...this.mounts].find((x) => x.host.isConnected);
-    if (m) {
-      m.edit = { confirm: false };
+    if (m && !m.edit) {
+      this.startEdit(m);
       this.refresh(m);
     }
   }
@@ -498,10 +524,18 @@ class OceanCore {
       const op = lo.dataset.lo,
         id = lo.dataset.id;
       if (op === "theme") return this.cycleTheme();
+      if (op === "case") return this.cycleCase();
+      if (op === "settings") return this.io.openSettings?.();
       if (op === "edit") {
-        m.edit = { confirm: false };
-        m.last = "";
+        this.startEdit(m);
         return this.refresh(m);
+      }
+      if (op === "cancel") {
+        const before = m.edit?.before;
+        m.edit = null;
+        if (before) await this.saveLayout(before);
+        for (const mm of this.mounts) mm.last = "";
+        return this.refreshAll();
       }
       if (op === "done") {
         m.edit = null;
@@ -509,7 +543,7 @@ class OceanCore {
         return this.refresh(m);
       }
       if (op === "resetall" && !m.edit?.confirm) {
-        m.edit = { confirm: true };
+        m.edit = { ...m.edit, confirm: true };
         m.last = "";
         return this.refresh(m);
       }
@@ -519,7 +553,7 @@ class OceanCore {
             ? TEMPLATES.find((t) => t.id === k)?.layout
             : this.data.templates?.[k];
         if (!L) return;
-        m.edit = { confirm: false };
+        m.edit = { ...m.edit, confirm: false };
         await this.saveLayout(JSON.parse(JSON.stringify(normLayout(L))));
         for (const mm of this.mounts) mm.last = "";
         return this.refreshAll();
@@ -555,7 +589,7 @@ class OceanCore {
         for (const mm of this.mounts) mm.last = "";
         return this.refreshAll();
       }
-      if (op === "resetall") m.edit = { confirm: false };
+      if (op === "resetall") m.edit = { ...m.edit, confirm: false };
       const arg =
         op === "hm" || op === "hp"
           ? this.boxOf(m, id)?.getBoundingClientRect().height

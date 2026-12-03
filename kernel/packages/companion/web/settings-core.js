@@ -2,9 +2,15 @@
 // no Tauri here, so it runs under Node for tests. Every setting is one registry entry; the
 // panel, search, reset and import/export are generated from it.
 (() => {
+  const Shortcuts =
+    typeof module !== "undefined" && module.exports
+      ? require("./shortcuts-core.js")
+      : globalThis.OceanShortcuts;
+
   const CATEGORIES = [
     { id: "general", label: "General" },
     { id: "appearance", label: "Appearance" },
+    { id: "shortcuts", label: "Shortcuts" },
   ];
 
   // Semantic colour tokens a user may override (all opaque hex). `css` is the variable name the
@@ -121,6 +127,21 @@
       description:
         "The base look. Colour overrides below are layered on top of it.",
       keywords: ["dark", "light", "paper", "contrast", "colour", "color"],
+    },
+    {
+      id: "appearance.letterCase",
+      category: "appearance",
+      section: "Theme",
+      type: "choice",
+      default: "upper",
+      options: [
+        { value: "upper", label: "UPPERCASE" },
+        { value: "sentence", label: "Sentence case" },
+      ],
+      label: "Dashboard labels",
+      description:
+        "Capitals, or normal sentence case. Task titles and your own text never change.",
+      keywords: ["case", "uppercase", "lowercase", "capitals", "letters"],
     },
     {
       id: "appearance.tokens",
@@ -363,6 +384,22 @@
       description: "",
       keywords: [],
     }),
+    // One entry per command. Commands whose slice has not landed stay hidden.
+    ...Shortcuts.COMMANDS.map((c) => {
+      const def = {
+        id: `shortcuts.${c.id}`,
+        category: "shortcuts",
+        section:
+          c.scope === "global" ? "Anywhere on the Mac" : "In the dashboard",
+        type: "shortcut",
+        scope: c.scope,
+        default: c.default,
+        label: c.label,
+        description: c.description,
+        keywords: ["shortcut", "hotkey", "keys", "keyboard", "اختصار"],
+      };
+      return c.ships ? def : hide(def);
+    }),
   ];
 
   const byId = Object.fromEntries(REGISTRY.map((d) => [d.id, d]));
@@ -388,6 +425,13 @@
           : undefined;
       case "action":
         return undefined; // a button, never a stored value
+      case "shortcut": {
+        // "" turns the command off. Anything else must be a usable binding.
+        const clean = Shortcuts.normalize(raw);
+        return clean !== undefined && !Shortcuts.problem(clean)
+          ? clean
+          : undefined;
+      }
       case "text":
         return typeof raw === "string"
           ? [...raw]
@@ -550,7 +594,13 @@
     return vars;
   }
 
+  // A command's binding, or "" when it is off.
+  const bindingOf = (values, command) =>
+    settingValue(values, `shortcuts.${command}`);
+
   const api = {
+    Shortcuts,
+    bindingOf,
     CATEGORIES,
     TOKENS,
     PAIRS,
