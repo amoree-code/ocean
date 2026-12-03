@@ -3,8 +3,8 @@
 The Ocean Home dashboard as a native Obsidian view: live panels (needs you, running now,
 next in queue, cost, health, tasks, projects, activity, rules, profiles), a CUSTOMIZE mode
 (drag, resize from the corners, show or hide fields, templates), and four themes
-(auto, dark, paper, high contrast). It reads the local Ocean API (`http://127.0.0.1:4747`)
-and your vault. Nothing is faked: a panel with no source says NOT WIRED or PLANNED.
+(auto, dark, paper, high contrast). It reads the local Ocean API (`http://127.0.0.1:<port>`, the port taken
+from `bridge/state/api.json`, 4747 if absent) and your vault. Nothing is faked: a panel with no source says NOT WIRED or PLANNED.
 
 ## Install in Obsidian (one command)
 
@@ -40,8 +40,12 @@ node packages/ui/build.mjs          # rebuild the prebuilt copy in obsidian/ocea
 node packages/ui/build.mjs --check  # CI: fail if the prebuilt copy is stale
 ```
 
-Sources are in `src/` (`render.js` draws the dashboard, `plugin.js` is the Obsidian plugin,
-`home.css` holds the tokens and themes) and `avatars/` (the eye SVGs). Edit them, rebuild,
+Sources are in `src/` (`render.js` draws the dashboard, `core.js` holds the data model, cache,
+themes, layout and interaction, `obsidian.js` is the Obsidian shell: plugin, view, vault reads,
+keychain token and API port, `home.css` holds the tokens and themes) and `avatars/` (the eye SVGs). Edit them, rebuild,
 then reload the plugin in Obsidian. Commit `obsidian/ocean-home/` together with the sources.
 
-The Companion app (Tauri) face will reuse `src/render.js` and `src/home.css` unchanged.
+The build also writes a browser bundle for the Companion app (git-ignored): `dist/ui.js` sets
+`window.OceanHome = { OceanCore, REFRESH_MS, renderHome }` and `dist/ui.css` is `home.css`.
+The app creates `new OceanCore(io, data)` with its own `io` (request, save, notify, openLink,
+isLight); the contract is documented at the top of `src/core.js`.
