@@ -10,6 +10,8 @@
       "!!packages/cli/tests/_tmp",
       "!!bridge",
       "!!packages/ui/obsidian",
+      "!!packages/companion/src-tauri/target",
+      "!!packages/companion/src-tauri/gen",
       "!!.claude/helpers",
       "!!.cursor/hooks",
       "!!.claude/settings.json",
