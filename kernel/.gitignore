@@ -84,3 +84,7 @@ __pycache__/
 # graft's Cursor hook config bakes this machine's absolute repo path (leaks local
 # username, won't resolve on another machine) — regenerate per machine with `graft init`
 /.cursor/hooks.json
+
+# companion app (Rust build output and the assembled front end)
+/packages/companion/src-tauri/target/
+/packages/companion/src-tauri/gen/

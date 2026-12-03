@@ -1,0 +1,27 @@
+html,
+body {
+  margin: 0;
+  height: 100%;
+  background: #0d0d0d;
+}
+body {
+  display: flex;
+  flex-direction: column;
+}
+#home {
+  flex: 1;
+  min-height: 0;
+}
+#banner {
+  padding: 8px 16px;
+  font:
+    13px -apple-system,
+    system-ui,
+    sans-serif;
+  color: #f5d98b;
+  background: #2a2312;
+  border-bottom: 1px solid #4a3d1a;
+}
+#banner[hidden] {
+  display: none;
+}

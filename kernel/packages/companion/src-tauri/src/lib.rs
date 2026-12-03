@@ -1,0 +1,274 @@
+//! Ocean Companion: the desktop shell for the shared Home UI (T-347, S3).
+//! Rust is the hub: it holds the API token, the port, one event stream and the state. The
+//! dashboard webview is thin and never sees the token.
+mod autostart;
+mod discovery;
+mod fonts;
+mod hub;
+mod keychain;
+mod log;
+mod settings;
+mod sse;
+mod store;
+mod tray;
+mod watchdog;
+mod windows;
+
+use hub::{ApiResult, Hub, HubState};
+use serde_json::Value;
+use std::sync::Arc;
+use tauri::{AppHandle, Emitter, Manager, RunEvent, State, WindowEvent};
+use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Modifiers, Shortcut, ShortcutState};
+
+#[tauri::command]
+async fn api(
+    hub: State<'_, Arc<Hub>>,
+    path: String,
+    method: String,
+    body: Option<Value>,
+) -> Result<ApiResult, String> {
+    let hub = hub.inner().clone();
+    // The call blocks on the network, so it must not run on the thread that draws the window.
+    tauri::async_runtime::spawn_blocking(move || hub.request(&path, &method, body))
+        .await
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+async fn connection_probe(hub: State<'_, Arc<Hub>>) -> Result<hub::Probe, String> {
+    let hub = hub.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || hub.probe())
+        .await
+        .map_err(|e| e.to_string())
+}
+
+/// Installed font families (the web view cannot list them itself).
+#[tauri::command]
+async fn fonts_list() -> Result<Vec<String>, String> {
+    tauri::async_runtime::spawn_blocking(fonts::list).await.map_err(|e| e.to_string())
+}
+
+/// Whether the login item is really on disk, for screens that show the state read back.
+#[tauri::command]
+fn autostart_state() -> bool {
+    #[cfg(target_os = "macos")]
+    {
+        autostart::agents_dir().is_some_and(|dir| autostart::is_enabled(&dir))
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        false
+    }
+}
+
+#[tauri::command]
+fn hub_state(hub: State<'_, Arc<Hub>>) -> HubState {
+    hub.snapshot()
+}
+
+#[tauri::command]
+fn store_load(app: AppHandle) -> Option<Value> {
+    store::load(&app.path().app_data_dir().ok()?)
+}
+
+#[tauri::command]
+fn store_save(app: AppHandle, data: Value) -> Result<(), String> {
+    store::save(&app.path().app_data_dir().map_err(|e| e.to_string())?, &data)
+}
+
+fn data_dir(app: &AppHandle) -> Result<std::path::PathBuf, String> {
+    app.path().app_data_dir().map_err(|e| e.to_string())
+}
+
+/// Settings that Rust itself must act on. The web registry owns everything else.
+fn apply_settings(app: &AppHandle, values: &serde_json::Map<String, Value>) {
+    #[cfg(target_os = "macos")]
+    {
+        let dock = values.get("general.dockIcon").and_then(Value::as_bool).unwrap_or(true);
+        let _ = app.set_dock_visibility(dock);
+    }
+    #[cfg(not(target_os = "macos"))]
+    let _ = (app, values);
+    // Start on login: the LaunchAgent file follows the setting (default off).
+    #[cfg(target_os = "macos")]
+    {
+        let on = values.get("general.startOnLogin").and_then(Value::as_bool).unwrap_or(false);
+        if let (Some(dir), Ok(exe)) = (autostart::agents_dir(), std::env::current_exe()) {
+            if let Err(error) = autostart::set(&dir, &exe, on) {
+                log::line(&format!("start on login: {error}"));
+            }
+        }
+    }
+    // Text and interface size: the web view's own zoom, 80 to 150 percent.
+    let percent = values.get("appearance.textSize").and_then(Value::as_f64).unwrap_or(100.0);
+    if let Some(window) = app.get_webview_window(windows::DASHBOARD) {
+        let _ = window.set_zoom(percent.clamp(80.0, 150.0) / 100.0);
+    }
+}
+
+fn broadcast_settings(app: &AppHandle, store: &settings::Settings) {
+    apply_settings(app, &store.values());
+    let _ = app.emit("settings-changed", store.snapshot());
+}
+
+#[tauri::command]
+fn settings_get(store: State<'_, settings::Settings>) -> Value {
+    store.snapshot()
+}
+
+#[tauri::command]
+fn settings_set(
+    app: AppHandle,
+    store: State<'_, settings::Settings>,
+    id: String,
+    value: Option<Value>,
+) -> Result<(), String> {
+    store.set(&data_dir(&app)?, &id, value)?;
+    broadcast_settings(&app, &store);
+    Ok(())
+}
+
+/// Import and reset-all. Returns how many incoming keys were dropped as invalid.
+#[tauri::command]
+fn settings_replace(
+    app: AppHandle,
+    store: State<'_, settings::Settings>,
+    values: serde_json::Map<String, Value>,
+) -> Result<usize, String> {
+    let dropped = store.replace(&data_dir(&app)?, values)?;
+    broadcast_settings(&app, &store);
+    Ok(dropped)
+}
+
+#[tauri::command]
+fn settings_dismiss_notice(store: State<'_, settings::Settings>) {
+    store.clear_notice();
+}
+
+/// Writes the export file and shows it in Finder. Returns the path.
+#[tauri::command]
+fn settings_export(app: AppHandle, store: State<'_, settings::Settings>) -> Result<String, String> {
+    let path = settings::export(&data_dir(&app)?, &store.values())?;
+    #[cfg(target_os = "macos")]
+    let _ = std::process::Command::new("open").arg("-R").arg(&path).spawn();
+    Ok(path.display().to_string())
+}
+
+#[tauri::command]
+fn snippets_list(app: AppHandle) -> Result<Vec<String>, String> {
+    Ok(settings::snippets_list(&data_dir(&app)?))
+}
+
+#[tauri::command]
+fn snippet_read(app: AppHandle, name: String) -> Result<String, String> {
+    settings::snippet_read(&data_dir(&app)?, &name)
+}
+
+/// Creates the snippets folder if needed and shows it in Finder.
+#[tauri::command]
+fn snippets_open(app: AppHandle) -> Result<String, String> {
+    let dir = settings::snippets_dir(&data_dir(&app)?);
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    #[cfg(target_os = "macos")]
+    let _ = std::process::Command::new("open").arg(&dir).spawn();
+    Ok(dir.display().to_string())
+}
+
+#[tauri::command]
+fn mounted(state: State<'_, watchdog::Mounted>) {
+    state.set();
+    log::line("dashboard mounted");
+}
+
+#[tauri::command]
+fn log_line(line: String) {
+    log::line(&format!("webview: {}", log::clean(&line, 300)));
+}
+
+#[cfg_attr(mobile, tauri::mobile_entry_point)]
+pub fn run() {
+    // Default dashboard shortcut. S5 makes it remappable.
+    let dashboard = Shortcut::new(Some(Modifiers::CONTROL | Modifiers::ALT), Code::KeyO);
+    let hub = Arc::new(Hub::new());
+
+    let app = tauri::Builder::default()
+        // Must be first: a second launch brings the running app forward instead of starting another.
+        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+            windows::show_dashboard(app);
+        }))
+        .plugin(
+            tauri_plugin_global_shortcut::Builder::new()
+                .with_handler(move |app, shortcut, event| {
+                    if shortcut == &dashboard && event.state() == ShortcutState::Pressed {
+                        windows::toggle_dashboard(app);
+                    }
+                })
+                .build(),
+        )
+        .manage(hub.clone())
+        .manage(watchdog::Mounted::default())
+        .invoke_handler(tauri::generate_handler![
+            api,
+            hub_state,
+            connection_probe,
+            fonts_list,
+            autostart_state,
+            store_load,
+            store_save,
+            mounted,
+            log_line,
+            settings_get,
+            settings_set,
+            settings_replace,
+            settings_dismiss_notice,
+            settings_export,
+            snippets_list,
+            snippet_read,
+            snippets_open
+        ])
+        // Closing the window hides it: the app lives in the menu bar. Quit is in the tray menu.
+        .on_window_event(|window, event| {
+            if let WindowEvent::CloseRequested { api, .. } = event {
+                api.prevent_close();
+                let _ = window.hide();
+            }
+        })
+        .setup(move |app| {
+            if let Ok(dir) = app.path().app_log_dir() {
+                log::init(dir);
+            }
+            log::line("start");
+            let store = settings::Settings::open(&app.path().app_data_dir()?);
+            let values = store.values();
+            app.manage(store);
+            apply_settings(app.handle(), &values);
+            // Default: the dashboard opens at launch. A setting can keep it in the menu bar.
+            if values.get("general.openAtLaunch").and_then(Value::as_bool) == Some(false) {
+                if let Some(window) = app.get_webview_window(windows::DASHBOARD) {
+                    let _ = window.hide();
+                }
+            }
+            tray::build(app)?;
+            let registered = app.global_shortcut().register(dashboard);
+            if let Err(error) = &registered {
+                log::line(&format!("shortcut Control+Option+O: not registered ({error})"));
+            }
+            let handle = app.handle().clone();
+            hub.update(&handle, |s| s.shortcut = registered.is_ok());
+            hub::spawn_relay(handle.clone(), hub.clone());
+            watchdog::start(handle);
+            Ok(())
+        })
+        .build(tauri::generate_context!())
+        .expect("error while building the Ocean Companion");
+
+    app.run(|app, event| {
+        // A click on the Dock icon while the window is hidden brings it back.
+        #[cfg(target_os = "macos")]
+        if let RunEvent::Reopen { .. } = event {
+            windows::show_dashboard(app);
+        }
+        #[cfg(not(target_os = "macos"))]
+        let _ = (app, event);
+    });
+}

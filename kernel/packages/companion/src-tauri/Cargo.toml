@@ -1,0 +1,32 @@
+[package]
+name = "ocean-companion"
+version = "0.1.0"
+description = "Ocean Companion: the desktop face of Ocean Home"
+edition = "2024"
+publish = false
+
+[lib]
+name = "ocean_companion_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = ["tray-icon", "image-png"] }
+tauri-plugin-global-shortcut = "2"
+tauri-plugin-single-instance = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+ureq = { version = "2", features = ["json"] }
+
+[features]
+# Embeds ../dist into the binary instead of looking for a dev server. Build with it.
+custom-protocol = ["tauri/custom-protocol"]
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = 3
+panic = "abort"
+strip = true
