@@ -7,6 +7,8 @@ with `!` (`feat!: …`). Each push to `main` releases what is under Unreleased (
 
 ## Unreleased
 
+- feat(companion): the eye, a floating presence that shows Ocean's state (needs you, working, paused, error, offline), a hover peek, a click panel to approve, reject or ask, bubbles for new items and finished runs, drag and snap, and Settings > The eye (#396)
+
 ## 3.6.0 (2026-12-03)
 
 - fix(release): the version step skips package folders with no package.json, so packages/companion (a Tauri app) no longer stops every release at ENOENT (#395)

@@ -11,6 +11,8 @@
   let index = 0;
   let busy = false;
   let note = "";
+  // The item to show first, when the eye's panel opened the card on one (Review).
+  let wanted = null;
 
   const hide = () => U.hide("card");
 
@@ -21,7 +23,8 @@
       render();
       return;
     }
-    const keep = items[index] && A.describe(items[index]).id;
+    const keep = wanted ?? (items[index] && A.describe(items[index]).id);
+    wanted = null;
     items = reply.json?.items ?? [];
     const at = items.findIndex((i) => A.describe(i).id === keep);
     index = at >= 0 ? at : Math.min(index, Math.max(0, items.length - 1));
@@ -188,7 +191,10 @@
       });
       // Shown again by the shortcut or a new item: read the queue fresh.
       window.addEventListener("focus", load);
-      await U.listen("card-refresh", load);
+      await U.listen("card-refresh", (event) => {
+        wanted = event.payload?.item ?? null;
+        load();
+      });
     })
     .catch((e) => U.log(`card fatal: ${e?.stack || e}`));
 })();

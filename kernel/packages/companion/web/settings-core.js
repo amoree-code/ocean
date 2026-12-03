@@ -11,6 +11,7 @@
     { id: "general", label: "General" },
     { id: "appearance", label: "Appearance" },
     { id: "shortcuts", label: "Shortcuts" },
+    { id: "presence", label: "The eye" },
     { id: "approvals", label: "Approvals" },
   ];
 
@@ -210,11 +211,12 @@
         "Files in the snippets folder. Each one has its own switch. They change looks only: the page has no network and no token.",
       keywords: ["css", "snippet", "style", "theme"],
     },
-    // Stored now, shown in Settings and acted on when their slice ships (presence S7, voice
-    // S7v). Hidden until then so the panel never offers a switch that does nothing.
-    hide({
+    // The eye (S7, plan section 5). Rust acts on mode, size, corner and full screen; the eye's
+    // page acts on the rest.
+    {
       id: "presence.mode",
       category: "presence",
+      section: "Where",
       type: "choice",
       default: "menubar",
       options: [
@@ -224,12 +226,14 @@
         { value: "bubbles", label: "Floating eye with bubbles" },
       ],
       label: "Eye",
-      description: "Where the eye lives.",
-      keywords: ["eye", "presence"],
-    }),
-    hide({
+      description:
+        "Where the eye lives. The floating eye stays on top of every app; drag it anywhere, it sticks to the nearest edge.",
+      keywords: ["eye", "presence", "floating", "widget"],
+    },
+    {
       id: "presence.size",
       category: "presence",
+      section: "Where",
       type: "choice",
       default: "medium",
       options: [
@@ -239,11 +243,12 @@
       ],
       label: "Eye size",
       description: "",
-      keywords: [],
-    }),
-    hide({
+      keywords: ["eye", "size"],
+    },
+    {
       id: "presence.corner",
       category: "presence",
+      section: "Where",
       type: "choice",
       default: "bottom-right",
       options: [
@@ -253,18 +258,91 @@
         { value: "bottom-right", label: "Bottom right" },
       ],
       label: "Screen corner",
-      description: "",
-      keywords: [],
-    }),
-    hide({
+      description:
+        "Where the eye starts. Choosing a corner moves it back there.",
+      keywords: ["eye", "corner", "position"],
+    },
+    {
+      id: "presence.opacity",
+      category: "presence",
+      section: "Where",
+      type: "number",
+      default: 100,
+      min: 30,
+      max: 100,
+      step: 5,
+      unit: "%",
+      label: "Opacity while idle",
+      description: "The eye is always fully visible when something needs you.",
+      keywords: ["eye", "transparent", "opacity"],
+    },
+    {
       id: "presence.hideInFullscreen",
       category: "presence",
+      section: "Where",
       type: "toggle",
       default: true,
       label: "Hide in full-screen apps",
+      description: "Off shows the eye over full-screen apps and videos too.",
+      keywords: ["eye", "full screen", "fullscreen"],
+      platform: ["macos"],
+    },
+    {
+      id: "presence.hideWhenIdle",
+      category: "presence",
+      section: "Where",
+      type: "toggle",
+      default: false,
+      label: "Hide while idle",
+      description:
+        "The eye appears when something happens (a run, an item, an error) and goes away when all is quiet.",
+      keywords: ["eye", "hide", "idle"],
+    },
+    {
+      id: "presence.bubbleNeedsYou",
+      category: "presence",
+      section: "Bubbles",
+      type: "toggle",
+      default: true,
+      label: "Speak when something needs you",
       description: "",
-      keywords: [],
-    }),
+      keywords: ["bubble", "speak", "queue"],
+    },
+    {
+      id: "presence.bubbleRuns",
+      category: "presence",
+      section: "Bubbles",
+      type: "toggle",
+      default: false,
+      label: "Speak when a run finishes",
+      description: "",
+      keywords: ["bubble", "speak", "run"],
+    },
+    {
+      id: "presence.bubbleErrors",
+      category: "presence",
+      section: "Bubbles",
+      type: "toggle",
+      default: true,
+      label: "Speak about errors",
+      description: "A failed run, or the Ocean service going away.",
+      keywords: ["bubble", "speak", "error"],
+    },
+    {
+      id: "presence.bubbleGap",
+      category: "presence",
+      section: "Bubbles",
+      type: "number",
+      default: 60,
+      min: 0,
+      max: 600,
+      step: 10,
+      unit: " s",
+      label: "At most one bubble every",
+      description:
+        "Errors always speak. Bubbles also keep the quiet hours set under Approvals.",
+      keywords: ["bubble", "rate", "often"],
+    },
     {
       id: "approvals.card",
       category: "approvals",

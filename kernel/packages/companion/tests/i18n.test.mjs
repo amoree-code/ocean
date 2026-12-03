@@ -45,11 +45,25 @@ export function uiStrings() {
   }))
     add(r);
   add(A.askStep({ ok: false, status: 0 }).message);
+  // The eye's states and bubbles, shown through T(variable).
+  const P = require("../web/presence-core.js");
+  for (const label of Object.values(P.LABELS)) add(label);
+  const live = { connection: "live" };
+  for (const b of [
+    P.bubbleForHub({ ...live, needs_you: 0 }, { ...live, needs_you: 1 }),
+    P.bubbleForHub({ ...live, needs_you: 0 }, { ...live, needs_you: 2 }),
+    P.bubbleForHub(live, { connection: "offline" }),
+    P.bubbleForRun({ state: "done" }),
+    P.bubbleForRun({ state: "failed" }),
+  ])
+    add(b.text);
   for (const file of [
     "settings-ui.js",
     "onboarding-ui.js",
     "summon-ui.js",
     "card-ui.js",
+    "eye-ui.js",
+    "eyepop-ui.js",
     "main.js",
   ]) {
     const src = readFileSync(
