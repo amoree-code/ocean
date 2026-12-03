@@ -14,12 +14,14 @@ import { recordDecision } from "@ocean/work/runs/decision/ledger.js";
 import { saveUndoSnapshot } from "@ocean/work/runs/decision/undo.js";
 import { recordRunState } from "@ocean/work/runs/run-ledger.js";
 import { openSessionStore } from "@ocean/work/sessions/session-store.js";
+import { activityFrom } from "@ocean/work/tasks/overview.js";
 import {
   apiToken,
   clearApiDiscovery,
   readApiDiscovery,
   writeApiDiscovery,
 } from "../dist/infrastructure/api/token-store.js";
+import { diffLedger } from "../dist/interfaces/cli/api/ledger-events.js";
 import { apiRoutes } from "../dist/interfaces/cli/api/routes.js";
 
 // T-344 (3d): the local API: auth and scopes, rate limit, body cap, unknown routes, the SSE
@@ -242,6 +244,7 @@ test("api: every read route answers with a valid token", async () => {
       "/actions",
       "/runs",
       "/schedule",
+      "/overview",
     ]) {
       const { status } = await get(route);
       assert.equal(status, 200, route);
@@ -688,4 +691,89 @@ test("api: /runs lists every run with its state; /runs/:id reads one; bad filter
   } finally {
     await api.close();
   }
+});
+
+test("api: /overview lists every project's tasks without goal text, counts projects, and reads note activity", async () => {
+  const root = await workspace();
+  const task = async (project, id, fields, body = "") => {
+    const dir = path.join(root, "04-projects", project, "tasks", id);
+    await mkdir(dir, { recursive: true });
+    await writeFile(
+      path.join(dir, "task.md"),
+      `---\nid: ${id}\n${fields}\n---\n\n## Objective\n\nSECRET GOAL ${body}\n`,
+    );
+  };
+  await task(
+    "alpha",
+    "T-1",
+    "title: One\nstate: active\nupdated: 2026-12-01T10:00:00Z",
+  );
+  await task("alpha", "T-2", "title: Two");
+  await task("beta", "T-1", "title: Other\nstate: done");
+  const events = createEventHub();
+  const api = await serve({
+    tokens: "t",
+    events,
+    routes: apiRoutes({ events }),
+  });
+  try {
+    const response = await api.call("/overview", { headers: bearer("t") });
+    assert.equal(response.status, 200);
+    const body = await response.json();
+    assert.equal(body.projectCount, 2);
+    assert.deepEqual(
+      body.tasks.map((t) => [t.project, t.id, t.state]),
+      [
+        ["alpha", "T-1", "active"],
+        ["alpha", "T-2", "todo"],
+        ["beta", "T-1", "done"],
+      ],
+    );
+    assert.equal(body.tasks[0].updatedMs, Date.parse("2026-12-01T10:00:00Z"));
+    assert.equal(JSON.stringify(body).includes("SECRET GOAL"), false);
+    // Three notes were just created: they land on today, the last of 364 days.
+    assert.equal(body.activity.levels.length, 364);
+    assert.equal(body.activity.today >= 3, true);
+    assert.equal(body.activity.streak >= 1, true);
+    assert.equal((await api.call("/overview")).status, 401);
+  } finally {
+    await api.close();
+    delete process.env.OCEAN_ROOT;
+  }
+});
+
+test("activityFrom: one level per day, today last, empty is all zero", () => {
+  const now = new Date(2026, 11, 3, 15, 0, 0).getTime();
+  const day = 864e5;
+  const empty = activityFrom([], now);
+  assert.deepEqual(
+    [empty.total, empty.streak, empty.best, empty.today],
+    [0, 0, 0, 0],
+  );
+  const some = activityFrom([now, now - 1000, now - day, now - 400 * day], now);
+  assert.equal(some.total, 3);
+  assert.equal(some.today, 2);
+  assert.equal(some.streak, 2);
+  assert.equal(some.best, 2);
+  assert.equal(some.levels[363], 4);
+  assert.equal(some.levels[362], 2);
+});
+
+test("api events: a ledger change publishes queue, run and cost events with ids only", () => {
+  const run = (state) => ({ state, source: "ask", profile: "helper" });
+  const before = { queue: ["a1"], runs: new Map([["r1", run("running")]]) };
+  assert.deepEqual(diffLedger(before, before), []);
+  const after = {
+    queue: ["a1", "a2"],
+    runs: new Map([
+      ["r1", run("done")],
+      ["r2", run("running")],
+    ]),
+  };
+  assert.deepEqual(
+    diffLedger(before, after).map((e) => e.type),
+    ["queue", "run", "cost", "run"],
+  );
+  const queue = diffLedger(before, after)[0];
+  assert.deepEqual(queue.data, { count: 2, ids: ["a1", "a2"] });
 });

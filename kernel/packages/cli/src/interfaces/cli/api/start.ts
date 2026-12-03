@@ -16,6 +16,7 @@ import {
 } from "../../../infrastructure/api/token-store.js";
 import { readSavedHealth } from "../health/health-report.js";
 import { fireDue, fireTrigger } from "../workflows-runtime.js";
+import { watchLedger } from "./ledger-events.js";
 import { apiRoutes } from "./routes.js";
 
 // `ocean service` starts the local API here (T-344, 3d): 127.0.0.1 only, the token from the
@@ -129,11 +130,13 @@ export async function startApiServer(): Promise<(() => Promise<void>) | null> {
   });
   await writeApiDiscovery(port);
   const poll = watchHealth(events);
+  const ledgerPoll = watchLedger(events);
   const filePoll = watchFiles();
   const intervalPoll = watchIntervals();
   console.log(`Ocean local API listening on 127.0.0.1:${port}`);
   return async () => {
     clearInterval(poll);
+    clearInterval(ledgerPoll);
     clearInterval(filePoll);
     clearInterval(intervalPoll);
     server.closeAllConnections();

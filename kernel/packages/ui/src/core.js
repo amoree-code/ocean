@@ -1,155 +1,45 @@
-// Ocean Home: Obsidian face of the v3 dashboard.
-// The build (build/obsidian.mjs) prepends CSS, EYE and renderHome(), then appends this file.
-// Rules: the API token is read from the macOS keychain at runtime, never stored or logged.
-// Tasks, projects and activity come from the vault; everything else comes from the local API.
-const {
-  Plugin,
-  ItemView,
-  requestUrl,
-  Notice,
-  MarkdownRenderChild,
-} = require("obsidian");
-const { execFileSync } = require("node:child_process");
-
-const API = "http://127.0.0.1:4747";
+// Ocean Home core: everything both faces share (Obsidian plugin, Companion app).
+// The build prepends CSS, EYE and render.js; a face appends its shell (obsidian.js) or the
+// browser bundle exports OceanCore. No host APIs are used here: the face passes `io`:
+//   io.request(path, method, body) -> Promise<{ ok, status, json }>   (status 0 = unreachable)
+//   io.save(data)                  -> Promise, persists { layout, templates, theme, cap, ... }
+//   io.notify(text)                   short toast
+//   io.openLink(target)               open a task or note path
+//   io.isLight()                      true when the host is in a light theme ("auto" follows it)
+//   io.local(now)                     optional: { tasks, projectCount, activity } from the vault
+// Rules: no token here; the face holds it. Dashboards read the local API; no logic in the UI.
 const REFRESH_MS = 30000;
 const SLOW_MS = 90000;
-const VIEW = "ocean-home-view";
-const HOME = "Home.md";
 
-module.exports = class OceanHome extends Plugin {
-  async onload() {
-    this.data = (await this.loadData()) || {};
+class OceanCore {
+  constructor(io, data) {
+    this.io = io;
+    this.data = data || {};
     this.mounts = new Set();
+    this.good = {};
     this.slow = {};
     this.slowAt = 0;
     this.slowBusy = false;
-    this.registerView(VIEW, (leaf) => new OceanHomeView(leaf, this));
-    this.registerMarkdownCodeBlockProcessor("ocean-home", (src, el, ctx) =>
-      this.mountBlock(el, ctx),
-    );
-    this.addCommand({
-      id: "open",
-      name: "Open Ocean Home",
-      callback: () => this.openView(),
-    });
-    this.addCommand({
-      id: "theme",
-      name: "Switch Ocean Home theme (auto, dark, paper, contrast)",
-      callback: () => this.cycleTheme(),
-    });
-    this.registerEvent(
-      this.app.workspace.on("css-change", () => {
-        for (const m of this.mounts) this.applyTheme(m);
-      }),
-    );
-    this.addCommand({
-      id: "refresh",
-      name: "Refresh Ocean Home",
-      callback: () => this.refreshAll(true),
-    });
-    this.addCommand({
-      id: "customize",
-      name: "Customize Ocean Home layout",
-      callback: async () => {
-        await this.openView();
-        const m = [...this.mounts].find((x) => x.host.isConnected);
-        if (m) {
-          m.edit = { confirm: false };
-          this.refresh(m);
-        }
-      },
-    });
-    this.addCommand({
-      id: "edit-note",
-      name: "Edit the Home note as text (source)",
-      callback: () => this.openRaw(),
-    });
-    // Home.md opens as the native Ocean Home view instead of a fenced code block.
-    this.registerEvent(
-      this.app.workspace.on("file-open", (f) => this.takeOver(f)),
-    );
-    this.app.workspace.onLayoutReady(() =>
-      this.app.workspace.getLeavesOfType("markdown").forEach((l) => {
-        this.swap(l);
-      }),
-    );
-    this.addRibbonIcon("layout-dashboard", "Open Ocean Home", () =>
-      this.openView(),
-    );
-    this.registerInterval(
-      window.setInterval(() => this.refreshAll(), REFRESH_MS),
-    );
-    const st = document.head.createEl("style", {
-      text: ".ocean-home-page .markdown-preview-sizer{max-width:none!important;width:100%!important;padding:0!important;margin:0!important}.ocean-home-page .markdown-preview-view{padding:0!important}.ocean-home-page .markdown-preview-section>div{margin:0!important}.ocean-home-page .cm-sizer{max-width:none!important;width:100%!important;padding:0!important}.ocean-home-page .cm-content{max-width:none!important;width:100%!important;margin:0!important;padding:0!important}.ocean-home-page .cm-contentContainer{max-width:none!important;width:100%!important}.ocean-home-page .cm-embed-block{padding:0!important;border:0!important}.ocean-home-page .inline-title,.ocean-home-page .metadata-container,.ocean-home-page .mod-header{display:none!important}",
-    });
-    this.register(() => st.remove());
   }
 
-  onunload() {
-    this.app.workspace.detachLeavesOfType(VIEW);
-  }
-
-  // ---- Home.md as a native view ------------------------------------------
-  takeOver(f) {
-    if (!f || f.path !== HOME) return;
-    if (this.raw) {
-      this.raw = false;
-      return;
-    }
-    const leaf = this.app.workspace.getMostRecentLeaf();
-    if (leaf) this.swap(leaf);
-  }
-
-  swap(leaf) {
-    if (
-      this.data.native === false ||
-      leaf?.view?.getViewType?.() !== "markdown" ||
-      leaf.view.file?.path !== HOME
-    )
-      return;
-    leaf.setViewState({ type: VIEW, active: true, state: { file: HOME } });
-  }
-
-  async openRaw() {
-    const f = this.app.vault.getAbstractFileByPath(HOME);
-    if (!f) return new Notice("Home.md not found");
-    this.raw = true;
-    await this.app.workspace.getLeaf("tab").openFile(f);
-    this.raw = false;
+  save() {
+    return this.io.save(this.data);
   }
 
   async saveLayout(L) {
     this.data.layout = L;
-    await this.saveData(this.data);
-  }
-
-  async openView() {
-    const ex = this.app.workspace.getLeavesOfType(VIEW)[0];
-    const leaf = ex || this.app.workspace.getLeaf("tab");
-    if (!ex) await leaf.setViewState({ type: VIEW, active: true });
-    this.app.workspace.revealLeaf(leaf);
+    await this.save();
   }
 
   // ---- api ---------------------------------------------------------------
-  token() {
-    if (this._token) return this._token;
-    try {
-      this._token = execFileSync(
-        "security",
-        ["find-generic-password", "-s", "ocean-api", "-a", "ocean", "-w"],
-        { encoding: "utf8" },
-      ).trim();
-    } catch {
-      this._token = null;
-    }
-    return this._token;
-  }
-
   async api(path, method = "GET", body) {
-    const r = await this.apiRaw(path, method, body);
+    let r;
+    try {
+      r = await this.io.request(path, method, body);
+    } catch {
+      r = { ok: false, status: 0, json: null };
+    }
     // The API allows 120 reads a minute: when throttled or briefly down, keep showing the last good answer.
-    this.good ||= {};
     if (method === "GET") {
       if (r.ok) this.good[path] = r;
       else if ((r.status === 429 || r.status === 0) && this.good[path])
@@ -158,80 +48,7 @@ module.exports = class OceanHome extends Plugin {
     return r;
   }
 
-  async apiRaw(path, method = "GET", body) {
-    const token = this.token();
-    if (!token) return { ok: false, status: 0, json: null };
-    try {
-      const r = await requestUrl({
-        url: API + path,
-        method,
-        headers: {
-          Authorization: "Bearer " + token,
-          ...(body ? { "Content-Type": "application/json" } : {}),
-        },
-        body: body ? JSON.stringify(body) : undefined,
-        throw: false,
-      });
-      let json = null;
-      try {
-        json = r.json;
-      } catch {}
-      return { ok: r.status >= 200 && r.status < 300, status: r.status, json };
-    } catch {
-      return { ok: false, status: 0, json: null };
-    }
-  }
-
   // ---- model -------------------------------------------------------------
-  vaultTasks() {
-    const out = [];
-    const projects = new Set();
-    for (const f of this.app.vault.getMarkdownFiles()) {
-      if (f.name !== "task.md" || !/\/tasks\/[^/]+\/task\.md$/.test(f.path))
-        continue;
-      const fm = this.app.metadataCache.getFileCache(f)?.frontmatter;
-      if (!fm?.id) continue;
-      const upd = Date.parse(fm.updated) || f.stat.mtime;
-      out.push({
-        id: String(fm.id),
-        title: String(fm.title || ""),
-        state: String(fm.state || "todo"),
-        project: String(fm.project || ""),
-        updatedMs: upd,
-        path: f.path,
-      });
-      if (fm.project) projects.add(fm.project);
-    }
-    return { tasks: out, projectCount: projects.size };
-  }
-
-  vaultActivity(now) {
-    const day = 864e5;
-    const start = new Date(now);
-    start.setHours(0, 0, 0, 0);
-    const base = start.getTime();
-    const N = 52 * 7;
-    const counts = new Array(N).fill(0);
-    for (const f of this.app.vault.getMarkdownFiles()) {
-      const i = N - 1 - Math.floor((base + day - f.stat.ctime) / day);
-      if (i >= 0 && i < N) counts[i]++;
-    }
-    const total = counts.reduce((a, b) => a + b, 0);
-    const max = Math.max(...counts, 1);
-    const levels = counts.map((c) =>
-      c === 0 ? 0 : Math.min(4, 1 + Math.floor((c / max) * 3.999)),
-    );
-    let streak = 0;
-    for (let i = N - 1; i >= 0 && counts[i] > 0; i--) streak++;
-    return {
-      levels,
-      total,
-      streak,
-      best: max === 1 && total === 0 ? 0 : max,
-      today: counts[N - 1],
-    };
-  }
-
   // All views share one fetch: N open views must not multiply API calls.
   model() {
     if (this._model && Date.now() - this._modelAt < 4000) return this._model;
@@ -260,7 +77,7 @@ module.exports = class OceanHome extends Plugin {
       ]);
     const costDay = this.slow.costDay || { ok: false };
     const costClient = this.slow.costClient || { ok: false };
-    const { tasks, projectCount } = this.vaultTasks();
+    const local = this.io.local?.(now) || {};
 
     let cost = null;
     if (costDay.ok) {
@@ -307,16 +124,14 @@ module.exports = class OceanHome extends Plugin {
       schedule: schedule.ok ? schedule.json.items : null,
       cap: this.data.cap ?? null,
       cost,
-      tasks,
-      projectCount,
-      activity: this.vaultActivity(now),
+      tasks: local.tasks || [],
+      projectCount: local.projectCount ?? 0,
+      activity: local.activity ?? null,
     };
   }
 
-  // ---- mounting: a shadow root that fills its container, no iframe, real pixel sizes ----
-  createMount(container, { fixedHeight }) {
-    container.empty();
-    const host = container.createDiv({ cls: "ocean-home-host" });
+  // ---- mounting: a shadow root that fills its host, no iframe, real pixel sizes ----
+  createMount(host, { fixedHeight }) {
     host.style.cssText =
       "display:block;width:100%;" +
       (fixedHeight ? "height:70vh;" : "height:100%;");
@@ -351,17 +166,16 @@ module.exports = class OceanHome extends Plugin {
     const t = this.themeOf();
     m.host.setAttribute(
       "data-theme",
-      t === "auto"
-        ? document.body.classList.contains("theme-light")
-          ? "paper"
-          : "dark"
-        : t,
+      t === "auto" ? (this.io.isLight?.() ? "paper" : "dark") : t,
     );
+  }
+  applyThemeAll() {
+    for (const m of this.mounts) this.applyTheme(m);
   }
   async cycleTheme() {
     const order = ["auto", "dark", "paper", "contrast"];
     this.data.theme = order[(order.indexOf(this.themeOf()) + 1) % order.length];
-    await this.saveData(this.data);
+    await this.save();
     for (const m of this.mounts) {
       this.applyTheme(m);
       m.last = "";
@@ -372,29 +186,13 @@ module.exports = class OceanHome extends Plugin {
     return { ...(await this.model()), theme: this.themeOf() };
   }
 
-  mountBlock(el, ctx) {
-    const m = this.createMount(el, { fixedHeight: true });
-    const child = new MarkdownRenderChild(el);
-    child.onunload = () => this.destroyMount(m);
-    ctx.addChild(child);
-    // Live Preview calls the processor while the element is still detached: wait until attached.
-    let tries = 0;
-    const first = () => {
-      if (m.host.isConnected) {
-        const vc = m.host.closest(".view-content");
-        if (vc) {
-          const fit = () => {
-            m.host.style.height = Math.max(360, vc.clientHeight - 4) + "px";
-          };
-          const ro = new ResizeObserver(fit);
-          ro.observe(vc);
-          fit();
-          child.register(() => ro.disconnect());
-        }
-        this.refresh(m);
-      } else if (tries++ < 50) window.setTimeout(first, 100);
-    };
-    first();
+  // Open the layout editor on the first visible mount.
+  customize() {
+    const m = [...this.mounts].find((x) => x.host.isConnected);
+    if (m) {
+      m.edit = { confirm: false };
+      this.refresh(m);
+    }
   }
 
   // Re-render only when the markup changed, and keep every panel's scroll position.
@@ -731,21 +529,21 @@ module.exports = class OceanHome extends Plugin {
           .trim()
           .slice(0, 24);
         if (!name) {
-          new Notice("Type a name for the template first");
+          this.io.notify("Type a name for the template first");
           return;
         }
         if (
           TEMPLATES.some((t) => t.name.toLowerCase() === name.toLowerCase())
         ) {
-          new Notice("That name is used by a built-in template");
+          this.io.notify("That name is used by a built-in template");
           return;
         }
         this.data.templates = {
           ...(this.data.templates || {}),
           [name]: JSON.parse(JSON.stringify(normLayout(this.data.layout))),
         };
-        await this.saveData(this.data);
-        new Notice("Saved template: " + name);
+        await this.save();
+        this.io.notify("Saved template: " + name);
         for (const mm of this.mounts) mm.last = "";
         return this.refreshAll();
       }
@@ -753,7 +551,7 @@ module.exports = class OceanHome extends Plugin {
         const t = { ...(this.data.templates || {}) };
         delete t[id.slice(2)];
         this.data.templates = t;
-        await this.saveData(this.data);
+        await this.save();
         for (const mm of this.mounts) mm.last = "";
         return this.refreshAll();
       }
@@ -769,7 +567,7 @@ module.exports = class OceanHome extends Plugin {
     if (!t) return;
     const call = async (path, label) => {
       const r = await this.api(path, "POST", {});
-      new Notice(
+      this.io.notify(
         r.ok
           ? label + ": done"
           : label + " failed (" + (r.json?.error || r.status || "no API") + ")",
@@ -779,7 +577,7 @@ module.exports = class OceanHome extends Plugin {
     const id = encodeURIComponent(t.dataset.id || "");
     switch (t.dataset.act || "open") {
       case "open":
-        return this.app.workspace.openLinkText(t.dataset.open, "", false);
+        return this.io.openLink(t.dataset.open);
       case "approve":
         return call("/queue/" + id + "/approve", "Approve");
       case "reject":
@@ -791,37 +589,5 @@ module.exports = class OceanHome extends Plugin {
       case "dismiss":
         return call("/rules/" + id + "/dismiss", "Drop rule");
     }
-  }
-};
-
-class OceanHomeView extends ItemView {
-  constructor(leaf, plugin) {
-    super(leaf);
-    this.plugin = plugin;
-  }
-  getViewType() {
-    return VIEW;
-  }
-  getDisplayText() {
-    return "Ocean Home";
-  }
-  getIcon() {
-    return "layout-dashboard";
-  }
-  getState() {
-    return { file: HOME };
-  }
-  async setState(state, result) {
-    await super.setState(state, result);
-  }
-  async onOpen() {
-    const c = this.contentEl;
-    c.empty();
-    Object.assign(c.style, { padding: "0", overflow: "hidden" });
-    this.m = this.plugin.createMount(c, { fixedHeight: false });
-    this.plugin.refresh(this.m);
-  }
-  async onClose() {
-    if (this.m) this.plugin.destroyMount(this.m);
   }
 }

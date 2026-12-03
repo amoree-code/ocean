@@ -1,6 +1,6 @@
 // Ocean v3 Home renderer: pure function, model in, body markup out (English only).
 // The Obsidian plugin renders it into a shadow root; the Companion app can reuse it as is.
-// Globals injected by build/obsidian.mjs: CSS (string), EYE (map name -> svg string).
+// Globals injected by build.mjs: CSS (string), EYE (map name -> svg string).
 // Honesty: every panel tag comes from the model, LIVE only when its data really arrived.
 
 const esc = (s) =>

@@ -3,7 +3,7 @@ const CSS = ":host {\n  --color-ink: #0d0d0d;\n  --color-panel: #151515;\n  --co
 const EYE = {"bars-48":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"48\" height=\"48\" viewBox=\"0 0 48 48\" fill=\"none\" stroke=\"currentColor\" color=\"#e9e6df\" class=\"ocean-eye\" data-kind=\"bars\" data-state=\"idle\" role=\"img\" aria-label=\"bars eye, idle\"><defs><clipPath id=\"ir-bars-48\"><circle cx=\"24\" cy=\"24\" r=\"14.4\"/></clipPath></defs><path class=\"almond\" d=\"M0.96,24 Q24,-1.54 47.04,24 Q24,49.54 0.96,24 Z\" fill=\"none\" stroke-width=\"1\"/><g class=\"iris\"><circle cx=\"24\" cy=\"24\" r=\"14.4\" fill=\"none\" stroke-width=\"1\" /><g clip-path=\"url(#ir-bars-48)\"><rect x=\"9.6\" y=\"11.04\" width=\"28.8\" height=\"1.23\" fill=\"currentColor\" stroke=\"none\"/><rect x=\"9.6\" y=\"15.15\" width=\"28.8\" height=\"1.23\" fill=\"currentColor\" stroke=\"none\"/><rect x=\"9.6\" y=\"19.27\" width=\"28.8\" height=\"1.23\" fill=\"currentColor\" stroke=\"none\"/><rect x=\"9.6\" y=\"23.38\" width=\"28.8\" height=\"1.23\" fill=\"currentColor\" stroke=\"none\"/><rect x=\"9.6\" y=\"27.5\" width=\"28.8\" height=\"1.23\" fill=\"currentColor\" stroke=\"none\"/><rect x=\"9.6\" y=\"31.61\" width=\"28.8\" height=\"1.23\" fill=\"currentColor\" stroke=\"none\"/><rect x=\"9.6\" y=\"35.73\" width=\"28.8\" height=\"1.23\" fill=\"currentColor\" stroke=\"none\"/></g></g><g class=\"pupil\"><circle cx=\"24\" cy=\"24\" r=\"4.08\" fill=\"var(--eye-pupil,#0d0d0d)\" stroke-width=\"1\"/><circle cx=\"22.57\" cy=\"22.57\" r=\"1.02\" fill=\"currentColor\" stroke=\"none\"/></g></svg>","compass-48":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"48\" height=\"48\" viewBox=\"0 0 48 48\" fill=\"none\" stroke=\"currentColor\" color=\"#e9e6df\" class=\"ocean-eye\" data-kind=\"compass\" data-state=\"idle\" role=\"img\" aria-label=\"compass eye, idle\"><defs><clipPath id=\"ir-compass-48\"><circle cx=\"24\" cy=\"24\" r=\"14.4\"/></clipPath></defs><path class=\"almond\" d=\"M0.96,24 Q24,-1.54 47.04,24 Q24,49.54 0.96,24 Z\" fill=\"none\" stroke-width=\"1\"/><g class=\"iris\"><circle cx=\"24\" cy=\"24\" r=\"14.4\" fill=\"none\" stroke-width=\"1\" /><g clip-path=\"url(#ir-compass-48)\"><line x1=\"9.6\" y1=\"24\" x2=\"38.4\" y2=\"24\" stroke-width=\"1\"/><line x1=\"24\" y1=\"9.6\" x2=\"24\" y2=\"38.4\" stroke-width=\"1\"/><circle cx=\"24\" cy=\"24\" r=\"8.64\" fill=\"none\" stroke-width=\"0.8\" /><polygon points=\"24,12.48 26.16,24 24,35.52 21.84,24\" fill=\"currentColor\" stroke=\"none\"/></g></g><g class=\"pupil\"><circle cx=\"24\" cy=\"24\" r=\"4.08\" fill=\"var(--eye-pupil,#0d0d0d)\" stroke-width=\"1\"/><circle cx=\"22.57\" cy=\"22.57\" r=\"1.02\" fill=\"currentColor\" stroke=\"none\"/></g></svg>","dashed-48":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"48\" height=\"48\" viewBox=\"0 0 48 48\" fill=\"none\" stroke=\"currentColor\" color=\"#e9e6df\" class=\"ocean-eye\" data-kind=\"dashed\" data-state=\"idle\" role=\"img\" aria-label=\"dashed eye, idle\"><defs><clipPath id=\"ir-dashed-48\"><circle cx=\"24\" cy=\"24\" r=\"14.4\"/></clipPath></defs><path class=\"almond\" d=\"M0.96,24 Q24,-1.54 47.04,24 Q24,49.54 0.96,24 Z\" fill=\"none\" stroke-width=\"1\"/><g class=\"iris\"><circle cx=\"24\" cy=\"24\" r=\"14.4\" fill=\"none\" stroke-width=\"1\" /><g clip-path=\"url(#ir-dashed-48)\"><circle cx=\"24\" cy=\"24\" r=\"5.76\" fill=\"none\" stroke-width=\"0.9\" stroke-dasharray=\"2 3\"/><circle cx=\"24\" cy=\"24\" r=\"7.92\" fill=\"none\" stroke-width=\"0.9\" stroke-dasharray=\"3 3\"/><circle cx=\"24\" cy=\"24\" r=\"10.08\" fill=\"none\" stroke-width=\"0.9\" stroke-dasharray=\"4 3\"/><circle cx=\"24\" cy=\"24\" r=\"12.24\" fill=\"none\" stroke-width=\"0.9\" stroke-dasharray=\"5 3\"/></g></g><g class=\"pupil\"><circle cx=\"24\" cy=\"24\" r=\"4.08\" fill=\"var(--eye-pupil,#0d0d0d)\" stroke-width=\"1\"/><circle cx=\"22.57\" cy=\"22.57\" r=\"1.02\" fill=\"currentColor\" stroke=\"none\"/></g></svg>","dotted-48":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"48\" height=\"48\" viewBox=\"0 0 48 48\" fill=\"none\" stroke=\"currentColor\" color=\"#e9e6df\" class=\"ocean-eye\" data-kind=\"dotted\" data-state=\"idle\" role=\"img\" aria-label=\"dotted eye, idle\"><defs><clipPath id=\"ir-dotted-48\"><circle cx=\"24\" cy=\"24\" r=\"14.4\"/></clipPath></defs><path class=\"almond\" d=\"M0.96,24 Q24,-1.54 47.04,24 Q24,49.54 0.96,24 Z\" fill=\"none\" stroke-width=\"1\"/><g class=\"iris\"><circle cx=\"24\" cy=\"24\" r=\"14.4\" fill=\"none\" stroke-width=\"1\" /><g clip-path=\"url(#ir-dotted-48)\"><circle cx=\"30.48\" cy=\"24\" r=\"0.78\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"28.58\" cy=\"28.58\" r=\"0.78\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"24\" cy=\"30.48\" r=\"0.78\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"19.42\" cy=\"28.58\" r=\"0.78\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"17.52\" cy=\"24\" r=\"0.78\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"19.42\" cy=\"19.42\" r=\"0.78\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"24\" cy=\"17.52\" r=\"0.78\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"28.58\" cy=\"19.42\" r=\"0.78\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"32.93\" cy=\"24\" r=\"0.78\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"32.04\" cy=\"27.87\" r=\"0.78\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"29.57\" cy=\"30.98\" r=\"0.78\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"25.99\" cy=\"32.7\" r=\"0.78\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"22.01\" cy=\"32.7\" r=\"0.78\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"18.43\" cy=\"30.98\" r=\"0.78\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"15.96\" cy=\"27.87\" r=\"0.78\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"15.07\" cy=\"24\" r=\"0.78\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"15.96\" cy=\"20.13\" r=\"0.78\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"18.43\" cy=\"17.02\" r=\"0.78\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"22.01\" cy=\"15.3\" r=\"0.78\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"25.99\" cy=\"15.3\" r=\"0.78\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"29.57\" cy=\"17.02\" r=\"0.78\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"32.04\" cy=\"20.13\" r=\"0.78\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"35.38\" cy=\"24\" r=\"0.78\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"34.82\" cy=\"27.52\" r=\"0.78\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"33.2\" cy=\"30.69\" r=\"0.78\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"30.69\" cy=\"33.2\" r=\"0.78\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"27.52\" cy=\"34.82\" r=\"0.78\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"24\" cy=\"35.38\" r=\"0.78\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"20.48\" cy=\"34.82\" r=\"0.78\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"17.31\" cy=\"33.2\" r=\"0.78\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"14.8\" cy=\"30.69\" r=\"0.78\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"13.18\" cy=\"27.52\" r=\"0.78\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"12.62\" cy=\"24\" r=\"0.78\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"13.18\" cy=\"20.48\" r=\"0.78\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"14.8\" cy=\"17.31\" r=\"0.78\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"17.31\" cy=\"14.8\" r=\"0.78\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"20.48\" cy=\"13.18\" r=\"0.78\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"24\" cy=\"12.62\" r=\"0.78\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"27.52\" cy=\"13.18\" r=\"0.78\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"30.69\" cy=\"14.8\" r=\"0.78\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"33.2\" cy=\"17.31\" r=\"0.78\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"34.82\" cy=\"20.48\" r=\"0.78\" fill=\"currentColor\" stroke=\"none\"/></g></g><g class=\"pupil\"><circle cx=\"24\" cy=\"24\" r=\"4.08\" fill=\"var(--eye-pupil,#0d0d0d)\" stroke-width=\"1\"/><circle cx=\"22.57\" cy=\"22.57\" r=\"1.02\" fill=\"currentColor\" stroke=\"none\"/></g></svg>","grid-48":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"48\" height=\"48\" viewBox=\"0 0 48 48\" fill=\"none\" stroke=\"currentColor\" color=\"#e9e6df\" class=\"ocean-eye\" data-kind=\"grid\" data-state=\"idle\" role=\"img\" aria-label=\"grid eye, idle\"><defs><clipPath id=\"ir-grid-48\"><circle cx=\"24\" cy=\"24\" r=\"14.4\"/></clipPath></defs><path class=\"almond\" d=\"M0.96,24 Q24,-1.54 47.04,24 Q24,49.54 0.96,24 Z\" fill=\"none\" stroke-width=\"1\"/><g class=\"iris\"><circle cx=\"24\" cy=\"24\" r=\"14.4\" fill=\"none\" stroke-width=\"1\" /><g clip-path=\"url(#ir-grid-48)\"><line x1=\"9.6\" y1=\"9.6\" x2=\"9.6\" y2=\"38.4\" stroke-width=\"0.8\"/><line x1=\"9.6\" y1=\"9.6\" x2=\"38.4\" y2=\"9.6\" stroke-width=\"0.8\"/><line x1=\"16.8\" y1=\"9.6\" x2=\"16.8\" y2=\"38.4\" stroke-width=\"0.8\"/><line x1=\"9.6\" y1=\"16.8\" x2=\"38.4\" y2=\"16.8\" stroke-width=\"0.8\"/><line x1=\"24\" y1=\"9.6\" x2=\"24\" y2=\"38.4\" stroke-width=\"0.8\"/><line x1=\"9.6\" y1=\"24\" x2=\"38.4\" y2=\"24\" stroke-width=\"0.8\"/><line x1=\"31.2\" y1=\"9.6\" x2=\"31.2\" y2=\"38.4\" stroke-width=\"0.8\"/><line x1=\"9.6\" y1=\"31.2\" x2=\"38.4\" y2=\"31.2\" stroke-width=\"0.8\"/><line x1=\"38.4\" y1=\"9.6\" x2=\"38.4\" y2=\"38.4\" stroke-width=\"0.8\"/><line x1=\"9.6\" y1=\"38.4\" x2=\"38.4\" y2=\"38.4\" stroke-width=\"0.8\"/></g></g><g class=\"pupil\"><circle cx=\"24\" cy=\"24\" r=\"4.08\" fill=\"var(--eye-pupil,#0d0d0d)\" stroke-width=\"1\"/><circle cx=\"22.57\" cy=\"22.57\" r=\"1.02\" fill=\"currentColor\" stroke=\"none\"/></g></svg>","rays-48":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"48\" height=\"48\" viewBox=\"0 0 48 48\" fill=\"none\" stroke=\"currentColor\" color=\"#e9e6df\" class=\"ocean-eye\" data-kind=\"rays\" data-state=\"idle\" role=\"img\" aria-label=\"rays eye, idle\"><defs><clipPath id=\"ir-rays-48\"><circle cx=\"24\" cy=\"24\" r=\"14.4\"/></clipPath></defs><path class=\"almond\" d=\"M0.96,24 Q24,-1.54 47.04,24 Q24,49.54 0.96,24 Z\" fill=\"none\" stroke-width=\"1\"/><g class=\"iris\"><circle cx=\"24\" cy=\"24\" r=\"14.4\" fill=\"none\" stroke-width=\"1\" /><g clip-path=\"url(#ir-rays-48)\"><line x1=\"24\" y1=\"24\" x2=\"38.4\" y2=\"24\" stroke-width=\"0.8\"/><line x1=\"24\" y1=\"24\" x2=\"34.43\" y2=\"26.8\" stroke-width=\"0.8\"/><line x1=\"24\" y1=\"24\" x2=\"33.35\" y2=\"29.4\" stroke-width=\"0.8\"/><line x1=\"24\" y1=\"24\" x2=\"34.18\" y2=\"34.18\" stroke-width=\"0.8\"/><line x1=\"24\" y1=\"24\" x2=\"29.4\" y2=\"33.35\" stroke-width=\"0.8\"/><line x1=\"24\" y1=\"24\" x2=\"26.8\" y2=\"34.43\" stroke-width=\"0.8\"/><line x1=\"24\" y1=\"24\" x2=\"24\" y2=\"38.4\" stroke-width=\"0.8\"/><line x1=\"24\" y1=\"24\" x2=\"21.2\" y2=\"34.43\" stroke-width=\"0.8\"/><line x1=\"24\" y1=\"24\" x2=\"18.6\" y2=\"33.35\" stroke-width=\"0.8\"/><line x1=\"24\" y1=\"24\" x2=\"13.82\" y2=\"34.18\" stroke-width=\"0.8\"/><line x1=\"24\" y1=\"24\" x2=\"14.65\" y2=\"29.4\" stroke-width=\"0.8\"/><line x1=\"24\" y1=\"24\" x2=\"13.57\" y2=\"26.8\" stroke-width=\"0.8\"/><line x1=\"24\" y1=\"24\" x2=\"9.6\" y2=\"24\" stroke-width=\"0.8\"/><line x1=\"24\" y1=\"24\" x2=\"13.57\" y2=\"21.2\" stroke-width=\"0.8\"/><line x1=\"24\" y1=\"24\" x2=\"14.65\" y2=\"18.6\" stroke-width=\"0.8\"/><line x1=\"24\" y1=\"24\" x2=\"13.82\" y2=\"13.82\" stroke-width=\"0.8\"/><line x1=\"24\" y1=\"24\" x2=\"18.6\" y2=\"14.65\" stroke-width=\"0.8\"/><line x1=\"24\" y1=\"24\" x2=\"21.2\" y2=\"13.57\" stroke-width=\"0.8\"/><line x1=\"24\" y1=\"24\" x2=\"24\" y2=\"9.6\" stroke-width=\"0.8\"/><line x1=\"24\" y1=\"24\" x2=\"26.8\" y2=\"13.57\" stroke-width=\"0.8\"/><line x1=\"24\" y1=\"24\" x2=\"29.4\" y2=\"14.65\" stroke-width=\"0.8\"/><line x1=\"24\" y1=\"24\" x2=\"34.18\" y2=\"13.82\" stroke-width=\"0.8\"/><line x1=\"24\" y1=\"24\" x2=\"33.35\" y2=\"18.6\" stroke-width=\"0.8\"/><line x1=\"24\" y1=\"24\" x2=\"34.43\" y2=\"21.2\" stroke-width=\"0.8\"/></g></g><g class=\"pupil\"><circle cx=\"24\" cy=\"24\" r=\"4.08\" fill=\"var(--eye-pupil,#0d0d0d)\" stroke-width=\"1\"/><circle cx=\"22.57\" cy=\"22.57\" r=\"1.02\" fill=\"currentColor\" stroke=\"none\"/></g></svg>","rings-16":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16\" height=\"16\" viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" color=\"#e9e6df\" class=\"ocean-eye\" data-kind=\"rings\" data-state=\"idle\" role=\"img\" aria-label=\"rings eye, idle\"><defs><clipPath id=\"ir-rings-16\"><circle cx=\"8\" cy=\"8\" r=\"4.16\"/></clipPath></defs><path class=\"almond\" d=\"M0.32,8 Q8,-0.51 15.68,8 Q8,16.51 0.32,8 Z\" fill=\"none\" stroke-width=\"1.25\"/><g class=\"iris\"><circle cx=\"8\" cy=\"8\" r=\"4.16\" fill=\"none\" stroke-width=\"1.25\" /><g clip-path=\"url(#ir-rings-16)\"><circle cx=\"8\" cy=\"8\" r=\"2.08\" fill=\"none\" stroke-width=\"1.25\" /></g></g><g class=\"pupil\"><circle cx=\"8\" cy=\"8\" r=\"1.6\" fill=\"var(--eye-pupil,#0d0d0d)\" stroke-width=\"1.25\"/></g></svg>","rings-24":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" color=\"#e9e6df\" class=\"ocean-eye\" data-kind=\"rings\" data-state=\"idle\" role=\"img\" aria-label=\"rings eye, idle\"><defs><clipPath id=\"ir-rings-24\"><circle cx=\"12\" cy=\"12\" r=\"6.24\"/></clipPath></defs><path class=\"almond\" d=\"M0.48,12 Q12,-0.77 23.52,12 Q12,24.77 0.48,12 Z\" fill=\"none\" stroke-width=\"1.1\"/><g class=\"iris\"><circle cx=\"12\" cy=\"12\" r=\"6.24\" fill=\"none\" stroke-width=\"1.1\" /><g clip-path=\"url(#ir-rings-24)\"><circle cx=\"12\" cy=\"12\" r=\"3.12\" fill=\"none\" stroke-width=\"1.1\" /><circle cx=\"12\" cy=\"12\" r=\"4.37\" fill=\"none\" stroke-width=\"1.1\" /></g></g><g class=\"pupil\"><circle cx=\"12\" cy=\"12\" r=\"2.16\" fill=\"var(--eye-pupil,#0d0d0d)\" stroke-width=\"1.1\"/></g></svg>","rings-48":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"48\" height=\"48\" viewBox=\"0 0 48 48\" fill=\"none\" stroke=\"currentColor\" color=\"#e9e6df\" class=\"ocean-eye\" data-kind=\"rings\" data-state=\"idle\" role=\"img\" aria-label=\"rings eye, idle\"><defs><clipPath id=\"ir-rings-48\"><circle cx=\"24\" cy=\"24\" r=\"14.4\"/></clipPath></defs><path class=\"almond\" d=\"M0.96,24 Q24,-1.54 47.04,24 Q24,49.54 0.96,24 Z\" fill=\"none\" stroke-width=\"1\"/><g class=\"iris\"><circle cx=\"24\" cy=\"24\" r=\"14.4\" fill=\"none\" stroke-width=\"1\" /><g clip-path=\"url(#ir-rings-48)\"><circle cx=\"24\" cy=\"24\" r=\"7.2\" fill=\"none\" stroke-width=\"1\" /><circle cx=\"24\" cy=\"24\" r=\"10.08\" fill=\"none\" stroke-width=\"1\" /><circle cx=\"24\" cy=\"24\" r=\"12.96\" fill=\"none\" stroke-width=\"1\" /></g></g><g class=\"pupil\"><circle cx=\"24\" cy=\"24\" r=\"4.08\" fill=\"var(--eye-pupil,#0d0d0d)\" stroke-width=\"1\"/><circle cx=\"22.57\" cy=\"22.57\" r=\"1.02\" fill=\"currentColor\" stroke=\"none\"/></g></svg>","ticks-48":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"48\" height=\"48\" viewBox=\"0 0 48 48\" fill=\"none\" stroke=\"currentColor\" color=\"#e9e6df\" class=\"ocean-eye\" data-kind=\"ticks\" data-state=\"idle\" role=\"img\" aria-label=\"ticks eye, idle\"><defs><clipPath id=\"ir-ticks-48\"><circle cx=\"24\" cy=\"24\" r=\"14.4\"/></clipPath></defs><path class=\"almond\" d=\"M0.96,24 Q24,-1.54 47.04,24 Q24,49.54 0.96,24 Z\" fill=\"none\" stroke-width=\"1\"/><g class=\"iris\"><circle cx=\"24\" cy=\"24\" r=\"14.4\" fill=\"none\" stroke-width=\"1\" /><g clip-path=\"url(#ir-ticks-48)\"><line x1=\"31.2\" y1=\"24\" x2=\"37.68\" y2=\"24\" stroke-width=\"1\"/><line x1=\"30.85\" y1=\"26.22\" x2=\"34.96\" y2=\"27.56\" stroke-width=\"1\"/><line x1=\"29.82\" y1=\"28.23\" x2=\"35.07\" y2=\"32.04\" stroke-width=\"1\"/><line x1=\"28.23\" y1=\"29.82\" x2=\"30.77\" y2=\"33.32\" stroke-width=\"1\"/><line x1=\"26.22\" y1=\"30.85\" x2=\"28.23\" y2=\"37.01\" stroke-width=\"1\"/><line x1=\"24\" y1=\"31.2\" x2=\"24\" y2=\"35.52\" stroke-width=\"1\"/><line x1=\"21.78\" y1=\"30.85\" x2=\"19.77\" y2=\"37.01\" stroke-width=\"1\"/><line x1=\"19.77\" y1=\"29.82\" x2=\"17.23\" y2=\"33.32\" stroke-width=\"1\"/><line x1=\"18.18\" y1=\"28.23\" x2=\"12.93\" y2=\"32.04\" stroke-width=\"1\"/><line x1=\"17.15\" y1=\"26.22\" x2=\"13.04\" y2=\"27.56\" stroke-width=\"1\"/><line x1=\"16.8\" y1=\"24\" x2=\"10.32\" y2=\"24\" stroke-width=\"1\"/><line x1=\"17.15\" y1=\"21.78\" x2=\"13.04\" y2=\"20.44\" stroke-width=\"1\"/><line x1=\"18.18\" y1=\"19.77\" x2=\"12.93\" y2=\"15.96\" stroke-width=\"1\"/><line x1=\"19.77\" y1=\"18.18\" x2=\"17.23\" y2=\"14.68\" stroke-width=\"1\"/><line x1=\"21.78\" y1=\"17.15\" x2=\"19.77\" y2=\"10.99\" stroke-width=\"1\"/><line x1=\"24\" y1=\"16.8\" x2=\"24\" y2=\"12.48\" stroke-width=\"1\"/><line x1=\"26.22\" y1=\"17.15\" x2=\"28.23\" y2=\"10.99\" stroke-width=\"1\"/><line x1=\"28.23\" y1=\"18.18\" x2=\"30.77\" y2=\"14.68\" stroke-width=\"1\"/><line x1=\"29.82\" y1=\"19.77\" x2=\"35.07\" y2=\"15.96\" stroke-width=\"1\"/><line x1=\"30.85\" y1=\"21.78\" x2=\"34.96\" y2=\"20.44\" stroke-width=\"1\"/></g></g><g class=\"pupil\"><circle cx=\"24\" cy=\"24\" r=\"4.08\" fill=\"var(--eye-pupil,#0d0d0d)\" stroke-width=\"1\"/><circle cx=\"22.57\" cy=\"22.57\" r=\"1.02\" fill=\"currentColor\" stroke=\"none\"/></g></svg>","wireframe-48":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"48\" height=\"48\" viewBox=\"0 0 48 48\" fill=\"none\" stroke=\"currentColor\" color=\"#e9e6df\" class=\"ocean-eye\" data-kind=\"wireframe\" data-state=\"idle\" role=\"img\" aria-label=\"wireframe eye, idle\"><defs><clipPath id=\"ir-wireframe-48\"><circle cx=\"24\" cy=\"24\" r=\"14.4\"/></clipPath></defs><path class=\"almond\" d=\"M0.96,24 Q24,-1.54 47.04,24 Q24,49.54 0.96,24 Z\" fill=\"none\" stroke-width=\"1\"/><g class=\"iris\"><circle cx=\"24\" cy=\"24\" r=\"14.4\" fill=\"none\" stroke-width=\"1\" /><g clip-path=\"url(#ir-wireframe-48)\"><ellipse cx=\"24\" cy=\"24\" rx=\"14.4\" ry=\"14.4\" fill=\"none\" stroke-width=\"0.8\"/><ellipse cx=\"24\" cy=\"24\" rx=\"11.65\" ry=\"14.4\" fill=\"none\" stroke-width=\"0.8\"/><ellipse cx=\"24\" cy=\"24\" rx=\"4.45\" ry=\"14.4\" fill=\"none\" stroke-width=\"0.8\"/><ellipse cx=\"24\" cy=\"24\" rx=\"4.45\" ry=\"14.4\" fill=\"none\" stroke-width=\"0.8\"/><ellipse cx=\"24\" cy=\"24\" rx=\"11.65\" ry=\"14.4\" fill=\"none\" stroke-width=\"0.8\"/><line x1=\"11.53\" y1=\"16.8\" x2=\"36.47\" y2=\"16.8\" stroke-width=\"0.8\"/><line x1=\"9.6\" y1=\"24\" x2=\"38.4\" y2=\"24\" stroke-width=\"0.8\"/><line x1=\"11.53\" y1=\"31.2\" x2=\"36.47\" y2=\"31.2\" stroke-width=\"0.8\"/></g></g><g class=\"pupil\"><circle cx=\"24\" cy=\"24\" r=\"4.08\" fill=\"var(--eye-pupil,#0d0d0d)\" stroke-width=\"1\"/><circle cx=\"22.57\" cy=\"22.57\" r=\"1.02\" fill=\"currentColor\" stroke=\"none\"/></g></svg>","st-idle":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"96\" height=\"96\" viewBox=\"0 0 96 96\" fill=\"none\" stroke=\"currentColor\" color=\"#e9e6df\" class=\"ocean-eye\" data-kind=\"rings\" data-state=\"idle\" role=\"img\" aria-label=\"rings eye, idle\"><defs><clipPath id=\"ir-rings-96\"><circle cx=\"48\" cy=\"48\" r=\"28.8\"/></clipPath></defs><path class=\"almond\" d=\"M1.92,48 Q48,-3.07 94.08,48 Q48,99.07 1.92,48 Z\" fill=\"none\" stroke-width=\"1\"/><g class=\"iris\"><circle cx=\"48\" cy=\"48\" r=\"28.8\" fill=\"none\" stroke-width=\"1\" /><g clip-path=\"url(#ir-rings-96)\"><circle cx=\"48\" cy=\"48\" r=\"14.4\" fill=\"none\" stroke-width=\"1\" /><circle cx=\"48\" cy=\"48\" r=\"20.16\" fill=\"none\" stroke-width=\"1\" /><circle cx=\"48\" cy=\"48\" r=\"25.92\" fill=\"none\" stroke-width=\"1\" /></g></g><g class=\"pupil\"><circle cx=\"48\" cy=\"48\" r=\"8.16\" fill=\"var(--eye-pupil,#0d0d0d)\" stroke-width=\"1\"/><circle cx=\"45.14\" cy=\"45.14\" r=\"2.04\" fill=\"currentColor\" stroke=\"none\"/></g></svg>","st-needs-you":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"96\" height=\"96\" viewBox=\"0 0 96 96\" fill=\"none\" stroke=\"currentColor\" color=\"#e5484d\" class=\"ocean-eye\" data-kind=\"rings\" data-state=\"needs-you\" role=\"img\" aria-label=\"rings eye, needs-you\"><defs><clipPath id=\"ir-rings-96\"><circle cx=\"48\" cy=\"48\" r=\"28.8\"/></clipPath></defs><path class=\"almond\" d=\"M1.92,48 Q48,-3.07 94.08,48 Q48,99.07 1.92,48 Z\" fill=\"none\" stroke-width=\"1\"/><g class=\"iris\"><circle cx=\"48\" cy=\"48\" r=\"28.8\" fill=\"none\" stroke-width=\"1\" /><g clip-path=\"url(#ir-rings-96)\"><circle cx=\"48\" cy=\"48\" r=\"14.4\" fill=\"none\" stroke-width=\"1\" /><circle cx=\"48\" cy=\"48\" r=\"20.16\" fill=\"none\" stroke-width=\"1\" /><circle cx=\"48\" cy=\"48\" r=\"25.92\" fill=\"none\" stroke-width=\"1\" /></g></g><g class=\"pupil\"><circle cx=\"48\" cy=\"48\" r=\"8.16\" fill=\"var(--eye-pupil,#0d0d0d)\" stroke-width=\"1\"/><circle cx=\"45.14\" cy=\"45.14\" r=\"2.04\" fill=\"currentColor\" stroke=\"none\"/></g><g class=\"cue\"><path d=\"M1.92,-11.14 h8.64 M1.92,-11.14 v8.64 M94.08,-11.14 h-8.64 M94.08,-11.14 v8.64\" fill=\"none\" stroke-width=\"1.4\"/></g></svg>"};
 // Ocean v3 Home renderer: pure function, model in, body markup out (English only).
 // The Obsidian plugin renders it into a shadow root; the Companion app can reuse it as is.
-// Globals injected by build/obsidian.mjs: CSS (string), EYE (map name -> svg string).
+// Globals injected by build.mjs: CSS (string), EYE (map name -> svg string).
 // Honesty: every panel tag comes from the model, LIVE only when its data really arrived.
 
 const esc = (s) =>
@@ -902,158 +902,48 @@ ${ed ? `<div class="cdiv" data-c="0" title="Drag to change the left column width
 </div></div>`;
 }
 
-// Ocean Home: Obsidian face of the v3 dashboard.
-// The build (build/obsidian.mjs) prepends CSS, EYE and renderHome(), then appends this file.
-// Rules: the API token is read from the macOS keychain at runtime, never stored or logged.
-// Tasks, projects and activity come from the vault; everything else comes from the local API.
-const {
-  Plugin,
-  ItemView,
-  requestUrl,
-  Notice,
-  MarkdownRenderChild,
-} = require("obsidian");
-const { execFileSync } = require("node:child_process");
-
-const API = "http://127.0.0.1:4747";
+// Ocean Home core: everything both faces share (Obsidian plugin, Companion app).
+// The build prepends CSS, EYE and render.js; a face appends its shell (obsidian.js) or the
+// browser bundle exports OceanCore. No host APIs are used here: the face passes `io`:
+//   io.request(path, method, body) -> Promise<{ ok, status, json }>   (status 0 = unreachable)
+//   io.save(data)                  -> Promise, persists { layout, templates, theme, cap, ... }
+//   io.notify(text)                   short toast
+//   io.openLink(target)               open a task or note path
+//   io.isLight()                      true when the host is in a light theme ("auto" follows it)
+//   io.local(now)                     optional: { tasks, projectCount, activity } from the vault
+// Rules: no token here; the face holds it. Dashboards read the local API; no logic in the UI.
 const REFRESH_MS = 30000;
 const SLOW_MS = 90000;
-const VIEW = "ocean-home-view";
-const HOME = "Home.md";
 
-module.exports = class OceanHome extends Plugin {
-  async onload() {
-    this.data = (await this.loadData()) || {};
+class OceanCore {
+  constructor(io, data) {
+    this.io = io;
+    this.data = data || {};
     this.mounts = new Set();
+    this.good = {};
     this.slow = {};
     this.slowAt = 0;
     this.slowBusy = false;
-    this.registerView(VIEW, (leaf) => new OceanHomeView(leaf, this));
-    this.registerMarkdownCodeBlockProcessor("ocean-home", (src, el, ctx) =>
-      this.mountBlock(el, ctx),
-    );
-    this.addCommand({
-      id: "open",
-      name: "Open Ocean Home",
-      callback: () => this.openView(),
-    });
-    this.addCommand({
-      id: "theme",
-      name: "Switch Ocean Home theme (auto, dark, paper, contrast)",
-      callback: () => this.cycleTheme(),
-    });
-    this.registerEvent(
-      this.app.workspace.on("css-change", () => {
-        for (const m of this.mounts) this.applyTheme(m);
-      }),
-    );
-    this.addCommand({
-      id: "refresh",
-      name: "Refresh Ocean Home",
-      callback: () => this.refreshAll(true),
-    });
-    this.addCommand({
-      id: "customize",
-      name: "Customize Ocean Home layout",
-      callback: async () => {
-        await this.openView();
-        const m = [...this.mounts].find((x) => x.host.isConnected);
-        if (m) {
-          m.edit = { confirm: false };
-          this.refresh(m);
-        }
-      },
-    });
-    this.addCommand({
-      id: "edit-note",
-      name: "Edit the Home note as text (source)",
-      callback: () => this.openRaw(),
-    });
-    // Home.md opens as the native Ocean Home view instead of a fenced code block.
-    this.registerEvent(
-      this.app.workspace.on("file-open", (f) => this.takeOver(f)),
-    );
-    this.app.workspace.onLayoutReady(() =>
-      this.app.workspace.getLeavesOfType("markdown").forEach((l) => {
-        this.swap(l);
-      }),
-    );
-    this.addRibbonIcon("layout-dashboard", "Open Ocean Home", () =>
-      this.openView(),
-    );
-    this.registerInterval(
-      window.setInterval(() => this.refreshAll(), REFRESH_MS),
-    );
-    const st = document.head.createEl("style", {
-      text: ".ocean-home-page .markdown-preview-sizer{max-width:none!important;width:100%!important;padding:0!important;margin:0!important}.ocean-home-page .markdown-preview-view{padding:0!important}.ocean-home-page .markdown-preview-section>div{margin:0!important}.ocean-home-page .cm-sizer{max-width:none!important;width:100%!important;padding:0!important}.ocean-home-page .cm-content{max-width:none!important;width:100%!important;margin:0!important;padding:0!important}.ocean-home-page .cm-contentContainer{max-width:none!important;width:100%!important}.ocean-home-page .cm-embed-block{padding:0!important;border:0!important}.ocean-home-page .inline-title,.ocean-home-page .metadata-container,.ocean-home-page .mod-header{display:none!important}",
-    });
-    this.register(() => st.remove());
   }
 
-  onunload() {
-    this.app.workspace.detachLeavesOfType(VIEW);
-  }
-
-  // ---- Home.md as a native view ------------------------------------------
-  takeOver(f) {
-    if (!f || f.path !== HOME) return;
-    if (this.raw) {
-      this.raw = false;
-      return;
-    }
-    const leaf = this.app.workspace.getMostRecentLeaf();
-    if (leaf) this.swap(leaf);
-  }
-
-  swap(leaf) {
-    if (
-      this.data.native === false ||
-      leaf?.view?.getViewType?.() !== "markdown" ||
-      leaf.view.file?.path !== HOME
-    )
-      return;
-    leaf.setViewState({ type: VIEW, active: true, state: { file: HOME } });
-  }
-
-  async openRaw() {
-    const f = this.app.vault.getAbstractFileByPath(HOME);
-    if (!f) return new Notice("Home.md not found");
-    this.raw = true;
-    await this.app.workspace.getLeaf("tab").openFile(f);
-    this.raw = false;
+  save() {
+    return this.io.save(this.data);
   }
 
   async saveLayout(L) {
     this.data.layout = L;
-    await this.saveData(this.data);
-  }
-
-  async openView() {
-    const ex = this.app.workspace.getLeavesOfType(VIEW)[0];
-    const leaf = ex || this.app.workspace.getLeaf("tab");
-    if (!ex) await leaf.setViewState({ type: VIEW, active: true });
-    this.app.workspace.revealLeaf(leaf);
+    await this.save();
   }
 
   // ---- api ---------------------------------------------------------------
-  token() {
-    if (this._token) return this._token;
-    try {
-      this._token = execFileSync(
-        "security",
-        ["find-generic-password", "-s", "ocean-api", "-a", "ocean", "-w"],
-        { encoding: "utf8" },
-      ).trim();
-    } catch {
-      this._token = null;
-    }
-    return this._token;
-  }
-
   async api(path, method = "GET", body) {
-    const r = await this.apiRaw(path, method, body);
+    let r;
+    try {
+      r = await this.io.request(path, method, body);
+    } catch {
+      r = { ok: false, status: 0, json: null };
+    }
     // The API allows 120 reads a minute: when throttled or briefly down, keep showing the last good answer.
-    this.good ||= {};
     if (method === "GET") {
       if (r.ok) this.good[path] = r;
       else if ((r.status === 429 || r.status === 0) && this.good[path])
@@ -1062,80 +952,7 @@ module.exports = class OceanHome extends Plugin {
     return r;
   }
 
-  async apiRaw(path, method = "GET", body) {
-    const token = this.token();
-    if (!token) return { ok: false, status: 0, json: null };
-    try {
-      const r = await requestUrl({
-        url: API + path,
-        method,
-        headers: {
-          Authorization: "Bearer " + token,
-          ...(body ? { "Content-Type": "application/json" } : {}),
-        },
-        body: body ? JSON.stringify(body) : undefined,
-        throw: false,
-      });
-      let json = null;
-      try {
-        json = r.json;
-      } catch {}
-      return { ok: r.status >= 200 && r.status < 300, status: r.status, json };
-    } catch {
-      return { ok: false, status: 0, json: null };
-    }
-  }
-
   // ---- model -------------------------------------------------------------
-  vaultTasks() {
-    const out = [];
-    const projects = new Set();
-    for (const f of this.app.vault.getMarkdownFiles()) {
-      if (f.name !== "task.md" || !/\/tasks\/[^/]+\/task\.md$/.test(f.path))
-        continue;
-      const fm = this.app.metadataCache.getFileCache(f)?.frontmatter;
-      if (!fm?.id) continue;
-      const upd = Date.parse(fm.updated) || f.stat.mtime;
-      out.push({
-        id: String(fm.id),
-        title: String(fm.title || ""),
-        state: String(fm.state || "todo"),
-        project: String(fm.project || ""),
-        updatedMs: upd,
-        path: f.path,
-      });
-      if (fm.project) projects.add(fm.project);
-    }
-    return { tasks: out, projectCount: projects.size };
-  }
-
-  vaultActivity(now) {
-    const day = 864e5;
-    const start = new Date(now);
-    start.setHours(0, 0, 0, 0);
-    const base = start.getTime();
-    const N = 52 * 7;
-    const counts = new Array(N).fill(0);
-    for (const f of this.app.vault.getMarkdownFiles()) {
-      const i = N - 1 - Math.floor((base + day - f.stat.ctime) / day);
-      if (i >= 0 && i < N) counts[i]++;
-    }
-    const total = counts.reduce((a, b) => a + b, 0);
-    const max = Math.max(...counts, 1);
-    const levels = counts.map((c) =>
-      c === 0 ? 0 : Math.min(4, 1 + Math.floor((c / max) * 3.999)),
-    );
-    let streak = 0;
-    for (let i = N - 1; i >= 0 && counts[i] > 0; i--) streak++;
-    return {
-      levels,
-      total,
-      streak,
-      best: max === 1 && total === 0 ? 0 : max,
-      today: counts[N - 1],
-    };
-  }
-
   // All views share one fetch: N open views must not multiply API calls.
   model() {
     if (this._model && Date.now() - this._modelAt < 4000) return this._model;
@@ -1164,7 +981,7 @@ module.exports = class OceanHome extends Plugin {
       ]);
     const costDay = this.slow.costDay || { ok: false };
     const costClient = this.slow.costClient || { ok: false };
-    const { tasks, projectCount } = this.vaultTasks();
+    const local = this.io.local?.(now) || {};
 
     let cost = null;
     if (costDay.ok) {
@@ -1211,16 +1028,14 @@ module.exports = class OceanHome extends Plugin {
       schedule: schedule.ok ? schedule.json.items : null,
       cap: this.data.cap ?? null,
       cost,
-      tasks,
-      projectCount,
-      activity: this.vaultActivity(now),
+      tasks: local.tasks || [],
+      projectCount: local.projectCount ?? 0,
+      activity: local.activity ?? null,
     };
   }
 
-  // ---- mounting: a shadow root that fills its container, no iframe, real pixel sizes ----
-  createMount(container, { fixedHeight }) {
-    container.empty();
-    const host = container.createDiv({ cls: "ocean-home-host" });
+  // ---- mounting: a shadow root that fills its host, no iframe, real pixel sizes ----
+  createMount(host, { fixedHeight }) {
     host.style.cssText =
       "display:block;width:100%;" +
       (fixedHeight ? "height:70vh;" : "height:100%;");
@@ -1255,17 +1070,16 @@ module.exports = class OceanHome extends Plugin {
     const t = this.themeOf();
     m.host.setAttribute(
       "data-theme",
-      t === "auto"
-        ? document.body.classList.contains("theme-light")
-          ? "paper"
-          : "dark"
-        : t,
+      t === "auto" ? (this.io.isLight?.() ? "paper" : "dark") : t,
     );
+  }
+  applyThemeAll() {
+    for (const m of this.mounts) this.applyTheme(m);
   }
   async cycleTheme() {
     const order = ["auto", "dark", "paper", "contrast"];
     this.data.theme = order[(order.indexOf(this.themeOf()) + 1) % order.length];
-    await this.saveData(this.data);
+    await this.save();
     for (const m of this.mounts) {
       this.applyTheme(m);
       m.last = "";
@@ -1276,29 +1090,13 @@ module.exports = class OceanHome extends Plugin {
     return { ...(await this.model()), theme: this.themeOf() };
   }
 
-  mountBlock(el, ctx) {
-    const m = this.createMount(el, { fixedHeight: true });
-    const child = new MarkdownRenderChild(el);
-    child.onunload = () => this.destroyMount(m);
-    ctx.addChild(child);
-    // Live Preview calls the processor while the element is still detached: wait until attached.
-    let tries = 0;
-    const first = () => {
-      if (m.host.isConnected) {
-        const vc = m.host.closest(".view-content");
-        if (vc) {
-          const fit = () => {
-            m.host.style.height = Math.max(360, vc.clientHeight - 4) + "px";
-          };
-          const ro = new ResizeObserver(fit);
-          ro.observe(vc);
-          fit();
-          child.register(() => ro.disconnect());
-        }
-        this.refresh(m);
-      } else if (tries++ < 50) window.setTimeout(first, 100);
-    };
-    first();
+  // Open the layout editor on the first visible mount.
+  customize() {
+    const m = [...this.mounts].find((x) => x.host.isConnected);
+    if (m) {
+      m.edit = { confirm: false };
+      this.refresh(m);
+    }
   }
 
   // Re-render only when the markup changed, and keep every panel's scroll position.
@@ -1635,21 +1433,21 @@ module.exports = class OceanHome extends Plugin {
           .trim()
           .slice(0, 24);
         if (!name) {
-          new Notice("Type a name for the template first");
+          this.io.notify("Type a name for the template first");
           return;
         }
         if (
           TEMPLATES.some((t) => t.name.toLowerCase() === name.toLowerCase())
         ) {
-          new Notice("That name is used by a built-in template");
+          this.io.notify("That name is used by a built-in template");
           return;
         }
         this.data.templates = {
           ...(this.data.templates || {}),
           [name]: JSON.parse(JSON.stringify(normLayout(this.data.layout))),
         };
-        await this.saveData(this.data);
-        new Notice("Saved template: " + name);
+        await this.save();
+        this.io.notify("Saved template: " + name);
         for (const mm of this.mounts) mm.last = "";
         return this.refreshAll();
       }
@@ -1657,7 +1455,7 @@ module.exports = class OceanHome extends Plugin {
         const t = { ...(this.data.templates || {}) };
         delete t[id.slice(2)];
         this.data.templates = t;
-        await this.saveData(this.data);
+        await this.save();
         for (const mm of this.mounts) mm.last = "";
         return this.refreshAll();
       }
@@ -1673,7 +1471,7 @@ module.exports = class OceanHome extends Plugin {
     if (!t) return;
     const call = async (path, label) => {
       const r = await this.api(path, "POST", {});
-      new Notice(
+      this.io.notify(
         r.ok
           ? label + ": done"
           : label + " failed (" + (r.json?.error || r.status || "no API") + ")",
@@ -1683,7 +1481,7 @@ module.exports = class OceanHome extends Plugin {
     const id = encodeURIComponent(t.dataset.id || "");
     switch (t.dataset.act || "open") {
       case "open":
-        return this.app.workspace.openLinkText(t.dataset.open, "", false);
+        return this.io.openLink(t.dataset.open);
       case "approve":
         return call("/queue/" + id + "/approve", "Approve");
       case "reject":
@@ -1695,6 +1493,283 @@ module.exports = class OceanHome extends Plugin {
       case "dismiss":
         return call("/rules/" + id + "/dismiss", "Drop rule");
     }
+  }
+}
+
+// Ocean Home: Obsidian face of the v3 dashboard.
+// The build prepends CSS, EYE, renderHome() and OceanCore (core.js), then appends this file.
+// This shell owns only what Obsidian provides: the plugin, the view, the code block, vault reads,
+// the keychain token and the API port (bridge/state/api.json). Everything else is OceanCore.
+// Rules: the API token is read from the macOS keychain at runtime, never stored or logged.
+const {
+  Plugin,
+  ItemView,
+  requestUrl,
+  Notice,
+  MarkdownRenderChild,
+} = require("obsidian");
+const { execFileSync } = require("node:child_process");
+const { readFileSync } = require("node:fs");
+const { join } = require("node:path");
+
+const DEFAULT_PORT = 4747;
+const VIEW = "ocean-home-view";
+const HOME = "Home.md";
+
+module.exports = class OceanHome extends Plugin {
+  async onload() {
+    this.data = (await this.loadData()) || {};
+    this.core = new OceanCore(
+      {
+        request: (path, method, body) => this.request(path, method, body),
+        save: (data) => this.saveData(data),
+        notify: (text) => new Notice(text),
+        openLink: (target) =>
+          this.app.workspace.openLinkText(target, "", false),
+        isLight: () => document.body.classList.contains("theme-light"),
+        local: (now) => ({
+          ...this.vaultTasks(),
+          activity: this.vaultActivity(now),
+        }),
+      },
+      this.data,
+    );
+    this.registerView(VIEW, (leaf) => new OceanHomeView(leaf, this));
+    this.registerMarkdownCodeBlockProcessor("ocean-home", (src, el, ctx) =>
+      this.mountBlock(el, ctx),
+    );
+    this.addCommand({
+      id: "open",
+      name: "Open Ocean Home",
+      callback: () => this.openView(),
+    });
+    this.addCommand({
+      id: "theme",
+      name: "Switch Ocean Home theme (auto, dark, paper, contrast)",
+      callback: () => this.core.cycleTheme(),
+    });
+    this.registerEvent(
+      this.app.workspace.on("css-change", () => this.core.applyThemeAll()),
+    );
+    this.addCommand({
+      id: "refresh",
+      name: "Refresh Ocean Home",
+      callback: () => this.core.refreshAll(true),
+    });
+    this.addCommand({
+      id: "customize",
+      name: "Customize Ocean Home layout",
+      callback: async () => {
+        await this.openView();
+        this.core.customize();
+      },
+    });
+    this.addCommand({
+      id: "edit-note",
+      name: "Edit the Home note as text (source)",
+      callback: () => this.openRaw(),
+    });
+    // Home.md opens as the native Ocean Home view instead of a fenced code block.
+    this.registerEvent(
+      this.app.workspace.on("file-open", (f) => this.takeOver(f)),
+    );
+    this.app.workspace.onLayoutReady(() =>
+      this.app.workspace.getLeavesOfType("markdown").forEach((l) => {
+        this.swap(l);
+      }),
+    );
+    this.addRibbonIcon("layout-dashboard", "Open Ocean Home", () =>
+      this.openView(),
+    );
+    this.registerInterval(
+      window.setInterval(() => this.core.refreshAll(), REFRESH_MS),
+    );
+    const st = document.head.createEl("style", {
+      text: ".ocean-home-page .markdown-preview-sizer{max-width:none!important;width:100%!important;padding:0!important;margin:0!important}.ocean-home-page .markdown-preview-view{padding:0!important}.ocean-home-page .markdown-preview-section>div{margin:0!important}.ocean-home-page .cm-sizer{max-width:none!important;width:100%!important;padding:0!important}.ocean-home-page .cm-content{max-width:none!important;width:100%!important;margin:0!important;padding:0!important}.ocean-home-page .cm-contentContainer{max-width:none!important;width:100%!important}.ocean-home-page .cm-embed-block{padding:0!important;border:0!important}.ocean-home-page .inline-title,.ocean-home-page .metadata-container,.ocean-home-page .mod-header{display:none!important}",
+    });
+    this.register(() => st.remove());
+  }
+
+  onunload() {
+    this.app.workspace.detachLeavesOfType(VIEW);
+  }
+
+  // ---- Home.md as a native view ------------------------------------------
+  takeOver(f) {
+    if (!f || f.path !== HOME) return;
+    if (this.raw) {
+      this.raw = false;
+      return;
+    }
+    const leaf = this.app.workspace.getMostRecentLeaf();
+    if (leaf) this.swap(leaf);
+  }
+
+  swap(leaf) {
+    if (
+      this.data.native === false ||
+      leaf?.view?.getViewType?.() !== "markdown" ||
+      leaf.view.file?.path !== HOME
+    )
+      return;
+    leaf.setViewState({ type: VIEW, active: true, state: { file: HOME } });
+  }
+
+  async openRaw() {
+    const f = this.app.vault.getAbstractFileByPath(HOME);
+    if (!f) return new Notice("Home.md not found");
+    this.raw = true;
+    await this.app.workspace.getLeaf("tab").openFile(f);
+    this.raw = false;
+  }
+
+  async openView() {
+    const ex = this.app.workspace.getLeavesOfType(VIEW)[0];
+    const leaf = ex || this.app.workspace.getLeaf("tab");
+    if (!ex) await leaf.setViewState({ type: VIEW, active: true });
+    this.app.workspace.revealLeaf(leaf);
+  }
+
+  // ---- api: keychain token + port from the running API's state file -------
+  token() {
+    if (this._token) return this._token;
+    try {
+      this._token = execFileSync(
+        "security",
+        ["find-generic-password", "-s", "ocean-api", "-a", "ocean", "-w"],
+        { encoding: "utf8" },
+      ).trim();
+    } catch {
+      this._token = null;
+    }
+    return this._token;
+  }
+
+  // The API writes { port, pid, startedAt } to bridge/state/api.json under the workspace root,
+  // which is this vault. Re-read after a failed connection: the API may have restarted elsewhere.
+  port() {
+    if (this._port) return this._port;
+    let p = DEFAULT_PORT;
+    try {
+      const base = this.app.vault.adapter.getBasePath?.();
+      if (base) {
+        const v = JSON.parse(
+          readFileSync(join(base, "bridge", "state", "api.json"), "utf8"),
+        ).port;
+        if (Number.isInteger(v) && v > 0 && v < 65536) p = v;
+      }
+    } catch {}
+    this._port = p;
+    return p;
+  }
+
+  async request(path, method = "GET", body) {
+    const token = this.token();
+    if (!token) return { ok: false, status: 0, json: null };
+    try {
+      const r = await requestUrl({
+        url: `http://127.0.0.1:${this.port()}${path}`,
+        method,
+        headers: {
+          Authorization: "Bearer " + token,
+          ...(body ? { "Content-Type": "application/json" } : {}),
+        },
+        body: body ? JSON.stringify(body) : undefined,
+        throw: false,
+      });
+      let json = null;
+      try {
+        json = r.json;
+      } catch {}
+      return { ok: r.status >= 200 && r.status < 300, status: r.status, json };
+    } catch {
+      this._port = null;
+      return { ok: false, status: 0, json: null };
+    }
+  }
+
+  // ---- vault reads -------------------------------------------------------
+  vaultTasks() {
+    const out = [];
+    const projects = new Set();
+    for (const f of this.app.vault.getMarkdownFiles()) {
+      if (f.name !== "task.md" || !/\/tasks\/[^/]+\/task\.md$/.test(f.path))
+        continue;
+      const fm = this.app.metadataCache.getFileCache(f)?.frontmatter;
+      if (!fm?.id) continue;
+      const upd = Date.parse(fm.updated) || f.stat.mtime;
+      out.push({
+        id: String(fm.id),
+        title: String(fm.title || ""),
+        state: String(fm.state || "todo"),
+        project: String(fm.project || ""),
+        updatedMs: upd,
+        path: f.path,
+      });
+      if (fm.project) projects.add(fm.project);
+    }
+    return { tasks: out, projectCount: projects.size };
+  }
+
+  vaultActivity(now) {
+    const day = 864e5;
+    const start = new Date(now);
+    start.setHours(0, 0, 0, 0);
+    const base = start.getTime();
+    const N = 52 * 7;
+    const counts = new Array(N).fill(0);
+    for (const f of this.app.vault.getMarkdownFiles()) {
+      const i = N - 1 - Math.floor((base + day - f.stat.ctime) / day);
+      if (i >= 0 && i < N) counts[i]++;
+    }
+    const total = counts.reduce((a, b) => a + b, 0);
+    const max = Math.max(...counts, 1);
+    const levels = counts.map((c) =>
+      c === 0 ? 0 : Math.min(4, 1 + Math.floor((c / max) * 3.999)),
+    );
+    let streak = 0;
+    for (let i = N - 1; i >= 0 && counts[i] > 0; i--) streak++;
+    return {
+      levels,
+      total,
+      streak,
+      best: max === 1 && total === 0 ? 0 : max,
+      today: counts[N - 1],
+    };
+  }
+
+  // ---- mounting ------------------------------------------------------------
+  mount(container, opts) {
+    container.empty();
+    return this.core.createMount(
+      container.createDiv({ cls: "ocean-home-host" }),
+      opts,
+    );
+  }
+
+  mountBlock(el, ctx) {
+    const m = this.mount(el, { fixedHeight: true });
+    const child = new MarkdownRenderChild(el);
+    child.onunload = () => this.core.destroyMount(m);
+    ctx.addChild(child);
+    // Live Preview calls the processor while the element is still detached: wait until attached.
+    let tries = 0;
+    const first = () => {
+      if (m.host.isConnected) {
+        const vc = m.host.closest(".view-content");
+        if (vc) {
+          const fit = () => {
+            m.host.style.height = Math.max(360, vc.clientHeight - 4) + "px";
+          };
+          const ro = new ResizeObserver(fit);
+          ro.observe(vc);
+          fit();
+          child.register(() => ro.disconnect());
+        }
+        this.core.refresh(m);
+      } else if (tries++ < 50) window.setTimeout(first, 100);
+    };
+    first();
   }
 };
 
@@ -1722,10 +1797,10 @@ class OceanHomeView extends ItemView {
     const c = this.contentEl;
     c.empty();
     Object.assign(c.style, { padding: "0", overflow: "hidden" });
-    this.m = this.plugin.createMount(c, { fixedHeight: false });
-    this.plugin.refresh(this.m);
+    this.m = this.plugin.mount(c, { fixedHeight: false });
+    this.plugin.core.refresh(this.m);
   }
   async onClose() {
-    if (this.m) this.plugin.destroyMount(this.m);
+    if (this.m) this.plugin.core.destroyMount(this.m);
   }
 }
