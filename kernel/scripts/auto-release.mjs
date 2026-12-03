@@ -15,7 +15,13 @@
 // consumed changesets. Prints {version, previous, bump} as JSON; `version` is null when there is
 // nothing to release. --notes writes the release notes to a file.
 import { execFileSync } from "node:child_process";
-import { readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -128,6 +134,8 @@ function main() {
   if (version && write) {
     for (const entry of readdirSync(path.join(root, "packages"))) {
       const file = path.join(root, "packages", entry, "package.json");
+      // A package folder without a manifest (packages/companion, a Tauri app) has no version here.
+      if (!existsSync(file)) continue;
       const manifest = JSON.parse(readFileSync(file, "utf8"));
       manifest.version = version;
       writeFileSync(file, `${JSON.stringify(manifest, null, 2)}\n`);
