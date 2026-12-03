@@ -21,6 +21,10 @@ pub fn parse_port(text: &str) -> Option<u16> {
         .filter(|port| *port > 0)
 }
 
+pub fn api_json_exists() -> bool {
+    ocean_root().join("bridge/state/api.json").is_file()
+}
+
 pub fn port() -> u16 {
     std::fs::read_to_string(ocean_root().join("bridge/state/api.json"))
         .ok()

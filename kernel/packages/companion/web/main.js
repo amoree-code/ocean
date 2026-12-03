@@ -57,6 +57,14 @@ const showBanner = (state) => {
   });
   settingsUI = globalThis.OceanSettingsUI({ invoke, listen, core, mount, log });
   await settingsUI.start();
+  const onboarding = globalThis.OceanOnboardingUI({
+    invoke,
+    ui: settingsUI,
+    log,
+  });
+  // First run, or a setup left half done: open at the stored step.
+  if (globalThis.OceanOnboarding.needsOnboarding(settingsUI.values))
+    onboarding.open();
   // The page is on screen: tell the watchdog before the first (slow) refresh.
   await invoke("mounted");
   await core.refresh(mount);

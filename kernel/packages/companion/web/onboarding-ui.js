@@ -1,0 +1,591 @@
+// First-run flow screens. The pure parts (steps, presets, resume rules) are in onboarding-core.js;
+// every choice is stored the moment it is made through the settings UI, so closing the window at
+// any point resumes at the same step. Nothing here talks to the network.
+(() => {
+  const S = globalThis.OceanSettings;
+  const O = globalThis.OceanOnboarding;
+
+  const el = (tag, props = {}, ...kids) => {
+    const node = Object.assign(document.createElement(tag), props);
+    for (const kid of kids.flat())
+      if (kid != null && kid !== false) node.append(kid);
+    return node;
+  };
+
+  // Which step shows a setting again, for the "Change" links in the closing summary.
+  const STEP_OF = {
+    "general.language": 0,
+    "onboarding.preset": 0,
+    "appearance.theme": 2,
+    "appearance.textSize": 2,
+    "presence.mode": 3,
+    "presence.size": 3,
+    "presence.corner": 3,
+    "presence.hideInFullscreen": 3,
+    "approvals.card": 7,
+    "approvals.banner": 7,
+    "approvals.quiet": 7,
+    "approvals.confirm": 7,
+    "general.startOnLogin": 7,
+    "voice.speak": 7,
+    "voice.listen": 7,
+  };
+
+  globalThis.OceanOnboardingUI = function createOnboardingUI({
+    invoke,
+    ui,
+    log,
+  }) {
+    const T = (...args) => ui.T(...args);
+    let root = null;
+    let step = 0;
+    let isOpen = false;
+    let probe = null; // null: not run, {loading:true}, or the connection_probe reply
+    let login = null; // null: unknown, or {on: bool}
+    let presetThisRun = null; // a preset picked in this run: its system values apply at step 7
+    let loginError = "";
+    const value = (id) => S.settingValue(ui.values, id);
+
+    // ---------- small builders ----------
+    function choice(key, title, info, selected, onPick, badge) {
+      const b = el(
+        "button",
+        { type: "button", className: `ob-choice${selected ? " on" : ""}` },
+        el("b", { textContent: title }),
+        badge ? el("em", { textContent: badge }) : null,
+        info ? el("span", { textContent: info }) : null,
+      );
+      b.dataset.key = key;
+      b.setAttribute("role", "radio");
+      b.setAttribute("aria-checked", String(selected));
+      b.onclick = async () => {
+        await onPick();
+        render();
+      };
+      return b;
+    }
+    function group(label, ...kids) {
+      const g = el(
+        "div",
+        { className: "ob-group", role: "radiogroup" },
+        ...kids,
+      );
+      g.setAttribute("aria-label", label);
+      return g;
+    }
+    // One setting as a card group, from the registry options (so labels stay single-sourced).
+    function optionCards(id, columns) {
+      const def = S.byId[id];
+      const g = group(
+        T(def.label),
+        ...def.options.map((o) =>
+          choice(
+            `${id}=${o.value}`,
+            T(o.label),
+            "",
+            value(id) === o.value,
+            () => ui.setValue(id, o.value),
+          ),
+        ),
+      );
+      if (columns) g.style.setProperty("--cols", columns);
+      return g;
+    }
+    function field(id) {
+      const def = S.byId[id];
+      return el(
+        "div",
+        { className: "ob-field" },
+        el("span", { className: "ob-flabel", textContent: T(def.label) }),
+        ui.control(def),
+      );
+    }
+    const heading = (text, lead) => [
+      el("h2", { className: "ob-title", tabIndex: -1, textContent: text }),
+      lead ? el("p", { className: "ob-lead", textContent: lead }) : null,
+    ];
+    const later = (text) =>
+      el("p", {
+        className: "ob-later",
+        textContent:
+          text ?? T("Saved now. It starts working in an upcoming update."),
+      });
+
+    // ---------- steps ----------
+    function stepWelcome() {
+      const langDef = S.byId["general.language"];
+      return [
+        ...heading(
+          T("Welcome to Ocean"),
+          T(
+            "A few quick choices, about a minute. Every step can be skipped and all of it stays editable in Settings.",
+          ),
+        ),
+        el("h3", { textContent: T("Language") }),
+        group(
+          T("Language"),
+          ...langDef.options.map((o) =>
+            choice(
+              `lang=${o.value}`,
+              o.label,
+              "",
+              value("general.language") === o.value,
+              () => ui.setValue("general.language", o.value),
+            ),
+          ),
+        ),
+        el("h3", { textContent: T("Start from a preset") }),
+        group(
+          T("Start from a preset"),
+          ...O.PRESETS.map((p) =>
+            choice(
+              `preset=${p.id}`,
+              T(p.name),
+              T(p.info),
+              value("onboarding.preset") === p.id,
+              async () => {
+                presetThisRun = p.id;
+                await ui.setMany({ ...p.values, "onboarding.preset": p.id });
+              },
+              p.suggested ? T("Suggested") : null,
+            ),
+          ),
+        ),
+        el("p", {
+          className: "ob-hint",
+          textContent: T(
+            "A preset only fills the switches. You see and change each one in the next steps.",
+          ),
+        }),
+      ];
+    }
+
+    function stepConnection() {
+      const out = [
+        ...heading(
+          T("Ocean connection"),
+          T("The dashboard reads from the Ocean service running on this Mac."),
+        ),
+      ];
+      let tone = "wait";
+      let text = T("Checking the Ocean service…");
+      if (probe && !probe.loading) {
+        if (!probe.apiJson) {
+          tone = "bad";
+          text = T(
+            "Ocean is not set up on this Mac yet. Start the service once in a terminal, then check again.",
+          );
+        } else if (!probe.token) {
+          tone = "bad";
+          text = T(
+            "No Ocean API token in the keychain yet. Start the service once, then check again.",
+          );
+        } else if (!probe.reachable) {
+          tone = "warn";
+          text = T(
+            "The service is not answering on port {0}. Start it, then check again.",
+            probe.port,
+          );
+        } else {
+          tone = "ok";
+          text = T("Connected to the Ocean service on port {0}.", probe.port);
+        }
+      }
+      const status = el("div", {
+        className: `ob-status ${tone}`,
+        role: "status",
+        textContent: text,
+      });
+      out.push(status);
+      if (probe && !probe.loading && tone !== "ok") {
+        out.push(
+          el("p", { className: "ob-hint", textContent: T("Start it with:") }),
+          el("code", { className: "ob-code", textContent: "ocean service" }),
+        );
+      }
+      const again = el("button", {
+        type: "button",
+        textContent: T("Check again"),
+      });
+      again.dataset.key = "probe";
+      again.onclick = () => runProbe();
+      out.push(
+        el("div", { className: "ob-actions" }, again),
+        el("p", {
+          className: "ob-hint",
+          textContent: T(
+            "You can continue without it. The dashboard keeps retrying in the background.",
+          ),
+        }),
+      );
+      return out;
+    }
+
+    function stepLook() {
+      return [
+        ...heading(T("Look"), T("Pick a theme. It applies right away.")),
+        optionCards("appearance.theme", 4),
+        field("appearance.textSize"),
+        el("p", {
+          className: "ob-hint",
+          textContent: T(
+            "Fonts, custom colours and motion are in Settings > Appearance.",
+          ),
+        }),
+      ];
+    }
+
+    function stepEye() {
+      const out = [
+        ...heading(T("The eye"), T("Where should the eye live?")),
+        optionCards("presence.mode", 2),
+      ];
+      const mode = value("presence.mode");
+      if (mode === "floating" || mode === "bubbles") {
+        out.push(
+          el("h3", { textContent: T("Eye size") }),
+          optionCards("presence.size", 3),
+          el("h3", { textContent: T("Screen corner") }),
+          optionCards("presence.corner", 2),
+          field("presence.hideInFullscreen"),
+        );
+      }
+      out.push(
+        later(T("Saved now. The eye itself arrives in an upcoming update.")),
+      );
+      return out;
+    }
+
+    async function refreshLogin() {
+      try {
+        login = { on: await invoke("autostart_state") };
+      } catch (error) {
+        login = null;
+        log(`autostart_state failed: ${error}`);
+      }
+      if (isOpen && O.resolveStep(step) === 7) render();
+    }
+
+    function loginRow() {
+      const def = S.byId["general.startOnLogin"];
+      const box = el("input", {
+        type: "checkbox",
+        className: "switch",
+        checked: value(def.id),
+      });
+      box.setAttribute("role", "switch");
+      box.setAttribute("aria-label", T(def.label));
+      box.dataset.key = "login";
+      box.onchange = async () => {
+        loginError = "";
+        try {
+          await ui.setValue(def.id, box.checked);
+        } catch (error) {
+          loginError = String(error);
+        }
+        await refreshLogin();
+      };
+      let readback = T("Checking macOS…");
+      if (login) {
+        const wanted = value(def.id);
+        readback = login.on
+          ? T("macOS login item: on")
+          : T("macOS login item: off");
+        if (login.on !== wanted)
+          readback = `${readback}. ${T("This does not match your choice: macOS did not accept the change.")}`;
+      }
+      return [
+        el(
+          "div",
+          { className: "ob-field" },
+          el("span", { className: "ob-flabel", textContent: T(def.label) }),
+          box,
+        ),
+        el("p", {
+          className: `ob-readback${login && login.on !== value(def.id) ? " bad" : ""}`,
+          role: "status",
+          textContent: readback,
+        }),
+        loginError
+          ? el("p", {
+              className: "ob-readback bad",
+              textContent: T(
+                "Could not change the login item: {0}",
+                loginError,
+              ),
+            })
+          : null,
+      ];
+    }
+
+    function stepApprovals() {
+      const out = [
+        ...heading(
+          T("Approvals and login"),
+          T(
+            "How Ocean asks you before an agent acts, and whether it starts with your Mac.",
+          ),
+        ),
+        field("approvals.card"),
+        field("approvals.banner"),
+        field("approvals.quiet"),
+      ];
+      if (value("approvals.quiet")) {
+        out.push(field("approvals.quietFrom"), field("approvals.quietTo"));
+      }
+      out.push(
+        field("approvals.confirm"),
+        el("h3", { textContent: T("Startup") }),
+        ...loginRow(),
+      );
+      out.push(
+        later(
+          T(
+            "The approval choices are saved now and start working in an upcoming update. The login item is applied right away.",
+          ),
+        ),
+      );
+      return out;
+    }
+
+    function stepDone() {
+      const rows = O.summary(ui.values).map((line) => {
+        const target = STEP_OF[line.id];
+        const change = el("button", {
+          type: "button",
+          className: "link",
+          textContent: T("Change"),
+        });
+        change.onclick = () => go(target);
+        return el(
+          "div",
+          { className: "ob-sum" },
+          el("span", { className: "ob-sum-label", textContent: T(line.label) }),
+          el("span", { className: "ob-sum-value", textContent: T(line.value) }),
+          line.pending
+            ? el("em", { className: "ob-badge", textContent: T("Upcoming") })
+            : el("span"),
+          target === undefined ? el("span") : change,
+        );
+      });
+      return [
+        ...heading(
+          T("All set"),
+          T(
+            "This is what you chose. Run setup again any time from Settings > General.",
+          ),
+        ),
+        el("div", { className: "ob-summary" }, rows),
+        el("p", {
+          className: "ob-hint",
+          textContent: T(
+            "Upcoming means it is saved and starts working in a later update.",
+          ),
+        }),
+      ];
+    }
+
+    const BODY = {
+      0: stepWelcome,
+      1: stepConnection,
+      2: stepLook,
+      3: stepEye,
+      7: stepApprovals,
+      8: stepDone,
+    };
+
+    // ---------- shell ----------
+    function render() {
+      if (!root) return;
+      const keep = document.activeElement?.closest?.("#onboarding")
+        ? document.activeElement.dataset?.key
+        : null;
+      const at = O.resolveStep(step);
+      const list = O.shown();
+      const index = list.findIndex((s) => s.id === at);
+      root.dir = ui.dir();
+      root.lang = ui.lang;
+      root.setAttribute("aria-label", T("Setup"));
+
+      const dots = el(
+        "ol",
+        { className: "ob-dots" },
+        list.map((_s, i) =>
+          el("li", { className: i === index ? "on" : i < index ? "done" : "" }),
+        ),
+      );
+      const skipAll = el("button", {
+        type: "button",
+        className: "link",
+        textContent: T("Skip setup"),
+      });
+      skipAll.onclick = () => finish();
+      const head = el(
+        "header",
+        {},
+        el("span", {
+          className: "ob-count",
+          textContent: T("Step {0} of {1}", index + 1, list.length),
+        }),
+        dots,
+        O.isLast(at) ? el("span") : skipAll,
+      );
+
+      const back = el("button", {
+        type: "button",
+        textContent: T("Back"),
+        hidden: O.isFirst(at),
+      });
+      back.onclick = () => go(O.prevStep(at));
+      const skip = el("button", {
+        type: "button",
+        className: "link",
+        textContent: T("Skip this step"),
+      });
+      skip.hidden = O.isLast(at);
+      skip.onclick = () => go(O.nextStep(at));
+      const next = el("button", {
+        type: "button",
+        className: "primary",
+        textContent: O.isLast(at) ? T("Finish") : T("Next"),
+      });
+      next.dataset.key = "next";
+      next.onclick = () => (O.isLast(at) ? finish() : go(O.nextStep(at)));
+      const settings = el("button", {
+        type: "button",
+        textContent: T("Open Settings"),
+        hidden: !O.isLast(at),
+      });
+      settings.onclick = async () => {
+        await finish();
+        ui.openSettings("general");
+      };
+
+      const main = el("main", { className: "ob-main" }, BODY[at]());
+      root.replaceChildren(
+        el(
+          "div",
+          { className: "ob-frame" },
+          head,
+          main,
+          el(
+            "footer",
+            {},
+            back,
+            skip,
+            el("span", { className: "ob-fill" }),
+            settings,
+            next,
+          ),
+        ),
+      );
+      const target =
+        keep && root.querySelector(`[data-key="${CSS.escape(keep)}"]`);
+      if (target) target.focus();
+      else if (root.dataset.step !== String(at))
+        root.querySelector(".ob-title")?.focus();
+      root.dataset.step = String(at);
+      ui.paint();
+    }
+
+    async function runProbe() {
+      probe = { loading: true };
+      render();
+      try {
+        probe = await invoke("connection_probe");
+      } catch (error) {
+        probe = { apiJson: false, token: false, reachable: false, port: 0 };
+        log(`connection_probe failed: ${error}`);
+      }
+      if (isOpen && O.resolveStep(step) === 1) render();
+    }
+
+    async function enter(next) {
+      step = O.resolveStep(next);
+      if (step === 1) runProbe();
+      if (step === 7) {
+        // A preset picked in this run sets the login item here, where the switch and the
+        // macOS read-back are on screen, never at the moment the preset is picked.
+        if (presetThisRun) {
+          const system = O.presetSystemValues(presetThisRun);
+          presetThisRun = null;
+          for (const [id, v] of Object.entries(system))
+            if (value(id) !== v) await ui.setValue(id, v);
+        }
+        refreshLogin();
+      }
+      render();
+    }
+
+    async function go(next) {
+      const to = O.resolveStep(next);
+      await ui.setValue("onboarding.step", to);
+      await enter(to);
+    }
+
+    async function finish() {
+      await ui.setMany({
+        "onboarding.version": O.CURRENT_VERSION,
+        "onboarding.step": 0,
+      });
+      close();
+    }
+
+    function close() {
+      isOpen = false;
+      if (root) root.hidden = true;
+      root?.replaceChildren();
+    }
+
+    function trap(e) {
+      if (!isOpen || e.key !== "Tab") return;
+      const items = [
+        ...root.querySelectorAll("button:not([hidden]), input, select"),
+      ].filter((n) => !n.disabled && n.offsetParent !== null);
+      if (!items.length) return;
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    }
+
+    function build() {
+      root = el("div", { id: "onboarding", hidden: true });
+      root.setAttribute("role", "dialog");
+      root.setAttribute("aria-modal", "true");
+      document.body.append(root);
+      document.addEventListener("keydown", trap);
+      ui.onLanguage(() => isOpen && render());
+    }
+
+    build();
+    ui.onAction(async (name) => {
+      if (name !== "onboarding") return;
+      ui.closeSettings();
+      await ui.setMany({ "onboarding.version": 0, "onboarding.step": 0 });
+      api.open();
+    });
+
+    const api = {
+      get isOpen() {
+        return isOpen;
+      },
+      get step() {
+        return O.resolveStep(step);
+      },
+      // Opens at the stored step: the flow resumes where it was left.
+      open() {
+        isOpen = true;
+        root.hidden = false;
+        enter(value("onboarding.step"));
+      },
+      close,
+    };
+    return api;
+  };
+})();

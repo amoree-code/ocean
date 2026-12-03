@@ -41,7 +41,36 @@
     { id: "arabic", css: "--font-family-arabic", label: "Arabic font" },
   ];
 
+  const hide = (def) => ({ hidden: true, ...def });
   const REGISTRY = [
+    {
+      id: "general.language",
+      category: "general",
+      section: "Language",
+      type: "choice",
+      default: "en",
+      options: [
+        { value: "en", label: "English" },
+        { value: "ar", label: "العربية" },
+      ],
+      label: "Language",
+      description:
+        "The language of Settings and the setup flow. Arabic also mirrors the layout right to left.",
+      keywords: ["arabic", "english", "rtl", "language", "عربي"],
+    },
+    {
+      id: "general.setup",
+      category: "general",
+      section: "Setup",
+      type: "action",
+      action: "onboarding",
+      default: null,
+      button: "Run setup again",
+      label: "Setup",
+      description:
+        "Walk through the first-run choices again: look, the eye, approvals and start on login.",
+      keywords: ["onboarding", "first run", "welcome", "wizard"],
+    },
     {
       id: "general.openAtLaunch",
       category: "general",
@@ -52,6 +81,18 @@
       description:
         "Off keeps Ocean in the menu bar until you open it from the icon or the shortcut.",
       keywords: ["start", "launch", "hidden", "menu bar"],
+    },
+    {
+      id: "general.startOnLogin",
+      category: "general",
+      section: "Startup",
+      type: "toggle",
+      default: false,
+      label: "Start Ocean when you log in",
+      description:
+        "Adds a login item so Ocean is in the menu bar after you sign in.",
+      keywords: ["login", "autostart", "boot", "launch agent"],
+      platform: ["macos"],
     },
     {
       id: "general.dockIcon",
@@ -147,6 +188,181 @@
         "Files in the snippets folder. Each one has its own switch. They change looks only: the page has no network and no token.",
       keywords: ["css", "snippet", "style", "theme"],
     },
+    // Stored now, shown in Settings and acted on when their slice ships (presence S7, approvals
+    // S6, voice S7v). Hidden until then so the panel never offers a switch that does nothing.
+    hide({
+      id: "presence.mode",
+      category: "presence",
+      type: "choice",
+      default: "menubar",
+      options: [
+        { value: "off", label: "Off" },
+        { value: "menubar", label: "Menu bar" },
+        { value: "floating", label: "Floating eye" },
+        { value: "bubbles", label: "Floating eye with bubbles" },
+      ],
+      label: "Eye",
+      description: "Where the eye lives.",
+      keywords: ["eye", "presence"],
+    }),
+    hide({
+      id: "presence.size",
+      category: "presence",
+      type: "choice",
+      default: "medium",
+      options: [
+        { value: "small", label: "Small" },
+        { value: "medium", label: "Medium" },
+        { value: "large", label: "Large" },
+      ],
+      label: "Eye size",
+      description: "",
+      keywords: [],
+    }),
+    hide({
+      id: "presence.corner",
+      category: "presence",
+      type: "choice",
+      default: "bottom-right",
+      options: [
+        { value: "top-left", label: "Top left" },
+        { value: "top-right", label: "Top right" },
+        { value: "bottom-left", label: "Bottom left" },
+        { value: "bottom-right", label: "Bottom right" },
+      ],
+      label: "Screen corner",
+      description: "",
+      keywords: [],
+    }),
+    hide({
+      id: "presence.hideInFullscreen",
+      category: "presence",
+      type: "toggle",
+      default: true,
+      label: "Hide in full-screen apps",
+      description: "",
+      keywords: [],
+    }),
+    hide({
+      id: "approvals.card",
+      category: "approvals",
+      type: "toggle",
+      default: true,
+      label: "Approval card",
+      description: "",
+      keywords: [],
+    }),
+    hide({
+      id: "approvals.banner",
+      category: "approvals",
+      type: "toggle",
+      default: false,
+      label: "Notification banner",
+      description: "",
+      keywords: [],
+    }),
+    hide({
+      id: "approvals.quiet",
+      category: "approvals",
+      type: "toggle",
+      default: false,
+      label: "Quiet hours",
+      description: "",
+      keywords: [],
+    }),
+    hide({
+      id: "approvals.quietFrom",
+      category: "approvals",
+      type: "time",
+      default: "22:00",
+      label: "Quiet from",
+      description: "",
+      keywords: [],
+    }),
+    hide({
+      id: "approvals.quietTo",
+      category: "approvals",
+      type: "time",
+      default: "07:00",
+      label: "Quiet until",
+      description: "",
+      keywords: [],
+    }),
+    hide({
+      id: "approvals.confirm",
+      category: "approvals",
+      type: "choice",
+      default: "risky",
+      options: [
+        { value: "never", label: "Never" },
+        { value: "risky", label: "Risky ones only" },
+        { value: "always", label: "Always" },
+      ],
+      label: "Confirm before approving",
+      description: "",
+      keywords: [],
+    }),
+    hide({
+      id: "voice.speak",
+      category: "voice",
+      type: "toggle",
+      default: false,
+      label: "The eye speaks",
+      description: "",
+      keywords: [],
+    }),
+    hide({
+      id: "voice.listen",
+      category: "voice",
+      type: "toggle",
+      default: false,
+      label: "The eye listens",
+      description: "",
+      keywords: [],
+    }),
+    // First-run state. Local to this Mac: never exported, never replaced by an import or a reset.
+    hide({
+      id: "onboarding.step",
+      category: "onboarding",
+      type: "number",
+      default: 0,
+      min: 0,
+      max: 20,
+      step: 1,
+      local: true,
+      label: "Setup step",
+      description: "",
+      keywords: [],
+    }),
+    hide({
+      id: "onboarding.version",
+      category: "onboarding",
+      type: "number",
+      default: 0,
+      min: 0,
+      max: 1000,
+      step: 1,
+      local: true,
+      label: "Setup version",
+      description: "",
+      keywords: [],
+    }),
+    hide({
+      id: "onboarding.preset",
+      category: "onboarding",
+      type: "choice",
+      default: "none",
+      options: [
+        { value: "none", label: "None" },
+        { value: "minimal", label: "Minimal" },
+        { value: "balanced", label: "Balanced" },
+        { value: "everything", label: "Everything" },
+      ],
+      local: true,
+      label: "Setup preset",
+      description: "",
+      keywords: [],
+    }),
   ];
 
   const byId = Object.fromEntries(REGISTRY.map((d) => [d.id, d]));
@@ -166,6 +382,12 @@
         if (typeof raw !== "number" || !Number.isFinite(raw)) return undefined;
         return Math.min(def.max, Math.max(def.min, Math.round(raw)));
       }
+      case "time":
+        return typeof raw === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(raw)
+          ? raw
+          : undefined;
+      case "action":
+        return undefined; // a button, never a stored value
       case "text":
         return typeof raw === "string"
           ? [...raw]
@@ -221,9 +443,21 @@
     return { values, dropped };
   }
 
+  // Settings that belong to this Mac (first-run state) are not part of an export, an import or
+  // a reset.
+  const isLocal = (id) => byId[id]?.local === true;
+  const portable = (values) =>
+    Object.fromEntries(Object.entries(values).filter(([id]) => !isLocal(id)));
+  const localOnly = (values) =>
+    Object.fromEntries(Object.entries(values).filter(([id]) => isLocal(id)));
+
   // Export file text and the reverse. No secret can be in here: only registry ids are kept.
   const exportText = (values) =>
-    JSON.stringify({ schema: 1, values: sanitize(values).values }, null, 2);
+    JSON.stringify(
+      { schema: 1, values: portable(sanitize(values).values) },
+      null,
+      2,
+    );
 
   function parseImport(text) {
     let parsed;
@@ -242,23 +476,31 @@
       return {
         error: `Unsupported settings schema: ${String(parsed.schema)}.`,
       };
-    return sanitize(parsed.values);
+    const clean = sanitize(parsed.values);
+    return { values: portable(clean.values), dropped: clean.dropped };
   }
 
   // ---- search: label, description, keywords and section, all words must match ----
   function search(
     query,
     values,
-    { changedOnly = false, category = null } = {},
+    { changedOnly = false, category = null, translate = null } = {},
   ) {
     const words = String(query || "")
       .toLowerCase()
       .split(/\s+/)
       .filter(Boolean);
     return REGISTRY.filter((d) => {
+      if (d.hidden) return false;
       if (category && !words.length && d.category !== category) return false;
       if (changedOnly && !isChanged(values, d.id)) return false;
-      const hay = [d.label, d.description, d.section, ...(d.keywords || [])]
+      // A translated UI also matches what the user reads, besides the English the keywords use.
+      const parts = [d.label, d.description, d.section];
+      const hay = [
+        ...parts,
+        ...(translate ? parts.map(translate) : []),
+        ...(d.keywords || []),
+      ]
         .join(" ")
         .toLowerCase();
       return words.every((w) => hay.includes(w));
@@ -324,6 +566,9 @@
     search,
     contrast,
     layerVars,
+    isLocal,
+    portable,
+    localOnly,
   };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else globalThis.OceanSettings = api;

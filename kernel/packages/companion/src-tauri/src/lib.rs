@@ -1,7 +1,9 @@
 //! Ocean Companion: the desktop shell for the shared Home UI (T-347, S3).
 //! Rust is the hub: it holds the API token, the port, one event stream and the state. The
 //! dashboard webview is thin and never sees the token.
+mod autostart;
 mod discovery;
+mod fonts;
 mod hub;
 mod keychain;
 mod log;
@@ -33,6 +35,33 @@ async fn api(
 }
 
 #[tauri::command]
+async fn connection_probe(hub: State<'_, Arc<Hub>>) -> Result<hub::Probe, String> {
+    let hub = hub.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || hub.probe())
+        .await
+        .map_err(|e| e.to_string())
+}
+
+/// Installed font families (the web view cannot list them itself).
+#[tauri::command]
+async fn fonts_list() -> Result<Vec<String>, String> {
+    tauri::async_runtime::spawn_blocking(fonts::list).await.map_err(|e| e.to_string())
+}
+
+/// Whether the login item is really on disk, for screens that show the state read back.
+#[tauri::command]
+fn autostart_state() -> bool {
+    #[cfg(target_os = "macos")]
+    {
+        autostart::agents_dir().is_some_and(|dir| autostart::is_enabled(&dir))
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        false
+    }
+}
+
+#[tauri::command]
 fn hub_state(hub: State<'_, Arc<Hub>>) -> HubState {
     hub.snapshot()
 }
@@ -60,6 +89,16 @@ fn apply_settings(app: &AppHandle, values: &serde_json::Map<String, Value>) {
     }
     #[cfg(not(target_os = "macos"))]
     let _ = (app, values);
+    // Start on login: the LaunchAgent file follows the setting (default off).
+    #[cfg(target_os = "macos")]
+    {
+        let on = values.get("general.startOnLogin").and_then(Value::as_bool).unwrap_or(false);
+        if let (Some(dir), Ok(exe)) = (autostart::agents_dir(), std::env::current_exe()) {
+            if let Err(error) = autostart::set(&dir, &exe, on) {
+                log::line(&format!("start on login: {error}"));
+            }
+        }
+    }
     // Text and interface size: the web view's own zoom, 80 to 150 percent.
     let percent = values.get("appearance.textSize").and_then(Value::as_f64).unwrap_or(100.0);
     if let Some(window) = app.get_webview_window(windows::DASHBOARD) {
@@ -171,6 +210,9 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             api,
             hub_state,
+            connection_probe,
+            fonts_list,
+            autostart_state,
             store_load,
             store_save,
             mounted,

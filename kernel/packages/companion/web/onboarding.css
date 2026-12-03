@@ -1,0 +1,221 @@
+/* First-run flow. Same --p-* colour hand-off as the settings dialog (resolved from the dashboard
+   theme, so every theme and colour override reaches it). Logical properties only, so Arabic
+   (dir="rtl") mirrors without a second stylesheet. Shared control styles live in settings.css. */
+#onboarding[hidden] {
+  display: none;
+}
+#onboarding {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.6);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  font:
+    13px / 1.5 -apple-system,
+    system-ui,
+    sans-serif;
+  color: var(--p-paper, #e9e6df);
+}
+#onboarding .ob-frame {
+  box-sizing: border-box;
+  width: 640px;
+  max-width: calc(100% - 48px);
+  max-height: calc(100% - 48px);
+  display: flex;
+  flex-direction: column;
+  background: var(--p-panel, #151515);
+  border: 1px solid var(--p-line, #444);
+  border-radius: 12px;
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.55);
+  overflow: hidden;
+}
+#onboarding header,
+#onboarding footer {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 20px;
+}
+#onboarding header {
+  border-block-end: 1px solid var(--p-line, #444);
+}
+#onboarding footer {
+  border-block-start: 1px solid var(--p-line, #444);
+}
+#onboarding .ob-fill {
+  flex: 1;
+}
+#onboarding .ob-count {
+  color: var(--p-dim, #aaa);
+  font-size: 12px;
+  min-width: 90px;
+}
+#onboarding .ob-dots {
+  flex: 1;
+  display: flex;
+  gap: 6px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  justify-content: center;
+}
+#onboarding .ob-dots li {
+  width: 22px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--p-line, #555);
+}
+#onboarding .ob-dots li.done {
+  background: var(--p-dim, #aaa);
+}
+#onboarding .ob-dots li.on {
+  background: var(--p-paper, #e9e6df);
+}
+#onboarding .ob-main {
+  padding: 20px 24px 8px;
+  overflow-y: auto;
+  min-height: 300px;
+}
+#onboarding .ob-title {
+  margin: 0 0 4px;
+  font-size: 20px;
+  font-weight: 650;
+  outline: none;
+}
+#onboarding .ob-lead {
+  margin: 0 0 16px;
+  color: var(--p-dim, #aaa);
+}
+#onboarding h3 {
+  margin: 18px 0 8px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--p-dim, #aaa);
+}
+#onboarding .ob-group {
+  --cols: 3;
+  display: grid;
+  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+  gap: 10px;
+}
+#onboarding button.ob-choice {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 12px 14px;
+  text-align: start;
+  border-radius: 9px;
+  font-weight: 400;
+}
+#onboarding button.ob-choice b {
+  font-weight: 600;
+}
+#onboarding button.ob-choice span {
+  color: var(--p-dim, #aaa);
+  font-size: 12px;
+}
+#onboarding button.ob-choice em {
+  font-style: normal;
+  font-size: 10px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--p-ok, #6fbf8b);
+}
+#onboarding button.ob-choice.on {
+  border-color: var(--p-paper, #e9e6df);
+  background: var(--p-hover, rgba(255, 255, 255, 0.1));
+  box-shadow: inset 0 0 0 1px var(--p-paper, #e9e6df);
+}
+#onboarding .ob-field {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 10px 0;
+  border-block-end: 1px solid var(--p-line, #444);
+}
+#onboarding .ob-flabel {
+  font-weight: 600;
+}
+#onboarding .ob-hint,
+#onboarding .ob-later {
+  color: var(--p-dim, #aaa);
+  font-size: 12px;
+  margin: 12px 0 0;
+}
+#onboarding .ob-later {
+  padding: 8px 10px;
+  border-inline-start: 2px solid var(--p-warn, #d9a441);
+}
+#onboarding .ob-status {
+  padding: 12px 14px;
+  border-radius: 9px;
+  border: 1px solid var(--p-line, #444);
+  background: var(--p-raised, #1c1c1b);
+}
+#onboarding .ob-status.ok {
+  border-color: var(--p-ok, #6fbf8b);
+}
+#onboarding .ob-status.warn {
+  border-color: var(--p-warn, #d9a441);
+}
+#onboarding .ob-status.bad {
+  border-color: var(--p-red, #e5484d);
+}
+#onboarding .ob-code {
+  display: inline-block;
+  padding: 6px 10px;
+  border-radius: 6px;
+  background: var(--p-raised, #1c1c1b);
+  border: 1px solid var(--p-line, #444);
+  font-family: ui-monospace, Menlo, monospace;
+  direction: ltr;
+}
+#onboarding .ob-actions {
+  margin-block-start: 14px;
+}
+#onboarding .ob-readback {
+  margin: 6px 0 0;
+  font-size: 12px;
+  color: var(--p-dim, #aaa);
+}
+#onboarding .ob-readback.bad {
+  color: var(--p-red, #e5484d);
+}
+#onboarding .ob-summary {
+  border: 1px solid var(--p-line, #444);
+  border-radius: 9px;
+  overflow: hidden;
+}
+#onboarding .ob-sum {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr auto auto;
+  gap: 12px;
+  align-items: center;
+  padding: 8px 14px;
+  border-block-end: 1px solid var(--p-line, #444);
+}
+#onboarding .ob-sum:last-child {
+  border-block-end: 0;
+}
+#onboarding .ob-sum-value {
+  color: var(--p-dim, #aaa);
+}
+#onboarding .ob-badge {
+  font-style: normal;
+  font-size: 10px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  border: 1px solid var(--p-line, #444);
+  color: var(--p-dim, #aaa);
+}
+#onboarding [hidden] {
+  display: none;
+}

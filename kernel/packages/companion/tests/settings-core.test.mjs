@@ -77,6 +77,8 @@ test("contrast uses the WCAG formula", () => {
 test("search matches every word across label, description and keywords", () => {
   const ids = (q, v = {}, o) => S.search(q, v, o).map((d) => d.id);
   assert.ok(ids("dock").includes("general.dockIcon"));
+  assert.ok(ids("login").includes("general.startOnLogin"));
+  assert.equal(S.settingValue({}, "general.startOnLogin"), false);
   assert.ok(ids("color custom").includes("appearance.tokens"));
   assert.deepEqual(ids("zzzz"), []);
   assert.ok(

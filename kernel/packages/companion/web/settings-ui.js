@@ -1,6 +1,7 @@
 // The Settings panel and the theme layers. Rendered from the registry in settings-core.js;
 // stores go through the Rust hub (`settings_set`). Every change applies live, there is no Save.
 const S = globalThis.OceanSettings;
+const I18N = globalThis.OceanI18n;
 
 const el = (tag, props = {}, ...kids) => {
   const node = Object.assign(document.createElement(tag), props);
@@ -19,6 +20,10 @@ globalThis.OceanSettingsUI = function createSettingsUI({
   log,
 }) {
   const host = mount.host;
+  const T = (text, ...args) => I18N.T(text, ...args);
+  const listeners = []; // called after the UI language changes
+  let actionHandler = null; // set by the onboarding: "Run setup again" and friends
+  let gear;
   let values = {};
   let notice = null;
   let category = "general";
@@ -98,7 +103,9 @@ globalThis.OceanSettingsUI = function createSettingsUI({
   // them: one rule in the shadow root, removed when the setting is off.
   function applyMotion() {
     mount.shadow.querySelector("style[data-motion]")?.remove();
-    if (!S.settingValue(values, "appearance.reduceMotion")) return;
+    const reduce = S.settingValue(values, "appearance.reduceMotion");
+    document.documentElement.toggleAttribute("data-reduce-motion", reduce); // the panel
+    if (!reduce) return;
     const style = el("style", {
       textContent:
         "*,*::before,*::after{animation:none !important;transition:none !important}",
@@ -109,7 +116,10 @@ globalThis.OceanSettingsUI = function createSettingsUI({
 
   // The panel sits outside the dashboard's shadow root: hand it the resolved colours.
   function paintPanelColours() {
-    if (!panel) return;
+    const targets = [panel, document.getElementById("onboarding")].filter(
+      Boolean,
+    );
+    if (!targets.length) return;
     const cs = getComputedStyle(host);
     const map = {
       "--p-ink": "--color-ink",
@@ -123,8 +133,9 @@ globalThis.OceanSettingsUI = function createSettingsUI({
       "--p-warn": "--color-status-warn",
       "--p-hover": "--color-hover",
     };
-    for (const [mine, theirs] of Object.entries(map))
-      panel.style.setProperty(mine, cs.getPropertyValue(theirs));
+    for (const node of targets)
+      for (const [mine, theirs] of Object.entries(map))
+        node.style.setProperty(mine, cs.getPropertyValue(theirs));
   }
 
   // ---------- storing ----------
@@ -141,21 +152,70 @@ globalThis.OceanSettingsUI = function createSettingsUI({
     try {
       await invoke("settings_set", { id, value: isDefault ? null : clean });
     } catch (error) {
-      say(`Could not save: ${error}`);
+      say(T("Could not save: {0}", error));
     }
-    refreshRow(id);
+    if (id === "general.language") syncLanguage();
+    else refreshRow(id);
   }
   const reset = (id) => setValue(id, S.byId[id].default);
 
+  // Setup progress is this machine's own state: a reset, an import or a section reset keeps it.
   async function replaceAll(next) {
-    values = next;
+    values = { ...next, ...S.localOnly(values) };
     try {
-      await invoke("settings_replace", { values: next });
+      await invoke("settings_replace", { values });
     } catch (error) {
-      say(`Could not save: ${error}`);
+      say(T("Could not save: {0}", error));
     }
     applyLayers();
-    render();
+    if (!syncLanguage()) render();
+  }
+
+  // Several settings in one write (a preset, or a setup reset). Invalid ids and values are
+  // dropped; a value equal to its default removes the key.
+  async function setMany(changes) {
+    const next = { ...values };
+    for (const [id, raw] of Object.entries(changes)) {
+      const def = S.byId[id];
+      const clean = def ? S.coerce(def, raw) : undefined;
+      if (clean === undefined) continue;
+      if (JSON.stringify(clean) === JSON.stringify(def.default))
+        delete next[id];
+      else next[id] = clean;
+    }
+    values = next;
+    try {
+      await invoke("settings_replace", { values });
+    } catch (error) {
+      say(T("Could not save: {0}", error));
+    }
+    applyLayers();
+    if (!syncLanguage() && open) render();
+  }
+
+  // The language is a setting like any other; what it changes is the text and the direction of
+  // the panel and the setup flow (never the dashboard, whose layout the shared UI owns).
+  // Returns true when it rebuilt the panel.
+  let builtFor = null;
+  function syncLanguage() {
+    const wanted = S.settingValue(values, "general.language");
+    if (builtFor === wanted && panel) return false;
+    I18N.setLang(wanted);
+    builtFor = I18N.lang;
+    document.documentElement.lang = I18N.lang;
+    const wasOpen = open;
+    panel?.remove();
+    build();
+    if (gear) {
+      gear.setAttribute("aria-label", T("Settings"));
+      gear.title = T("Settings (⌘,)");
+    }
+    if (wasOpen) {
+      panel.hidden = false;
+      render();
+    }
+    for (const fn of listeners) fn();
+    return true;
   }
 
   function say(text) {
@@ -166,16 +226,20 @@ globalThis.OceanSettingsUI = function createSettingsUI({
   const dot = (id) =>
     el("span", {
       className: `dot${S.isChanged(values, id) ? " on" : ""}`,
-      title: "Differs from the default",
+      title: T("Differs from the default"),
     });
 
   function control(def) {
     const v = S.settingValue(values, def.id);
     switch (def.type) {
       case "toggle": {
-        const box = el("input", { type: "checkbox", checked: v });
+        const box = el("input", {
+          type: "checkbox",
+          className: "switch",
+          checked: v,
+        });
         box.setAttribute("role", "switch");
-        box.setAttribute("aria-label", def.label);
+        box.setAttribute("aria-label", T(def.label));
         box.onchange = () => setValue(def.id, box.checked);
         return box;
       }
@@ -186,12 +250,12 @@ globalThis.OceanSettingsUI = function createSettingsUI({
           def.options.map((o) =>
             el("option", {
               value: o.value,
-              textContent: o.label,
+              textContent: T(o.label),
               selected: o.value === v,
             }),
           ),
         );
-        select.setAttribute("aria-label", def.label);
+        select.setAttribute("aria-label", T(def.label));
         select.onchange = () => setValue(def.id, select.value);
         return select;
       }
@@ -207,7 +271,7 @@ globalThis.OceanSettingsUI = function createSettingsUI({
           step: def.step,
           value: v,
         });
-        range.setAttribute("aria-label", def.label);
+        range.setAttribute("aria-label", T(def.label));
         let timer;
         range.oninput = () => {
           out.textContent = `${range.value}${def.unit || ""}`;
@@ -220,15 +284,26 @@ globalThis.OceanSettingsUI = function createSettingsUI({
         const input = el("input", {
           type: "text",
           value: v,
-          placeholder: def.placeholder || "",
+          placeholder: T(def.placeholder || ""),
           maxLength: def.max || 200,
         });
-        input.setAttribute("aria-label", def.label);
+        input.setAttribute("aria-label", T(def.label));
         if (def.id.startsWith("appearance.font."))
           input.setAttribute("list", "font-list");
         input.onfocus = loadFontList;
         input.onchange = () => setValue(def.id, input.value);
         return input;
+      }
+      case "time": {
+        const input = el("input", { type: "time", value: v });
+        input.setAttribute("aria-label", T(def.label));
+        input.onchange = () => setValue(def.id, input.value);
+        return input;
+      }
+      case "action": {
+        const button = el("button", { textContent: T(def.button) });
+        button.onclick = () => actionHandler?.(def.action);
+        return button;
       }
       case "tokens":
         return tokensEditor(def, v);
@@ -247,13 +322,13 @@ globalThis.OceanSettingsUI = function createSettingsUI({
         type: "color",
         value: hex6(eff(t.id)) || "#000000",
       });
-      color.setAttribute("aria-label", t.label);
+      color.setAttribute("aria-label", T(t.label));
       const text = el("input", {
         type: "text",
         value: eff(t.id),
         maxLength: 7,
       });
-      text.setAttribute("aria-label", `${t.label} hex`);
+      text.setAttribute("aria-label", T("{0} hex", T(t.label)));
       const commit = (hex) => {
         const h = hex6(hex);
         if (!h) {
@@ -266,7 +341,7 @@ globalThis.OceanSettingsUI = function createSettingsUI({
       text.onchange = () => commit(text.value);
       const undo = el("button", {
         className: "link",
-        textContent: "reset",
+        textContent: T("reset"),
         hidden: !tokens[t.id],
       });
       undo.onclick = () => {
@@ -278,7 +353,7 @@ globalThis.OceanSettingsUI = function createSettingsUI({
         el(
           "label",
           { className: "tok" },
-          el("span", { textContent: t.label }),
+          el("span", { textContent: T(t.label) }),
           color,
           text,
           undo,
@@ -288,15 +363,15 @@ globalThis.OceanSettingsUI = function createSettingsUI({
     const meter = el("div", { className: "meter" });
     for (const [fg, bg] of S.PAIRS) {
       const r = S.contrast(eff(fg), eff(bg));
-      const label = (id) => S.TOKENS.find((t) => t.id === id).label;
+      const label = (id) => T(S.TOKENS.find((t) => t.id === id).label);
       const bad = r !== null && r < 4.5;
       meter.append(
         el(
           "div",
           { className: bad ? "pair bad" : "pair" },
-          el("span", { textContent: `${label(fg)} on ${label(bg)}` }),
+          el("span", { textContent: T("{0} on {1}", label(fg), label(bg)) }),
           el("b", { textContent: r === null ? "?" : `${r.toFixed(2)}:1` }),
-          el("em", { textContent: bad ? "fails AA" : "AA ok" }),
+          el("em", { textContent: bad ? T("fails AA") : T("AA ok") }),
         ),
       );
     }
@@ -309,7 +384,7 @@ globalThis.OceanSettingsUI = function createSettingsUI({
       list.append(
         el("p", {
           className: "hint",
-          textContent: "No .css files in the snippets folder yet.",
+          textContent: T("No .css files in the snippets folder yet."),
         }),
       );
     for (const name of snippetNames) {
@@ -333,15 +408,15 @@ globalThis.OceanSettingsUI = function createSettingsUI({
         ),
       );
     }
-    const open = el("button", { textContent: "Open snippets folder" });
+    const open = el("button", { textContent: T("Open snippets folder") });
     open.onclick = async () => {
       try {
-        say(`Snippets folder: ${await invoke("snippets_open")}`);
+        say(T("Snippets folder: {0}", await invoke("snippets_open")));
       } catch (error) {
         say(`${error}`);
       }
     };
-    const rescan = el("button", { textContent: "Rescan" });
+    const rescan = el("button", { textContent: T("Rescan") });
     rescan.onclick = async () => {
       await loadSnippets();
       snippetCss.clear();
@@ -369,22 +444,34 @@ globalThis.OceanSettingsUI = function createSettingsUI({
     if (fontsLoaded) return;
     fontsLoaded = true;
     const list = document.getElementById("font-list");
-    if (!list || typeof globalThis.queryLocalFonts !== "function") return;
-    try {
-      const fonts = await globalThis.queryLocalFonts();
-      const families = [...new Set(fonts.map((f) => f.family))].sort();
-      for (const family of families.slice(0, 500))
-        list.append(el("option", { value: family }));
-    } catch (error) {
-      log(`queryLocalFonts failed: ${error}`);
+    if (!list) return;
+    // queryLocalFonts is absent in the macOS webview; the app lists installed families itself.
+    let families = [];
+    if (typeof globalThis.queryLocalFonts === "function") {
+      try {
+        const fonts = await globalThis.queryLocalFonts();
+        families = [...new Set(fonts.map((f) => f.family))].sort();
+      } catch (error) {
+        log(`queryLocalFonts failed: ${error}`);
+      }
     }
+    if (!families.length) {
+      try {
+        families = await invoke("fonts_list");
+      } catch (error) {
+        log(`fonts_list failed: ${error}`);
+      }
+    }
+    for (const family of families.slice(0, 1000))
+      list.append(el("option", { value: family }));
+    log(`font list: ${families.length} families`);
   }
 
   function row(def) {
     const wide = def.type === "tokens" || def.type === "snippets";
     const undo = el("button", {
       className: "link",
-      textContent: "reset",
+      textContent: T("reset"),
       hidden: !S.isChanged(values, def.id),
     });
     undo.onclick = () => reset(def.id);
@@ -398,10 +485,10 @@ globalThis.OceanSettingsUI = function createSettingsUI({
           "div",
           { className: "label" },
           dot(def.id),
-          el("span", { textContent: def.label }),
+          el("span", { textContent: T(def.label) }),
           undo,
         ),
-        el("div", { className: "desc", textContent: def.description }),
+        el("div", { className: "desc", textContent: T(def.description) }),
       ),
       el("div", { className: "ctl" }, control(def)),
     );
@@ -422,11 +509,11 @@ globalThis.OceanSettingsUI = function createSettingsUI({
     nav.replaceChildren(
       ...S.CATEGORIES.map((c) => {
         const count = S.REGISTRY.filter(
-          (d) => d.category === c.id && S.isChanged(values, d.id),
+          (d) => d.category === c.id && !d.hidden && S.isChanged(values, d.id),
         ).length;
         const b = el("button", {
           className: c.id === category && !query ? "on" : "",
-          textContent: c.label,
+          textContent: T(c.label),
         });
         if (count) b.append(el("span", { className: "dot on" }));
         b.onclick = () => {
@@ -443,10 +530,14 @@ globalThis.OceanSettingsUI = function createSettingsUI({
   function render() {
     if (!panel) return;
     renderNav();
-    const defs = S.search(query, values, { changedOnly, category });
+    const defs = S.search(query, values, {
+      changedOnly,
+      category,
+      translate: I18N.lang === "en" ? null : T,
+    });
     const out = [];
     if (notice) {
-      const dismiss = el("button", { textContent: "Dismiss" });
+      const dismiss = el("button", { textContent: T("Dismiss") });
       dismiss.onclick = () => {
         notice = null;
         invoke("settings_dismiss_notice");
@@ -456,7 +547,7 @@ globalThis.OceanSettingsUI = function createSettingsUI({
         el(
           "div",
           { className: "notice" },
-          el("span", { textContent: notice }),
+          el("span", { textContent: T(notice) }),
           dismiss,
         ),
       );
@@ -466,17 +557,19 @@ globalThis.OceanSettingsUI = function createSettingsUI({
         el("p", {
           className: "hint",
           textContent: changedOnly
-            ? "Nothing differs from the defaults."
-            : "No setting matches.",
+            ? T("Nothing differs from the defaults.")
+            : T("No setting matches."),
         }),
       );
     let section = null;
+    let card = null;
     for (const def of defs) {
       if (def.section !== section) {
         section = def.section;
+        card = el("div", { className: "card" });
         const reset = el("button", {
           className: "link",
-          textContent: "reset section",
+          textContent: T("reset section"),
         });
         const ids = defs.filter((d) => d.section === section).map((d) => d.id);
         reset.hidden = !ids.some((i) => S.isChanged(values, i));
@@ -485,16 +578,19 @@ globalThis.OceanSettingsUI = function createSettingsUI({
           for (const i of ids) delete next[i];
           await replaceAll(next);
         };
-        out.push(el("h3", {}, el("span", { textContent: section }), reset));
+        out.push(
+          el("h3", {}, el("span", { textContent: T(section) }), reset),
+          card,
+        );
       }
-      out.push(row(def));
+      card.append(row(def));
     }
     pane.replaceChildren(...out);
   }
 
   function confirmBar(text, onYes) {
-    const yes = el("button", { textContent: "Apply" });
-    const no = el("button", { textContent: "Cancel" });
+    const yes = el("button", { className: "primary", textContent: T("Apply") });
+    const no = el("button", { textContent: T("Cancel") });
     const clear = () => bar.replaceChildren();
     yes.onclick = async () => {
       clear();
@@ -507,10 +603,10 @@ globalThis.OceanSettingsUI = function createSettingsUI({
   function build() {
     search = el("input", {
       type: "search",
-      placeholder: "Search settings",
+      placeholder: T("Search settings"),
       className: "search",
     });
-    search.setAttribute("aria-label", "Search settings");
+    search.setAttribute("aria-label", T("Search settings"));
     search.oninput = () => {
       query = search.value;
       render();
@@ -521,13 +617,13 @@ globalThis.OceanSettingsUI = function createSettingsUI({
       render();
     };
     const close = el("button", { className: "x", textContent: "×" });
-    close.setAttribute("aria-label", "Close settings");
+    close.setAttribute("aria-label", T("Close settings"));
     close.onclick = () => toggle(false);
 
-    const exportBtn = el("button", { textContent: "Export" });
+    const exportBtn = el("button", { textContent: T("Export") });
     exportBtn.onclick = async () => {
       try {
-        say(`Exported to ${await invoke("settings_export")}`);
+        say(T("Exported to {0}", await invoke("settings_export")));
       } catch (error) {
         say(`${error}`);
       }
@@ -542,25 +638,34 @@ globalThis.OceanSettingsUI = function createSettingsUI({
       file.value = "";
       if (!f) return;
       if (f.size > 500000)
-        return say("That file is too large to be a settings export.");
+        return say(T("That file is too large to be a settings export."));
       const result = S.parseImport(await f.text());
-      if (result.error) return say(result.error);
+      if (result.error) return say(T(result.error));
       const n = Object.keys(result.values).length;
       confirmBar(
-        `Replace your settings with ${n} from the file${result.dropped ? ` (${result.dropped} not recognised, ignored)` : ""}?`,
+        result.dropped
+          ? T(
+              "Replace your settings with {0} from the file ({1} not recognised, ignored)?",
+              n,
+              result.dropped,
+            )
+          : T("Replace your settings with {0} from the file?", n),
         async () => {
           await replaceAll(result.values);
-          say("Imported.");
+          say(T("Imported."));
         },
       );
     };
-    const importBtn = el("button", { textContent: "Import" });
+    const importBtn = el("button", { textContent: T("Import") });
     importBtn.onclick = () => file.click();
-    const resetAll = el("button", { textContent: "Reset all" });
+    const resetAll = el("button", {
+      className: "danger",
+      textContent: T("Reset all"),
+    });
     resetAll.onclick = () =>
-      confirmBar("Reset every setting to its default?", async () => {
+      confirmBar(T("Reset every setting to its default?"), async () => {
         await replaceAll({});
-        say("All settings reset.");
+        say(T("All settings reset."));
       });
 
     status = el("span", { className: "status" });
@@ -569,42 +674,36 @@ globalThis.OceanSettingsUI = function createSettingsUI({
     pane = el("main", { className: "pane" });
     panel = el(
       "div",
-      { id: "settings", hidden: true },
+      { id: "settings", hidden: true, dir: I18N.dir() },
       el(
         "div",
         { className: "frame" },
         el(
           "header",
           {},
-          el("strong", { textContent: "Settings" }),
-          search,
-          el("label", { className: "only" }, only, "Changed only"),
+          el("strong", { className: "title", textContent: T("Settings") }),
+          el("div", { className: "searchbox" }, search),
+          el("label", { className: "only" }, only, T("Changed only")),
           close,
         ),
         el("div", { className: "body" }, el("nav"), pane),
+        bar,
         el(
           "footer",
           {},
-          bar,
-          el(
-            "div",
-            { className: "btns" },
-            exportBtn,
-            importBtn,
-            resetAll,
-            file,
-          ),
+          el("div", { className: "btns" }, exportBtn, importBtn, file),
           status,
+          resetAll,
         ),
       ),
     );
     panel.setAttribute("role", "dialog");
     panel.setAttribute("aria-modal", "true");
-    panel.setAttribute("aria-label", "Settings");
+    panel.setAttribute("aria-label", T("Settings"));
     panel.onclick = (e) => {
       if (e.target === panel) toggle(false);
     };
-    document.body.append(el("datalist", { id: "font-list" }), panel);
+    document.body.append(panel);
     paintPanelColours();
   }
 
@@ -632,15 +731,16 @@ globalThis.OceanSettingsUI = function createSettingsUI({
         ["dark", "paper", "contrast"].includes(legacy)
       )
         values["appearance.theme"] = legacy;
-      build();
+      document.body.append(el("datalist", { id: "font-list" }));
+      syncLanguage(); // builds the panel
       applyLayers();
       if (values["appearance.theme"] === legacy && legacy)
         invoke("settings_set", { id: "appearance.theme", value: legacy });
 
       // Header gear and shortcuts.
-      const gear = el("button", { id: "gear", textContent: "⚙" });
-      gear.setAttribute("aria-label", "Settings");
-      gear.title = "Settings (⌘,)";
+      gear = el("button", { id: "gear", textContent: "⚙" });
+      gear.setAttribute("aria-label", T("Settings"));
+      gear.title = T("Settings (⌘,)");
       gear.onclick = () => toggle();
       document.body.append(gear);
       document.addEventListener("keydown", (e) => {
@@ -658,7 +758,7 @@ globalThis.OceanSettingsUI = function createSettingsUI({
         if (JSON.stringify(next) === JSON.stringify(values)) return;
         values = next;
         applyLayers();
-        if (open) render();
+        if (!syncLanguage() && open) render();
       });
       log(
         `settings ready: ${Object.keys(values).length} changed, queryLocalFonts ${typeof globalThis.queryLocalFonts === "function" ? "present" : "absent"}`,
@@ -668,6 +768,27 @@ globalThis.OceanSettingsUI = function createSettingsUI({
     get values() {
       return values;
     },
+    // What the onboarding flow needs: store, render controls, translate, follow the language.
+    setValue,
+    setMany,
+    control,
+    T,
+    get lang() {
+      return I18N.lang;
+    },
+    dir: () => I18N.dir(),
+    onLanguage: (fn) => listeners.push(fn),
+    onAction: (fn) => {
+      actionHandler = fn;
+    },
+    paint: paintPanelColours,
+    openSettings(id) {
+      if (id) category = id;
+      query = "";
+      if (search) search.value = "";
+      toggle(true);
+    },
+    closeSettings: () => toggle(false),
     // The shared dashboard's THEME chip changes data.theme: mirror it into the settings.
     followCoreTheme() {
       const t = core.themeOf();

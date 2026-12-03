@@ -28,6 +28,16 @@ pub struct HubState {
     pub shortcut: bool,
 }
 
+/// What the first-run Connection step shows. Never carries the token, only whether there is one.
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Probe {
+    pub api_json: bool,
+    pub port: u16,
+    pub token: bool,
+    pub reachable: bool,
+}
+
 #[derive(Debug, Serialize)]
 pub struct ApiResult {
     pub ok: bool,
@@ -111,6 +121,21 @@ impl Hub {
             *cached = keychain::read_token();
         }
         cached.clone()
+    }
+
+    /// Checks the three things a person can fix: the service wrote `api.json`, the keychain has
+    /// a token, and something listens on the port. Re-reads the keychain so a Retry sees a token
+    /// that was added a moment ago.
+    pub fn probe(&self) -> Probe {
+        self.forget_token();
+        let port = discovery::port();
+        let address = std::net::SocketAddr::from(([127, 0, 0, 1], port));
+        Probe {
+            api_json: discovery::api_json_exists(),
+            port,
+            token: self.token().is_some(),
+            reachable: std::net::TcpStream::connect_timeout(&address, Duration::from_secs(1)).is_ok(),
+        }
     }
 
     fn forget_token(&self) {

@@ -43,12 +43,24 @@ Logs: `companion.log` in the app log folder (rotated at 512 KB).
 - Persistence in Rust (`src-tauri/src/settings.rs`): `settings.json` in the app data folder,
   `{schema, values}` with only non-defaults, atomic write. A file that does not parse moves to
   `settings.json.bak`; a newer schema is kept as `settings.json.newer`; both show a notice.
-- Panel (`web/settings-ui.js`): gear in the header, `Cmd+,`, tray "Settings…", `Esc` closes.
+- Panel (`web/settings-ui.js`): a centred dialog (up to 860×600, blurred backdrop, sidebar, cards); gear in the header, `Cmd+,`, tray "Settings…", `Esc` closes.
   Search, "Changed only", export (written to `exports/`, revealed in Finder), import (confirm
   first), reset all.
-- General: open at launch, Dock icon. Appearance: theme, custom colours with a WCAG contrast
+- General: open at launch, start on login (a LaunchAgent plist in `~/Library/LaunchAgents`, written
+  by `autostart.rs` on every launch and settings change; launchd reads it at the next login), Dock icon. Appearance: theme, custom colours with a WCAG contrast
   meter (warns below 4.5, never blocks), text size 80–150%, font family per role (empty keeps the
   shipped font as fallback), reduce motion, CSS snippets from `snippets/` (each with a switch).
 - Layer order: tokens.css, built-in theme, colour overrides, font overrides, snippets.
-- Known gap: `queryLocalFonts` is absent in the macOS webview, so fonts are typed by name.
-- Not built yet: start on login, onboarding flow, Arabic UI strings.
+- Fonts: `queryLocalFonts` is absent in the macOS webview, so the font fields fall back to the
+  Rust `fonts_list` command (`fonts.rs`, NSFontManager through osascript). Typing a name still works.
+- Onboarding (`web/onboarding-core.js` + `onboarding-ui.js`): welcome (language, Minimal / Balanced /
+  Everything presets), connection check (`connection_probe`, never returns the token), look, the eye,
+  approvals and login, summary with Change links. Every step is skippable with Back, resumable
+  through `onboarding.step`, and "Run setup again" in Settings > General restarts it. System values
+  (the login item) are applied only on entering the approvals step and read back from macOS.
+  Voice, presence and approval choices are stored only; the UI says they start in a later update.
+- Arabic (`web/i18n.js`, `web/strings-ar.js`): the UI text is keyed by the English string; a
+  language switch mirrors the settings panel and setup flow (`dir=rtl`), never the dashboard.
+  `tests/i18n.test.mjs` fails on a missing or stale entry. The Arabic wording is Iraqi-leaning and
+  not yet reviewed by a native reader.
+- Not built: the eye style gallery (no data source in `packages/ui`).
