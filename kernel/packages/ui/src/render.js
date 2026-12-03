@@ -380,7 +380,77 @@ const PROFILE_EYES = [
 ];
 const SUFFIX = { wireframe: 48 };
 
+// Words that stay in capitals in sentence case.
+const KEEP_CAPS = new Set([
+  "QA",
+  "API",
+  "AA",
+  "AI",
+  "ID",
+  "UI",
+  "OK",
+  "PR",
+  "MCP",
+  "SSE",
+  "URL",
+  "CPU",
+  "V3",
+]);
+const PROPER = new Set([
+  "OCEAN",
+  "OBSIDIAN",
+  "MON",
+  "TUE",
+  "WED",
+  "THU",
+  "FRI",
+  "SAT",
+  "SUN",
+  "JAN",
+  "FEB",
+  "MAR",
+  "APR",
+  "MAY",
+  "JUN",
+  "JUL",
+  "AUG",
+  "SEP",
+  "OCT",
+  "NOV",
+  "DEC",
+]);
+// "SERVICE DOWN · PROFILES 0" -> "Service down · Profiles 0". Only text with no lower-case letter
+// is touched, so task titles and other user text keep their own case.
+function sentence(text) {
+  if (/[a-z]/.test(text) || !/[A-Z].*[A-Z]/.test(text)) return text;
+  let start = true;
+  return text.replace(/[A-Z][A-Z0-9]*|[·/=:—()]|[^A-Z·/=:—()]+/g, (t) => {
+    if (/^[·/=:—(]$/.test(t)) {
+      start = true;
+      return t;
+    }
+    if (!/^[A-Z]/.test(t)) {
+      if (/[0-9]/.test(t)) start = false;
+      return t;
+    }
+    const out = KEEP_CAPS.has(t)
+      ? t
+      : start || PROPER.has(t)
+        ? t[0] + t.slice(1).toLowerCase()
+        : t.toLowerCase();
+    start = false;
+    return out;
+  });
+}
+const sentenceHtml = (html) =>
+  html.replace(/>([^<]+)</g, (all, text) => `>${sentence(text)}<`);
+
 function renderHome(m, rawLayout, edit, userTpls) {
+  const html = renderUpper(m, rawLayout, edit, userTpls);
+  return m.letterCase === "sentence" ? sentenceHtml(html) : html;
+}
+
+function renderUpper(m, rawLayout, edit, userTpls) {
   const L = normLayout(rawLayout);
   const ed = !!edit;
   const F = (p, f) => L.f?.[p]?.[f] !== false;
@@ -878,7 +948,7 @@ ${on("health", "last") ? `<div${fa("health", "last", "guard mono")}><span class=
       .map(([k, v]) => tcard("u:" + k, k, "Your saved layout", v, true))
       .join("");
   const tb = ed
-    ? `<div class="etb mono"><div class="er"><b>CUSTOMIZE</b><span class="dim">Drag a title to move a panel · pull a corner to resize · click a field to show or hide it</span><span class="grow"></span><span class="eb x" data-lo="resetall">${edit.confirm ? "CLICK AGAIN TO RESET" : "RESET ALL"}</span><span class="eb on" data-lo="done">DONE</span></div>
+    ? `<div class="etb mono"><div class="er"><b>CUSTOMIZE</b><span class="dim">Drag a title to move a panel · pull a corner to resize · click a field to show or hide it</span><span class="grow"></span><span class="eb x" data-lo="resetall">${edit.confirm ? "CLICK AGAIN TO RESET" : "RESET ALL"}</span><span class="eb" data-lo="cancel" title="Close and undo every change made since CUSTOMIZE was opened">✕ CANCEL</span><span class="eb on" data-lo="done" title="Keep the changes">DONE</span></div>
 <div class="er"><span class="lbl">TEMPLATES</span><div class="tpls">${tpls}</div><span class="grow"></span><input class="tn" placeholder="Name this layout" maxlength="24" spellcheck="false"><span class="eb" data-lo="tsave">SAVE AS TEMPLATE</span></div>${
         hidden.length
           ? `
@@ -887,14 +957,18 @@ ${on("health", "last") ? `<div${fa("health", "last", "guard mono")}><span class=
       }</div>`
     : "";
   const cw = `--w0:${L.colW[0]}px;--w1:${L.colW[1]}px`;
-  return `<div class="cq"><div class="oh${ed ? " editing" : ""}">
+  const gear = `<svg viewBox="0 0 16 16" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><circle cx="8" cy="8" r="2.2"/><circle cx="8" cy="8" r="4.6"/><path d="M8 1.2v1.6M8 13.2v1.6M1.2 8h1.6M13.2 8h1.6M3.2 3.2l1.1 1.1M11.7 11.7l1.1 1.1M3.2 12.8l1.1-1.1M11.7 4.3l1.1-1.1"/></g></svg>`;
+  const acts = ed
+    ? ""
+    : `<div class="acts">${m.settings ? `<span class="eb" data-lo="settings" role="button" title="${esc(m.settingsTitle || "Settings")}">${gear}SETTINGS</span>` : ""}<span class="eb" data-lo="edit" role="button" title="Resize, move and hide panels and fields">CUSTOMIZE</span></div>`;
+  return `<div class="cq"><div class="oh${ed ? " editing" : ""}${m.letterCase === "sentence" ? " sc" : ""}">
 <div class="top">${state(need.length ? "needs-you" : "idle")}<div class="who"><div class="mono dim">${dateStr} · OCEAN · ${m.status ? "CONNECTED" : "OFFLINE"}</div><h1>OCEAN</h1></div>
-<div class="strip mono">${strip}</div>${ed ? "" : `<span class="eb cust" data-lo="edit" title="Resize, move and hide panels and fields">CUSTOMIZE</span>`}</div>
+<div class="strip mono">${strip}</div>${acts}</div>
 ${tb}
 <div class="main" style="${cw}">
 ${cols.map((col, ci) => `<div class="col" data-c="${ci}">${col.map(group).join("")}</div>`).join("\n")}
 ${ed ? `<div class="cdiv" data-c="0" title="Drag to change the left column width"></div><div class="cdiv r" data-c="1" title="Drag to change the right column width"></div>` : ""}
 </div>
-<div class="foot mono"><span class="tchip" data-lo="theme" title="Switch theme: auto follows Obsidian">THEME · ${esc(String(m.theme || "auto").toUpperCase())}</span><span style="margin-inline-start:auto"><span class="live">● LIVE</span> = real number · <span class="samp">◌ NOT WIRED / PLANNED</span> = no data yet</span><span>V3</span></div>
+<div class="foot mono"><span class="tchip" data-lo="theme" title="Switch theme: auto follows Obsidian">THEME · ${esc(String(m.theme || "auto").toUpperCase())}</span><span class="tchip" data-lo="case" title="Switch labels between UPPERCASE and Sentence case">LETTERS · ABC</span><span style="margin-inline-start:auto"><span class="live">● LIVE</span> = real number · <span class="samp">◌ NOT WIRED / PLANNED</span> = no data yet</span><span>V3</span></div>
 </div></div>`;
 }

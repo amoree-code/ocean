@@ -1,26 +1,5 @@
 /* Settings dialog. Colours come from --p-* (resolved from the dashboard theme), so every theme and
    every colour override reaches it. No network, no images: plain CSS. */
-#gear {
-  position: fixed;
-  inset-block-start: 18px;
-  inset-inline-end: 130px;
-  z-index: 5;
-  width: 28px;
-  height: 28px;
-  border: 1px solid rgba(128, 128, 128, 0.4);
-  border-radius: 6px;
-  background: rgba(20, 20, 20, 0.55);
-  color: #ddd;
-  font-size: 15px;
-  line-height: 1;
-  cursor: pointer;
-  opacity: 0.6;
-}
-#gear:hover,
-#gear:focus-visible {
-  opacity: 1;
-}
-
 #settings[hidden] {
   display: none;
 }
@@ -55,10 +34,10 @@
 #settings .frame {
   box-sizing: border-box;
   flex: none;
-  width: 860px;
-  max-width: calc(100% - 64px);
-  height: 600px;
-  max-height: calc(100% - 64px);
+  width: 1080px;
+  max-width: calc(100% - 48px);
+  height: 760px;
+  max-height: calc(100% - 48px);
   display: flex;
   flex-direction: column;
   background: var(--p-panel, #151515);
@@ -83,13 +62,54 @@
 #onboarding input[type="time"] {
   font: inherit;
   color: inherit;
+  box-sizing: border-box;
+  min-height: 30px;
   background: var(--p-raised, #1c1c1b);
   border: 1px solid var(--p-line, #444);
-  border-radius: 7px;
-  padding: 6px 11px;
+  border-radius: 8px;
+  padding: 5px 12px;
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.04) inset,
+    0 1px 2px rgba(0, 0, 0, 0.25);
   transition:
     background 120ms,
-    border-color 120ms;
+    border-color 120ms,
+    box-shadow 120ms;
+}
+/* Selects: no native chrome, one chevron drawn in the text colour. */
+#settings select,
+#onboarding select {
+  -webkit-appearance: none;
+  appearance: none;
+  padding-inline-end: 30px;
+  min-width: 150px;
+  background-image:
+    linear-gradient(45deg, transparent 50%, currentColor 50%),
+    linear-gradient(135deg, currentColor 50%, transparent 50%);
+  background-position:
+    right 14px center,
+    right 9px center;
+  background-size:
+    5px 5px,
+    5px 5px;
+  background-repeat: no-repeat;
+  cursor: pointer;
+}
+#settings[dir="rtl"] select,
+#onboarding[dir="rtl"] select {
+  background-position:
+    left 9px center,
+    left 14px center;
+}
+#settings button:active,
+#onboarding button:active {
+  transform: translateY(0.5px);
+  box-shadow: none;
+}
+#settings button:disabled,
+#onboarding button:disabled {
+  opacity: 0.45;
+  cursor: default;
 }
 #settings button:hover,
 #settings select:hover,
@@ -111,6 +131,10 @@
   background: var(--p-paper, #e9e6df);
   color: var(--p-ink, #0d0d0d);
   border-color: var(--p-paper, #e9e6df);
+}
+#settings button.primary:hover,
+#onboarding button.primary:hover {
+  background: color-mix(in srgb, var(--p-paper, #e9e6df) 88%, transparent);
 }
 #settings button.danger,
 #onboarding button.danger {
@@ -203,14 +227,6 @@
   width: 100%;
   padding-inline-start: 32px;
   border-radius: 8px;
-}
-#settings .only {
-  display: flex;
-  gap: 6px;
-  align-items: center;
-  color: var(--p-dim, #aaa);
-  font-size: 12px;
-  white-space: nowrap;
 }
 
 /* body: sidebar and content */
@@ -462,13 +478,31 @@
 #settings .notice {
   margin-block: 14px 0;
 }
-#settings .bar:not(:empty) {
-  margin: 0 16px 12px;
+/* The confirm bar lives in the footer and takes it over while it asks. */
+#settings footer:has(.bar:not(:empty)) > :not(.bar) {
+  display: none;
 }
-#settings .bar span {
+#settings footer:has(.bar:not(:empty)) {
+  background: color-mix(in srgb, var(--p-warn, #e0a43a) 9%, transparent);
+}
+#settings .bar:empty {
+  display: none;
+}
+#settings .bar:not(:empty) {
   flex: 1;
+  justify-content: flex-end;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+#settings .bar .q {
+  flex: 1;
+  font-weight: 550;
 }
 #settings footer {
+  flex: none;
+  box-sizing: border-box;
+  min-height: 58px;
   display: flex;
   align-items: center;
   gap: 12px;
@@ -503,4 +537,205 @@
     transition: none;
     animation: none;
   }
+}
+
+/* ---- shortcuts (S5) ---- */
+#settings .shortcut {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+#settings .shortcut .keys {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+#settings button.keycap {
+  min-width: 72px;
+  padding: 4px 10px;
+  border: 1px solid var(--p-line, #444);
+  border-block-end-width: 2px;
+  border-radius: 6px;
+  background: var(--p-raised, #222);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 13px;
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+#settings button.keycap.rec {
+  border-color: var(--p-warn, #d9a441);
+  color: var(--p-warn, #d9a441);
+  animation: keycap-rec 1.2s ease-in-out infinite;
+}
+@keyframes keycap-rec {
+  50% {
+    opacity: 0.55;
+  }
+}
+#settings .keynote {
+  color: var(--p-dim, #aaa);
+  font-size: 12px;
+  max-width: 260px;
+  text-align: end;
+}
+#settings .keynote:empty {
+  display: none;
+}
+#settings .keynote.bad {
+  color: var(--p-warn, #d9a441);
+}
+#settings .keynote.conflict {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 10px;
+  border: 1px solid var(--p-warn, #d9a441);
+  border-radius: 8px;
+  color: inherit;
+}
+#settings .keynote.conflict .btns {
+  display: flex;
+  gap: 6px;
+  justify-content: flex-end;
+}
+:root[data-reduce-motion] #settings button.keycap.rec {
+  animation: none;
+}
+
+/* small switch (header filter) */
+#settings input.switch.small {
+  width: 28px;
+  height: 16px;
+  min-height: 0;
+  padding: 0;
+  box-shadow: none;
+  border: 0;
+}
+#settings input.switch.small::after {
+  inset-block-start: 2px;
+  inset-inline-start: 2px;
+  width: 12px;
+  height: 12px;
+}
+#settings .only {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--p-dim, #aaa);
+  font-size: 12px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+/* segmented control (short choices) */
+#settings .seg,
+#onboarding .seg {
+  display: inline-flex;
+  flex: none;
+  padding: 2px;
+  gap: 2px;
+  border: 1px solid var(--p-line, #444);
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--p-raised, #1c1c1b) 60%, transparent);
+}
+#settings .seg button,
+#onboarding .seg button {
+  min-height: 26px;
+  padding: 3px 12px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  box-shadow: none;
+  color: var(--p-dim, #aaa);
+  font-weight: 500;
+  white-space: nowrap;
+}
+#settings .seg button:hover,
+#onboarding .seg button:hover {
+  color: var(--p-paper, #e9e6df);
+  background: var(--p-hover, rgba(255, 255, 255, 0.06));
+}
+#settings .seg button.on,
+#onboarding .seg button.on {
+  background: var(--p-paper, #e9e6df);
+  color: var(--p-ink, #0d0d0d);
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+}
+#settings input.switch.small:checked::after {
+  transform: translateX(12px);
+}
+[dir="rtl"] #settings input.switch.small:checked::after,
+#settings[dir="rtl"] input.switch.small:checked::after {
+  transform: translateX(-12px);
+}
+
+/* destructive confirm */
+#settings button.danger.solid,
+#onboarding button.danger.solid {
+  background: var(--p-red, #e5484d);
+  border-color: var(--p-red, #e5484d);
+  color: #fff;
+}
+#settings button.danger.solid:hover,
+#onboarding button.danger.solid:hover {
+  background: color-mix(in srgb, var(--p-red, #e5484d) 85%, #000);
+}
+
+/* font picker */
+#settings .fp {
+  position: relative;
+  min-width: 260px;
+}
+#settings .fp input {
+  width: 100%;
+}
+#settings .fp-list {
+  position: fixed;
+  z-index: 20;
+  box-sizing: border-box;
+  overflow: auto;
+  padding: 4px;
+  border: 1px solid var(--p-line, #444);
+  border-radius: 10px;
+  background: var(--p-panel, #151515);
+  box-shadow:
+    0 14px 40px rgba(0, 0, 0, 0.5),
+    0 2px 6px rgba(0, 0, 0, 0.35);
+}
+#settings .fp-list[hidden] {
+  display: none;
+}
+#settings .fp-item {
+  padding: 7px 10px;
+  border-radius: 6px;
+  font-size: 14px;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#settings .fp-item:hover,
+#settings .fp-item.on {
+  background: var(--p-hover, rgba(255, 255, 255, 0.08));
+}
+#settings .fp-item.dflt {
+  color: var(--p-dim, #aaa);
+  font-size: 12.5px;
+  border-block-end: 1px solid var(--p-line, #444);
+  border-radius: 6px 6px 0 0;
+  margin-block-end: 4px;
+}
+#settings .fp-none {
+  padding: 8px 10px;
+  color: var(--p-dim, #aaa);
+  font-size: 12px;
+}
+/* a softer focus ring for text fields */
+#settings input[type="text"]:focus-visible,
+#settings input[type="search"]:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--p-paper, #fff) 35%, transparent);
+  outline-offset: 1px;
+  border-color: var(--p-dim, #aaa);
 }

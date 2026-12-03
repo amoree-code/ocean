@@ -8,6 +8,7 @@ mod hub;
 mod keychain;
 mod log;
 mod settings;
+mod shortcuts;
 mod sse;
 mod store;
 mod tray;
@@ -18,7 +19,7 @@ use hub::{ApiResult, Hub, HubState};
 use serde_json::Value;
 use std::sync::Arc;
 use tauri::{AppHandle, Emitter, Manager, RunEvent, State, WindowEvent};
-use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Modifiers, Shortcut, ShortcutState};
+use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut, ShortcutState};
 
 #[tauri::command]
 async fn api(
@@ -106,6 +107,34 @@ fn apply_settings(app: &AppHandle, values: &serde_json::Map<String, Value>) {
     }
 }
 
+/// The system's global-shortcut registry, as the shortcuts module sees it.
+struct System<'a>(&'a AppHandle);
+impl shortcuts::Registrar for System<'_> {
+    fn register(&self, s: Shortcut) -> Result<(), String> {
+        self.0.global_shortcut().register(s).map_err(|e| e.to_string())
+    }
+    fn unregister(&self, s: Shortcut) -> Result<(), String> {
+        self.0.global_shortcut().unregister(s).map_err(|e| e.to_string())
+    }
+}
+
+/// Registers the global shortcuts `values` ask for and tells the hub whether the dashboard one is
+/// live. Returns the ids the system refused, with why.
+fn sync_shortcuts(
+    app: &AppHandle,
+    values: &serde_json::Map<String, Value>,
+) -> std::collections::BTreeMap<String, String> {
+    let bindings = app.state::<shortcuts::Bindings>();
+    let failed = bindings.sync(&System(app), values);
+    for (id, error) in &failed {
+        log::line(&format!("shortcut {id}: not registered ({error})"));
+    }
+    let live = bindings.is_active(shortcuts::DASHBOARD_ID);
+    app.state::<Arc<Hub>>().update(app, |s| s.shortcut = live);
+    let _ = app.emit("shortcuts-state", bindings.snapshot());
+    failed
+}
+
 fn broadcast_settings(app: &AppHandle, store: &settings::Settings) {
     apply_settings(app, &store.values());
     let _ = app.emit("settings-changed", store.snapshot());
@@ -123,6 +152,17 @@ fn settings_set(
     id: String,
     value: Option<Value>,
 ) -> Result<(), String> {
+    // A global shortcut is only saved once the system accepts its keys.
+    if id.starts_with("shortcuts.") {
+        let mut next = store.values();
+        match &value {
+            Some(v) => next.insert(id.clone(), v.clone()),
+            None => next.remove(&id),
+        };
+        if let Some(error) = sync_shortcuts(&app, &next).remove(&id) {
+            return Err(format!("shortcut taken: {error}"));
+        }
+    }
     store.set(&data_dir(&app)?, &id, value)?;
     broadcast_settings(&app, &store);
     Ok(())
@@ -136,8 +176,24 @@ fn settings_replace(
     values: serde_json::Map<String, Value>,
 ) -> Result<usize, String> {
     let dropped = store.replace(&data_dir(&app)?, values)?;
+    // Refused keys keep their old binding and show in the panel; the import itself stands.
+    sync_shortcuts(&app, &store.values());
     broadcast_settings(&app, &store);
     Ok(dropped)
+}
+
+/// Which global bindings are live and which the system refused.
+#[tauri::command]
+fn shortcuts_state(bindings: State<'_, shortcuts::Bindings>) -> Value {
+    bindings.snapshot()
+}
+
+/// The Settings recorder: releases every global shortcut while it listens, so the keys reach it.
+#[tauri::command]
+fn shortcuts_recording(app: AppHandle, on: bool) {
+    app.state::<shortcuts::Bindings>().set_paused(&System(&app), on);
+    let live = app.state::<shortcuts::Bindings>().is_active(shortcuts::DASHBOARD_ID);
+    app.state::<Arc<Hub>>().update(&app, |s| s.shortcut = live || on);
 }
 
 #[tauri::command]
@@ -187,8 +243,6 @@ fn log_line(line: String) {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    // Default dashboard shortcut. S5 makes it remappable.
-    let dashboard = Shortcut::new(Some(Modifiers::CONTROL | Modifiers::ALT), Code::KeyO);
     let hub = Arc::new(Hub::new());
 
     let app = tauri::Builder::default()
@@ -198,15 +252,20 @@ pub fn run() {
         }))
         .plugin(
             tauri_plugin_global_shortcut::Builder::new()
-                .with_handler(move |app, shortcut, event| {
-                    if shortcut == &dashboard && event.state() == ShortcutState::Pressed {
-                        windows::toggle_dashboard(app);
+                .with_handler(|app, shortcut, event| {
+                    if event.state() != ShortcutState::Pressed {
+                        return;
+                    }
+                    match app.state::<shortcuts::Bindings>().action_for(shortcut) {
+                        Some(shortcuts::Action::ToggleDashboard) => windows::toggle_dashboard(app),
+                        None => {}
                     }
                 })
                 .build(),
         )
         .manage(hub.clone())
         .manage(watchdog::Mounted::default())
+        .manage(shortcuts::Bindings::default())
         .invoke_handler(tauri::generate_handler![
             api,
             hub_state,
@@ -224,7 +283,9 @@ pub fn run() {
             settings_export,
             snippets_list,
             snippet_read,
-            snippets_open
+            snippets_open,
+            shortcuts_state,
+            shortcuts_recording
         ])
         // Closing the window hides it: the app lives in the menu bar. Quit is in the tray menu.
         .on_window_event(|window, event| {
@@ -249,12 +310,8 @@ pub fn run() {
                 }
             }
             tray::build(app)?;
-            let registered = app.global_shortcut().register(dashboard);
-            if let Err(error) = &registered {
-                log::line(&format!("shortcut Control+Option+O: not registered ({error})"));
-            }
             let handle = app.handle().clone();
-            hub.update(&handle, |s| s.shortcut = registered.is_ok());
+            sync_shortcuts(&handle, &values);
             hub::spawn_relay(handle.clone(), hub.clone());
             watchdog::start(handle);
             Ok(())

@@ -8,6 +8,7 @@ const S = require("../web/settings-core.js");
 const O = require("../web/onboarding-core.js");
 const I = require("../web/i18n.js");
 const AR = require("../web/strings-ar.js");
+const K = require("../web/shortcuts-core.js");
 
 // Every string a user can read in a translated screen: the registry, the setup flow's data, and
 // each literal passed to T("...") in the UI files.
@@ -18,6 +19,7 @@ export function uiStrings() {
   for (const t of S.TOKENS) add(t.label);
   for (const d of S.REGISTRY) {
     if (d.category === "onboarding") continue; // hidden setup bookkeeping, never shown
+    if (d.type === "shortcut" && d.hidden) continue; // a command whose slice has not landed
     for (const x of [
       d.label,
       d.description,
@@ -33,6 +35,9 @@ export function uiStrings() {
     add(p.info);
   }
   for (const l of ["On", "Off"]) add(l);
+  // The recorder shows these through T(variable): the problems and the macOS shortcut names.
+  for (const b of ["KeyA", "Command+Nope"]) add(K.problem(b));
+  for (const name of Object.values(K.SYSTEM)) add(name);
   for (const file of ["settings-ui.js", "onboarding-ui.js"]) {
     const src = readFileSync(
       new URL(`../web/${file}`, import.meta.url),

@@ -1054,9 +1054,45 @@ th.n {
     max-height: 260px;
   }
 }
-/* ---- customize mode ---- */
-.cust {
-  margin-left: auto;
+/* ---- header actions and customize mode ---- */
+.top .acts {
+  margin-inline-start: auto;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.top .acts .eb {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  box-sizing: border-box;
+  padding: 0 11px;
+  font-size: 10.5px;
+  border-radius: 4px;
+  transition:
+    border-color 120ms,
+    background 120ms;
+}
+.top .acts .eb svg {
+  width: 13px;
+  height: 13px;
+  flex: none;
+  opacity: 0.85;
+}
+.top .acts .eb:hover {
+  background: var(--color-hover2);
+}
+.top .acts .eb:focus-visible {
+  outline: 1px solid var(--color-paper);
+  outline-offset: 2px;
+}
+/* Sentence case: the labels are rewritten in JS, so the CSS capitals must step aside. */
+.oh.sc .mono,
+.oh.sc .h,
+.oh.sc .lrow .p {
+  text-transform: none;
+  letter-spacing: 0.02em;
 }
 .eb {
   font: 10px var(--font-family-mono);
