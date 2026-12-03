@@ -7,6 +7,8 @@ with `!` (`feat!: …`). Each push to `main` releases what is under Unreleased (
 
 ## Unreleased
 
+## 3.5.1 (2026-12-03)
+
 - fix(cli): `GET /events` treats a missing session database as an empty ledger, so the first run on a fresh install is announced instead of skipped
 
 ## 3.5.0 (2026-12-03)
