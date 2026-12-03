@@ -25,16 +25,67 @@ pub fn api_json_exists() -> bool {
     ocean_root().join("bridge/state/api.json").is_file()
 }
 
-pub fn port() -> u16 {
+/// The real service's port from `api.json`, when the file is there and valid.
+pub fn real_port() -> Option<u16> {
     std::fs::read_to_string(ocean_root().join("bridge/state/api.json"))
         .ok()
         .and_then(|text| parse_port(&text))
-        .unwrap_or(DEFAULT_PORT)
+}
+
+/// Where calls go: the test target when one is set (debug builds only), else the real service.
+pub fn port() -> u16 {
+    match test_target() {
+        Some(target) => target.port,
+        None => real_port().unwrap_or(DEFAULT_PORT),
+    }
+}
+
+/// A fixture service to talk to instead of the real one (T-347 S6). Debug builds only: a release
+/// build has no way to point the app anywhere else.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct TestTarget {
+    pub port: u16,
+    pub token: String,
+}
+
+/// Reads `OCEAN_COMPANION_TEST_PORT` and `OCEAN_COMPANION_TEST_TOKEN`. Refused (None, logged once
+/// by the caller) when the port is the real service's: a test must never reach it.
+#[cfg(debug_assertions)]
+pub fn test_target() -> Option<TestTarget> {
+    let port = std::env::var("OCEAN_COMPANION_TEST_PORT").ok()?;
+    let token = std::env::var("OCEAN_COMPANION_TEST_TOKEN").ok()?;
+    checked_target(&port, token, real_port())
+}
+
+#[cfg(not(debug_assertions))]
+pub fn test_target() -> Option<TestTarget> {
+    None
+}
+
+/// Whether the variables were set but refused, for one clear log line at start.
+#[cfg(debug_assertions)]
+pub fn test_target_refused() -> bool {
+    std::env::var_os("OCEAN_COMPANION_TEST_PORT").is_some() && test_target().is_none()
+}
+
+#[cfg(not(debug_assertions))]
+pub fn test_target_refused() -> bool {
+    false
+}
+
+/// The guard: a valid port that is neither the real service's port nor the default one, and a
+/// non-empty token.
+pub fn checked_target(port: &str, token: String, real: Option<u16>) -> Option<TestTarget> {
+    let port: u16 = port.trim().parse().ok().filter(|p| *p > 0)?;
+    if port == DEFAULT_PORT || Some(port) == real || token.trim().is_empty() {
+        return None;
+    }
+    Some(TestTarget { port, token })
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{DEFAULT_PORT, parse_port};
+    use super::{DEFAULT_PORT, TestTarget, checked_target, parse_port};
 
     #[test]
     fn reads_the_port_from_api_json() {
@@ -48,5 +99,19 @@ mod tests {
         assert_eq!(parse_port(r#"{"port":"4747"}"#), None);
         assert_eq!(parse_port("not json"), None);
         assert_eq!(DEFAULT_PORT, 4747);
+    }
+
+    #[test]
+    fn the_test_target_never_points_at_the_real_service() {
+        let t = || "fixture-token".to_string();
+        assert_eq!(
+            checked_target("51234", t(), Some(4800)),
+            Some(TestTarget { port: 51234, token: t() })
+        );
+        assert_eq!(checked_target("4800", t(), Some(4800)), None);
+        assert_eq!(checked_target("4747", t(), None), None);
+        assert_eq!(checked_target("51234", " ".into(), None), None);
+        assert_eq!(checked_target("0", t(), None), None);
+        assert_eq!(checked_target("x", t(), None), None);
     }
 }

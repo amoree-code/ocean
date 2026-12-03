@@ -1,0 +1,182 @@
+/* The summon bar and the approval card. Same token names and values as the shared UI
+   (packages/ui tokens), set on the page root because these windows have no shadow host. */
+:root {
+  --color-ink: #0d0d0d;
+  --color-panel: #151515;
+  --color-raised: #1c1c1b;
+  --color-paper: #e9e6df;
+  --color-dim: #a29f97;
+  --color-faint: #3a3936;
+  --color-line: rgba(233, 230, 223, 0.22);
+  --color-signal-red: #e5484d;
+  --color-signal-red-wash: rgba(229, 72, 77, 0.18);
+  --color-status-ok: #6fbf8b;
+  --color-hover: rgba(233, 230, 223, 0.1);
+  --font-body: "Inter", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+  --font-arabic: "IBM Plex Sans Arabic", "Geeza Pro", system-ui, sans-serif;
+  --hold-ms: 1000ms;
+}
+:root[data-theme="paper"] {
+  --color-ink: #f2f0ea;
+  --color-panel: #fbfaf7;
+  --color-raised: #e8e5dd;
+  --color-paper: #1b1b1a;
+  --color-dim: #5a5750;
+  --color-faint: #cfccc3;
+  --color-line: rgba(27, 27, 26, 0.28);
+  --color-signal-red: #b3262e;
+  --color-signal-red-wash: rgba(179, 38, 46, 0.12);
+  --color-status-ok: #1d6f40;
+  --color-hover: rgba(27, 27, 26, 0.09);
+}
+:root[data-theme="contrast"] {
+  --color-ink: #000;
+  --color-panel: #000;
+  --color-raised: #141414;
+  --color-paper: #fff;
+  --color-dim: #d4d4d4;
+  --color-faint: #8a8a8a;
+  --color-line: rgba(255, 255, 255, 0.75);
+  --color-signal-red: #ff6b70;
+  --color-signal-red-wash: rgba(255, 107, 112, 0.25);
+  --color-status-ok: #63f09a;
+  --color-hover: rgba(255, 255, 255, 0.2);
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: var(--color-ink);
+  color: var(--color-paper);
+  font: 13px / 1.45 var(--font-body);
+  -webkit-user-select: none;
+  user-select: none;
+}
+body {
+  box-sizing: border-box;
+  border: 1px solid var(--color-line);
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+:root[dir="rtl"] body {
+  font-family: var(--font-arabic);
+}
+.mono {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+}
+.dim {
+  color: var(--color-dim);
+}
+.red {
+  color: var(--color-signal-red);
+}
+.ok {
+  color: var(--color-status-ok);
+}
+.row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.grow {
+  flex: 1;
+}
+button {
+  font: inherit;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  color: var(--color-paper);
+  background: transparent;
+  border: 1px solid var(--color-line);
+  padding: 5px 10px;
+  white-space: nowrap;
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+}
+button:hover {
+  background: var(--color-hover);
+}
+button:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--color-paper);
+  outline-offset: 1px;
+}
+button.primary {
+  border-color: var(--color-signal-red);
+  color: var(--color-signal-red);
+}
+button.icon {
+  border: 0;
+  padding: 2px 6px;
+}
+button[disabled] {
+  opacity: 0.5;
+  cursor: default;
+}
+/* Hold to confirm: the fill runs while the button is held down. */
+button .fill {
+  position: absolute;
+  inset: 0;
+  inset-inline-end: auto;
+  width: 0;
+  background: var(--color-signal-red-wash);
+  pointer-events: none;
+}
+button.holding .fill {
+  width: 100%;
+  transition: width var(--hold-ms) linear;
+}
+.reduce-motion button.holding .fill {
+  transition: none;
+  width: 50%;
+}
+.risks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.tag {
+  border: 1px solid var(--color-line);
+  padding: 1px 6px;
+}
+.tag.r {
+  border-color: var(--color-signal-red);
+  color: var(--color-signal-red);
+}
+.title {
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+.result {
+  min-height: 1.4em;
+}
+
+/* Summon bar */
+textarea {
+  font: inherit;
+  font-size: 16px;
+  color: var(--color-paper);
+  background: var(--color-panel);
+  border: 1px solid var(--color-line);
+  padding: 10px 12px;
+  resize: none;
+  height: 64px;
+  -webkit-user-select: text;
+  user-select: text;
+}
+.answer {
+  flex: 1;
+  overflow: auto;
+  -webkit-user-select: text;
+  user-select: text;
+  white-space: pre-wrap;
+}

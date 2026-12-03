@@ -7,6 +7,7 @@ with `!` (`feat!: …`). Each push to `main` releases what is under Unreleased (
 
 ## Unreleased
 
+- feat(companion): summon bar (Control+Option+K: ask Ocean from any app, see the profile, run only on Run), an always-on-top approval card with hold-to-approve for risky items, a notification banner fallback, quiet hours, and a fixture service so tests never call the real approve or ask routes
 - feat(companion): remappable shortcuts (global and in-window, recorder, clash handling, rollback when macOS refuses the keys), a SETTINGS button in the dashboard header, CANCEL in CUSTOMIZE, an UPPERCASE / Sentence case switch for labels, and a cleaner settings dialog with a font picker
 - feat(companion): Ocean desktop app (Tauri) with a live dashboard, a settings panel, a first-run setup flow and Arabic UI text (#392)
 

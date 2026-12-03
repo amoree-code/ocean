@@ -11,6 +11,7 @@
     { id: "general", label: "General" },
     { id: "appearance", label: "Appearance" },
     { id: "shortcuts", label: "Shortcuts" },
+    { id: "approvals", label: "Approvals" },
   ];
 
   // Semantic colour tokens a user may override (all opaque hex). `css` is the variable name the
@@ -209,8 +210,8 @@
         "Files in the snippets folder. Each one has its own switch. They change looks only: the page has no network and no token.",
       keywords: ["css", "snippet", "style", "theme"],
     },
-    // Stored now, shown in Settings and acted on when their slice ships (presence S7, approvals
-    // S6, voice S7v). Hidden until then so the panel never offers a switch that does nothing.
+    // Stored now, shown in Settings and acted on when their slice ships (presence S7, voice
+    // S7v). Hidden until then so the panel never offers a switch that does nothing.
     hide({
       id: "presence.mode",
       category: "presence",
@@ -264,54 +265,60 @@
       description: "",
       keywords: [],
     }),
-    hide({
+    {
       id: "approvals.card",
       category: "approvals",
+      section: "When something needs you",
       type: "toggle",
       default: true,
       label: "Approval card",
-      description: "",
-      keywords: [],
-    }),
-    hide({
+      description:
+        "A small card in the top-right corner, over other apps, with Approve and Reject.",
+      keywords: ["approve", "reject", "card", "queue"],
+    },
+    {
       id: "approvals.banner",
       category: "approvals",
       type: "toggle",
       default: false,
       label: "Notification banner",
-      description: "",
-      keywords: [],
-    }),
-    hide({
+      description:
+        "Used when the card is off. The banner only says to open Ocean; it has no buttons yet.",
+      keywords: ["notification", "banner"],
+    },
+    {
       id: "approvals.quiet",
       category: "approvals",
+      section: "Quiet hours",
       type: "toggle",
       default: false,
       label: "Quiet hours",
-      description: "",
-      keywords: [],
-    }),
-    hide({
+      description:
+        "Nothing pops up between these times. Items still wait on the dashboard.",
+      keywords: ["quiet", "do not disturb", "night"],
+    },
+    {
       id: "approvals.quietFrom",
       category: "approvals",
       type: "time",
       default: "22:00",
       label: "Quiet from",
-      description: "",
-      keywords: [],
-    }),
-    hide({
+      description: "Start of quiet hours.",
+      keywords: ["quiet"],
+    },
+    {
       id: "approvals.quietTo",
       category: "approvals",
       type: "time",
       default: "07:00",
       label: "Quiet until",
-      description: "",
-      keywords: [],
-    }),
-    hide({
+      description: "End of quiet hours.",
+      keywords: ["quiet"],
+    },
+    {
       id: "approvals.confirm",
       category: "approvals",
+      section: "Approving",
       type: "choice",
       default: "risky",
       options: [
@@ -320,9 +327,10 @@
         { value: "always", label: "Always" },
       ],
       label: "Confirm before approving",
-      description: "",
-      keywords: [],
-    }),
+      description:
+        "Risky means it cannot be undone, moves money, has a new recipient or low confidence. Confirming means holding Approve for a second.",
+      keywords: ["confirm", "hold", "risky"],
+    },
     hide({
       id: "voice.speak",
       category: "voice",

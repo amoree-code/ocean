@@ -247,6 +247,60 @@
     Finish: "إنهاء",
     Next: "التالي",
     "Open Settings": "افتح الإعدادات",
+    // T-347 S6: approvals, the card and the summon bar.
+    Approvals: "الموافقات",
+    "A small card in the top-right corner, over other apps, with Approve and Reject.":
+      "بطاقة صغيرة بالزاوية العليا، فوق باقي التطبيقات، بيها موافقة ورفض.",
+    "When something needs you": "من يحتاجك شي",
+    "Used when the card is off. The banner only says to open Ocean; it has no buttons yet.":
+      "ينستخدم من تكون البطاقة مطفية. الإشعار بس يگلك افتح Ocean، وما بيه أزرار بعد.",
+    "Nothing pops up between these times. Items still wait on the dashboard.":
+      "ما يطلع شي بين هالوقتين. الطلبات تبقى تنتظر بلوحة التحكم.",
+    "Start of quiet hours.": "بداية ساعات الهدوء.",
+    "End of quiet hours.": "نهاية ساعات الهدوء.",
+    "Risky means it cannot be undone, moves money, has a new recipient or low confidence. Confirming means holding Approve for a second.":
+      "الخطِر يعني ما ينرجع، أو يحرّك فلوس، أو مستلم جديد، أو ثقة واطية. التأكيد يعني تضغط على الموافقة وتمسكها ثانية.",
+    Approving: "الموافقة",
+    "Open the summon bar": "افتح شريط الطلب",
+    "Ask Ocean from any app. It tells you which profile would run, and runs only when you press Run.":
+      "اطلب من Ocean من أي تطبيق. يگلك يا ملف راح يشتغل، وما يشتغل إلا من تدوس تشغيل.",
+    "Focus the next approval": "روح للموافقة الجاية",
+    "Brings up the approval card with the keys on it, even when it was closed.":
+      "يطلّع بطاقة الموافقة والمفاتيح عليها، حتى لو كانت مسدودة.",
+    "Cannot be undone": "ما ينرجع",
+    "Moves money": "يحرّك فلوس",
+    "New recipient": "مستلم جديد",
+    "Low confidence": "ثقة واطية",
+    "Ocean is not reachable": "ما گدرنا نوصل لـ Ocean",
+    "ASK OCEAN": "اطلب من Ocean",
+    Close: "سدّ",
+    "What should Ocean do? Enter sends, Esc closes.":
+      "شنو تريد Ocean يسوي؟ زر الإدخال يرسل، والهروب يسد.",
+    Request: "الطلب",
+    "Asking Ocean…": "دا نسأل Ocean…",
+    RUN: "شغّل",
+    "This runs as the {0} profile.": "هذا يشتغل بملف {0}.",
+    CANCEL: "إلغاء",
+    "Running as {0}. You can close this; the run shows on the dashboard.":
+      "دا يشتغل بملف {0}. تگدر تسد هاي؛ التشغيل يبين بلوحة التحكم.",
+    "Finished: {0}": "خلص: {0}",
+    Approved: "تمت الموافقة",
+    Rejected: "انرفض",
+    "Failed: {0}": "فشل: {0}",
+    "no answer": "ماكو جواب",
+    "HOLD TO APPROVE": "امسك حتى توافق",
+    "▲ NEEDS YOU": "▲ يحتاجك",
+    "{0} of {1}": "{0} من {1}",
+    "Nothing is waiting.": "ماكو شي ينتظر.",
+    "Can be undone": "ينرجع",
+    APPROVE: "موافقة",
+    REJECT: "رفض",
+    NEXT: "الجاي",
+    "OPEN OCEAN": "افتح Ocean",
+    "Profile: {0}": "الملف: {0}",
+    "Ocean needs you": "Ocean يحتاجك",
+    "{0}. Open Ocean to approve or reject.":
+      "{0}. افتح Ocean حتى توافق أو ترفض.",
   };
   if (typeof module !== "undefined" && module.exports) module.exports = t;
   else globalThis.OceanStringsAr = t;

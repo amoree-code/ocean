@@ -75,9 +75,40 @@ const showBanner = (state) => {
   showBanner(await invoke("hub_state"));
   await listen("hub-state", (event) => showBanner(event.payload));
 
+  // New approvals (S6): the card, a banner or nothing, by setting. Items already waiting at
+  // launch are on the dashboard and do not pop up.
+  const A = globalThis.OceanApprovals;
+  const I18N = globalThis.OceanI18n;
+  const seen = new Set();
+  const readQueue = async () => {
+    const reply = await request("/queue", "GET");
+    return reply.ok ? (reply.json?.items ?? []) : null;
+  };
+  A.fresh(seen, (await readQueue()) ?? []);
+  const announce = async () => {
+    const items = await readQueue();
+    if (!items) return;
+    const added = A.fresh(seen, items);
+    if (!added.length) return;
+    const get = (id) =>
+      globalThis.OceanSettings.settingValue(settingsUI.values, id);
+    const where = A.route(get, new Date());
+    log(`approvals: ${added.length} new, shown as ${where}`);
+    if (where === "card") await invoke("card_show", { focus: false });
+    else if (where === "banner")
+      await invoke("notify_banner", {
+        title: I18N.T("Ocean needs you"),
+        body: I18N.T(
+          "{0}. Open Ocean to approve or reject.",
+          A.describe(added[0]).title,
+        ),
+      }).catch((e) => log(`banner: ${e}`));
+  };
+
   // Server events arrive in bursts; one refresh per quiet second is enough.
   let pending;
-  await listen("ocean-event", () => {
+  await listen("ocean-event", (event) => {
+    if (event.payload?.type === "queue") announce();
     clearTimeout(pending);
     pending = setTimeout(() => core.refreshAll(), 1000);
   });

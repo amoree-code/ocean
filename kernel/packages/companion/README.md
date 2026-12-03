@@ -92,3 +92,35 @@ UI polish in the same change:
   case. Only text with no lower-case letter is rewritten, so task titles keep their own case.
 - Settings dialog 1080×760, segmented buttons for short choices, a font picker that previews each
   family, and confirm questions shown in the footer (Reset all is a red button).
+
+## What S6 adds (summon bar, approvals, fixture)
+
+- Summon bar (`web/summon.html`, global `Control+Option+K`): a frameless window centred on the
+  screen. Enter sends the text to `POST /ask`; the service answers 428 with the profile and why,
+  and the bar shows that with Run and Cancel. Run resends with `approved: true` and the same
+  profile. `/ask` waits for the whole run, so the hub gives it a 16-minute timeout. Esc or a click
+  in another app closes the bar.
+- Approval card (`web/card.html`): always on top, on every Space, top-right under the menu bar
+  (anchored to the eye in S7). One queue item at a time with its risks and profile; Approve,
+  Reject, Next, Open Ocean. Items that cannot be undone, move money, have a new recipient or low
+  confidence need Approve held for a second (Settings > Approvals > Confirm before approving:
+  never / risky only / always). It hides itself when the queue is empty. A shortcut to focus it
+  exists and is off by default.
+- Routing (`web/approvals-core.js`, run in the dashboard window): a queue item not seen before
+  opens the card (default), or a banner when the card is off and banners are on. Quiet hours hold
+  back both; the item still waits on the dashboard. The banner has no buttons and only says to
+  open Ocean, because the notification click round-trip is not verified.
+- Settings > Approvals is visible now (card, banner, quiet hours, confirm level).
+- Fixture service (`tests/fixture/server.mjs`): `/overview`, `/queue` with approve and reject in
+  memory, `/ask` with its 428 step, `/events`, and a record of every request. It refuses the real
+  port from `api.json` and 4747. The debug app takes `OCEAN_COMPANION_TEST_PORT` and
+  `OCEAN_COMPANION_TEST_TOKEN` and refuses the same ports; release builds have no override.
+
+```sh
+node packages/companion/scripts/fixture.mjs --launch   # app against the fixture, isolated HOME
+# then type: add | risky | list
+```
+
+The single-instance lock is per machine: quit any running Ocean Companion first, or the launch
+hands over to it and exits.
+
