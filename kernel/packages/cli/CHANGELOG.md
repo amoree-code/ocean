@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.5.0
+
+- feat(ui): Ocean Home split into a host-neutral `core.js` and the Obsidian shell `obsidian.js`; the build also writes a browser bundle (`dist/ui.js`, `dist/ui.css`) for the desktop app, and the plugin reads the API port from `bridge/state/api.json` (4747 if absent)
+- feat(cli): `GET /overview` (read scope) returns every project's tasks without goal text, the project count and a year of note activity, so a client with no vault can draw Home; `GET /events` now also streams `queue`, `run` and `cost` events (ids and states only) so clients stop polling
+
 ## 3.4.0
 
 - feat(ui): Ocean Home dashboard as an Obsidian plugin in `packages/ui` — live panels, CUSTOMIZE mode (drag, corner resize, field toggles, templates), and auto, dark, paper and high-contrast themes; install with `node packages/ui/build.mjs --vault <vault>` and no build tools
