@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.5.1
+
+- fix(cli): `GET /events` treats a missing session database as an empty ledger, so the first run on a fresh install is announced instead of skipped
+
 ## 3.5.0
 
 - feat(ui): Ocean Home split into a host-neutral `core.js` and the Obsidian shell `obsidian.js`; the build also writes a browser bundle (`dist/ui.js`, `dist/ui.css`) for the desktop app, and the plugin reads the API port from `bridge/state/api.json` (4747 if absent)
