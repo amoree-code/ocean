@@ -21,7 +21,10 @@ import {
   readApiDiscovery,
   writeApiDiscovery,
 } from "../dist/infrastructure/api/token-store.js";
-import { diffLedger } from "../dist/interfaces/cli/api/ledger-events.js";
+import {
+  diffLedger,
+  readSnapshot,
+} from "../dist/interfaces/cli/api/ledger-events.js";
 import { apiRoutes } from "../dist/interfaces/cli/api/routes.js";
 
 // T-344 (3d): the local API: auth and scopes, rate limit, body cap, unknown routes, the SSE
@@ -776,4 +779,16 @@ test("api events: a ledger change publishes queue, run and cost events with ids 
   );
   const queue = diffLedger(before, after)[0];
   assert.deepEqual(queue.data, { count: 2, ids: ["a1", "a2"] });
+});
+
+test("api events: a workspace with no session database reads as an empty ledger, so the first run is announced", async () => {
+  await workspace();
+  const empty = await readSnapshot();
+  assert.deepEqual(empty, { queue: [], runs: new Map() });
+  const run = { state: "running", source: "ask", profile: "helper" };
+  const events = diffLedger(empty, { queue: [], runs: new Map([["r1", run]]) });
+  assert.deepEqual(
+    events.map((e) => e.type),
+    ["run"],
+  );
 });

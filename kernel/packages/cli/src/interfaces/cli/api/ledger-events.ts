@@ -49,12 +49,16 @@ export function diffLedger(
   return events;
 }
 
-async function readSnapshot(): Promise<LedgerSnapshot | null> {
+export async function readSnapshot(): Promise<LedgerSnapshot | null> {
   let store: Awaited<ReturnType<typeof openSessionStoreReadOnly>>;
   try {
     store = await openSessionStoreReadOnly();
-  } catch {
-    return null;
+  } catch (error) {
+    // No database yet is an empty ledger, so the first run to appear is announced; any other
+    // failure is unknown state and the look is skipped.
+    return (error as NodeJS.ErrnoException).code === "ENOENT"
+      ? { queue: [], runs: new Map() }
+      : null;
   }
   try {
     return {
