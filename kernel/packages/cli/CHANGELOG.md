@@ -1,5 +1,12 @@
 # Changelog
 
+## 3.6.0
+
+- fix(release): the version step skips package folders with no package.json, so packages/companion (a Tauri app) no longer stops every release at ENOENT (#395)
+- feat(companion): summon bar (Control+Option+K: ask Ocean from any app, see the profile, run only on Run), an always-on-top approval card with hold-to-approve for risky items, a notification banner fallback, quiet hours, and a fixture service so tests never call the real approve or ask routes (#394)
+- feat(companion): remappable shortcuts (global and in-window, recorder, clash handling, rollback when macOS refuses the keys), a SETTINGS button in the dashboard header, CANCEL in CUSTOMIZE, an UPPERCASE / Sentence case switch for labels, and a cleaner settings dialog with a font picker
+- feat(companion): Ocean desktop app (Tauri) with a live dashboard, a settings panel, a first-run setup flow and Arabic UI text (#392)
+
 ## 3.5.1
 
 - fix(cli): `GET /events` treats a missing session database as an empty ledger, so the first run on a fresh install is announced instead of skipped

@@ -8,6 +8,9 @@ with `!` (`feat!: …`). Each push to `main` releases what is under Unreleased (
 ## Unreleased
 
 - feat(companion): the eye, a floating presence that shows Ocean's state (needs you, working, paused, error, offline), a hover peek, a click panel to approve, reject or ask, bubbles for new items and finished runs, drag and snap, and Settings > The eye (#396)
+
+## 3.6.0 (2026-12-03)
+
 - fix(release): the version step skips package folders with no package.json, so packages/companion (a Tauri app) no longer stops every release at ENOENT (#395)
 - feat(companion): summon bar (Control+Option+K: ask Ocean from any app, see the profile, run only on Run), an always-on-top approval card with hold-to-approve for risky items, a notification banner fallback, quiet hours, and a fixture service so tests never call the real approve or ask routes (#394)
 - feat(companion): remappable shortcuts (global and in-window, recorder, clash handling, rollback when macOS refuses the keys), a SETTINGS button in the dashboard header, CANCEL in CUSTOMIZE, an UPPERCASE / Sentence case switch for labels, and a cleaner settings dialog with a font picker
