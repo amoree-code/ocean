@@ -26,6 +26,10 @@ pub struct HubState {
     pub needs_you: Option<usize>,
     /// Whether the global dashboard shortcut registered.
     pub shortcut: bool,
+    /// Ocean's kill switch (`GET /pause`), once known.
+    pub paused: Option<bool>,
+    /// Runs in progress (`GET /runs?state=running`), once known.
+    pub running: Option<usize>,
 }
 
 /// What the first-run Connection step shows. Never carries the token, only whether there is one.
@@ -89,6 +93,8 @@ impl Hub {
                 port: discovery::DEFAULT_PORT,
                 needs_you: None,
                 shortcut: false,
+                paused: None,
+                running: None,
             }),
             call: ureq::AgentBuilder::new()
                 .timeout_connect(Duration::from_secs(3))
@@ -189,6 +195,36 @@ impl Hub {
         let count = reply.json["items"].as_array().map(Vec::len);
         self.update(app, |state| state.needs_you = count);
     }
+
+    /// What the eye shows besides the queue: the kill switch and the runs in progress.
+    fn refresh_pause(&self, app: &AppHandle) {
+        let reply = self.request("/pause", "GET", None);
+        if reply.ok {
+            let paused = reply.json["paused"].as_bool();
+            self.update(app, |state| state.paused = paused);
+        }
+    }
+
+    fn refresh_running(&self, app: &AppHandle) {
+        let reply = self.request("/runs?state=running&limit=500", "GET", None);
+        if reply.ok {
+            let count = reply.json["runs"].as_array().map(Vec::len);
+            self.update(app, |state| state.running = count);
+        }
+    }
+
+    /// Pause or resume Ocean (the eye's menu). The server announces it, and the state follows.
+    pub fn set_paused(&self, app: &AppHandle, pause: bool) -> bool {
+        let reply = if pause {
+            self.request("/pause", "POST", Some(serde_json::json!({ "reason": "companion eye" })))
+        } else {
+            self.request("/resume", "POST", Some(serde_json::json!({})))
+        };
+        if reply.ok {
+            self.update(app, |state| state.paused = Some(pause));
+        }
+        reply.ok
+    }
 }
 
 fn send(
@@ -285,8 +321,13 @@ fn read_stream(app: &AppHandle, hub: &Hub, response: ureq::Response) -> bool {
                 hub.update(app, |s| s.connection = Connection::Live);
                 log::line("events: live");
                 hub.refresh_queue(app);
+                hub.refresh_pause(app);
+                hub.refresh_running(app);
             }
             "queue" => hub.refresh_queue(app),
+            "run" => hub.refresh_running(app),
+            "paused" => hub.update(app, |s| s.paused = Some(true)),
+            "resumed" => hub.update(app, |s| s.paused = Some(false)),
             _ => {}
         }
         let data = serde_json::from_str(&event.data).unwrap_or(Value::String(event.data));

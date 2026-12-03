@@ -77,7 +77,7 @@ mod tests {
     use crate::hub::{Connection, HubState};
 
     fn state(connection: Connection, needs_you: Option<usize>) -> HubState {
-        HubState { connection, port: 4747, needs_you, shortcut: true }
+        HubState { connection, port: 4747, needs_you, shortcut: true, paused: None, running: None }
     }
 
     #[test]

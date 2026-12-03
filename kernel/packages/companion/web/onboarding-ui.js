@@ -104,12 +104,6 @@
       el("h2", { className: "ob-title", tabIndex: -1, textContent: text }),
       lead ? el("p", { className: "ob-lead", textContent: lead }) : null,
     ];
-    const later = (text) =>
-      el("p", {
-        className: "ob-later",
-        textContent:
-          text ?? T("Saved now. It starts working in an upcoming update."),
-      });
 
     // ---------- steps ----------
     function stepWelcome() {
@@ -250,9 +244,6 @@
           field("presence.hideInFullscreen"),
         );
       }
-      out.push(
-        later(T("Saved now. The eye itself arrives in an upcoming update.")),
-      );
       return out;
     }
 
@@ -337,13 +328,6 @@
         field("approvals.confirm"),
         el("h3", { textContent: T("Startup") }),
         ...loginRow(),
-      );
-      out.push(
-        later(
-          T(
-            "The approval choices are saved now and start working in an upcoming update. The login item is applied right away.",
-          ),
-        ),
       );
       return out;
     }

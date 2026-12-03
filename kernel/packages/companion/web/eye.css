@@ -1,0 +1,235 @@
+/* The floating eye (T-347 S7, plan 5.2). The window is transparent; the eye sits on a round
+   puck so it reads on any wallpaper. One eye, seven looks, each a change of shape as well as
+   colour, so no state depends on colour alone. */
+html.eye-page,
+html.eye-page body {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  overflow: hidden;
+}
+html.eye-page body {
+  display: grid;
+  place-items: center;
+}
+:root {
+  --eye-amber: #f5a524;
+  --eye-px: 48px;
+  --eye-idle-opacity: 1;
+}
+.puck {
+  position: relative;
+  padding: 0;
+  font: inherit;
+  box-sizing: border-box;
+  width: calc(var(--eye-px) + 4px);
+  height: calc(var(--eye-px) + 4px);
+  border-radius: 50%;
+  background: var(--color-ink);
+  border: 1.5px solid var(--color-line);
+  display: grid;
+  place-items: center;
+  color: var(--color-paper);
+  cursor: pointer;
+  outline: none;
+  transition-property: opacity, border-color, transform;
+  transition-duration: var(--eye-motion, 0s);
+}
+/* The shared button hover would tint the puck see-through; it keeps its face. */
+.puck:hover {
+  background: var(--color-ink);
+}
+.puck:focus-visible {
+  box-shadow: 0 0 0 2px var(--color-paper);
+}
+.puck .art {
+  display: grid;
+  width: calc(var(--eye-px) - 6px);
+  height: calc(var(--eye-px) - 6px);
+}
+.puck .art svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  color: inherit;
+}
+.puck svg .almond,
+.puck svg .iris,
+.puck svg .pupil {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition-property: transform;
+  transition-duration: var(--eye-motion, 0s);
+}
+.badge {
+  position: absolute;
+  top: -4px;
+  inset-inline-end: -4px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  box-sizing: border-box;
+  border-radius: 9px;
+  background: var(--eye-amber);
+  color: #0d0d0d;
+  font: 600 11px / 18px var(--font-mono);
+  text-align: center;
+}
+
+/* idle: a slow blink, and the idle opacity from Settings. */
+.puck[data-state="idle"] {
+  opacity: var(--eye-idle-opacity);
+}
+/* connecting: dim and still, it knows nothing yet. */
+.puck[data-state="connecting"] {
+  opacity: 0.5;
+}
+/* working: the marks rotate slowly. */
+/* needs you: the eye opens wide, amber ring, count badge. */
+.puck[data-state="needs-you"] {
+  border-color: var(--eye-amber);
+  border-width: 2.5px;
+  color: var(--eye-amber);
+}
+.puck[data-state="needs-you"] svg .almond {
+  transform: scaleY(1.18);
+}
+/* error and offline: red ring and one short shake; offline also closes the pupil to a slit. */
+.puck[data-state="error"],
+.puck[data-state="offline"] {
+  border-color: var(--color-signal-red);
+  border-width: 2.5px;
+  color: var(--color-signal-red);
+}
+.puck[data-state="offline"] svg .pupil {
+  transform: scaleX(0.3);
+}
+/* paused: the lid is closed. */
+.puck[data-state="paused"] svg .almond {
+  transform: scaleY(0.08);
+}
+.puck[data-state="paused"] svg .iris,
+.puck[data-state="paused"] svg .pupil {
+  transform: scale(0);
+}
+/* listening: the pupil grows. */
+.puck[data-state="listening"] svg .pupil {
+  transform: scale(1.6);
+}
+/* speaking: the ring pulses with the bubble. */
+
+@keyframes eye-blink {
+  0%,
+  94%,
+  100% {
+    transform: scaleY(1);
+  }
+  97% {
+    transform: scaleY(0.08);
+  }
+}
+@keyframes eye-rotate {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes eye-shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-3px);
+  }
+  75% {
+    transform: translateX(3px);
+  }
+}
+@keyframes eye-ring {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 var(--color-line);
+  }
+  50% {
+    box-shadow: 0 0 0 4px var(--color-line);
+  }
+}
+/* Motion only when neither macOS nor the app's own setting asks for less. */
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.reduce-motion) .puck[data-state="idle"] svg .almond {
+    animation: eye-blink 6s ease-in-out infinite;
+  }
+  html:not(.reduce-motion) .puck[data-state="working"] svg .iris {
+    animation: eye-rotate 9s linear infinite;
+  }
+  html:not(.reduce-motion) .puck[data-state="error"],
+  html:not(.reduce-motion) .puck[data-state="offline"] {
+    animation: eye-shake 400ms ease-in-out 1;
+  }
+  html:not(.reduce-motion) .puck[data-state="speaking"] {
+    animation: eye-ring 900ms ease-in-out infinite;
+  }
+  html:not(.reduce-motion) {
+    --eye-motion: 300ms;
+  }
+}
+
+/* The popover beside the eye: peek, mini panel and bubbles. The window is transparent; the
+   body is the rounded card and fills it. */
+html.pop-page {
+  background: transparent;
+}
+html.pop-page body {
+  border-radius: 12px;
+  gap: 8px;
+  overflow: hidden;
+}
+.pop-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  overflow-y: auto;
+  min-height: 0;
+  flex: 1;
+}
+.pop-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px;
+  border: 1px solid var(--color-line);
+  border-radius: 8px;
+}
+.pop-item .row {
+  gap: 6px;
+}
+.pop-line {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pop-ask {
+  display: flex;
+  gap: 6px;
+}
+.pop-ask input {
+  flex: 1;
+  min-width: 0;
+  box-sizing: border-box;
+  background: var(--color-panel);
+  color: var(--color-paper);
+  border: 1px solid var(--color-line);
+  border-radius: 6px;
+  padding: 6px 8px;
+  font: inherit;
+}
+.pop-ask input:focus-visible {
+  outline: 2px solid var(--color-paper);
+  outline-offset: 1px;
+}
+.bubble-text {
+  font-size: 14px;
+}
+.bubble-errors .bubble-text {
+  color: var(--color-signal-red);
+}

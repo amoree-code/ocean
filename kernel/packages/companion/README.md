@@ -100,8 +100,8 @@ UI polish in the same change:
   and the bar shows that with Run and Cancel. Run resends with `approved: true` and the same
   profile. `/ask` waits for the whole run, so the hub gives it a 16-minute timeout. Esc or a click
   in another app closes the bar.
-- Approval card (`web/card.html`): always on top, on every Space, top-right under the menu bar
-  (anchored to the eye in S7). One queue item at a time with its risks and profile; Approve,
+- Approval card (`web/card.html`): always on top, on every Space, beside the eye (top-right
+  under the menu bar when the eye is off). One queue item at a time with its risks and profile; Approve,
   Reject, Next, Open Ocean. Items that cannot be undone, move money, have a new recipient or low
   confidence need Approve held for a second (Settings > Approvals > Confirm before approving:
   never / risky only / always). It hides itself when the queue is empty. A shortcut to focus it
@@ -118,8 +118,31 @@ UI polish in the same change:
 
 ```sh
 node packages/companion/scripts/fixture.mjs --launch   # app against the fixture, isolated HOME
-# then type: add | risky | list
+# then type: add | risky | run | done | fail | list
 ```
+
+## What S7 adds (the eye)
+
+- The eye (`web/eye.html`, `src-tauri/src/presence.rs`): a small round window, always on top, on
+  every Space and beside full-screen apps (Settings > The eye > Hide in full screen turns that
+  off). It sits in the chosen corner; drag it anywhere and it snaps to an edge within 48 px and
+  remembers the spot (`eye-position.json`). Picking a corner again forgets the spot.
+- States, most urgent first: offline, connecting, paused (lid closed), error (a run failed in the
+  last minute), listening (the summon bar is open), speaking (a bubble is up), needs you (amber
+  ring and count), working (a run is going), idle. The colour and title change with the state;
+  motion stops when macOS or the app asks for reduced motion.
+- Hover shows the peek: the top three waiting items, what is running and today's cost. The hub
+  watches the cursor, so the peek works while another app is in front.
+- Click opens the mini panel: the queue with Approve and Reject, an ask box that hands the text
+  to the summon bar (nothing runs until Run there), and Open Ocean. Risky items show Review
+  instead of Approve, which opens the approval card on that item. Double-click opens the
+  dashboard; right-click has Open, Hide for 1 hour, Pause or Resume, Settings, Quit.
+- Bubbles (mode "bubbles"): a short line beside the eye when an item needs you, a run ends or
+  Ocean goes away, each kind switchable, with a minimum gap and quiet hours. No bubble covers a
+  card that is already opening.
+- Settings > The eye: mode, size, corner, opacity, hide in full screen, hide while idle, bubbles.
+- Fixture: `GET /cost`, `GET /runs?state=`, `POST /pause` and `/resume`; driver commands
+  `run`, `done`, `fail`.
 
 The single-instance lock is per machine: quit any running Ocean Companion first, or the launch
 hands over to it and exits.

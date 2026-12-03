@@ -7,6 +7,7 @@ mod fonts;
 mod hub;
 mod keychain;
 mod log;
+mod presence;
 mod settings;
 mod shortcuts;
 mod sse;
@@ -105,6 +106,7 @@ fn apply_settings(app: &AppHandle, values: &serde_json::Map<String, Value>) {
     if let Some(window) = app.get_webview_window(windows::DASHBOARD) {
         let _ = window.set_zoom(percent.clamp(80.0, 150.0) / 100.0);
     }
+    presence::apply(app, values);
 }
 
 /// The system's global-shortcut registry, as the shortcuts module sees it.
@@ -233,22 +235,105 @@ fn snippets_open(app: AppHandle) -> Result<String, String> {
 // Window commands are async: a sync command runs on the main thread, and building a window there
 // from a command never finished (the card did not appear; seen on macOS, S6).
 
-/// The summon bar and the approval card hide themselves (Esc, a click elsewhere, Close).
+/// The summon bar, the approval card and the eye's popover hide themselves (Esc, a click
+/// elsewhere, Close).
 #[tauri::command]
 async fn window_hide(app: AppHandle, label: String) {
-    if label == windows::SUMMON || label == windows::CARD {
+    if label == windows::SUMMON || label == windows::CARD || label == presence::POPOVER {
         windows::hide(&app, &label);
     }
 }
 
 #[tauri::command]
-async fn card_show(app: AppHandle, focus: bool) {
-    windows::show_card(&app, focus);
+async fn card_show(app: AppHandle, focus: bool, item: Option<String>) {
+    windows::show_card(&app, focus, item);
 }
 
 #[tauri::command]
 async fn dashboard_show(app: AppHandle) {
     windows::show_dashboard(&app);
+}
+
+#[tauri::command]
+async fn dashboard_toggle(app: AppHandle) {
+    windows::toggle_dashboard(&app);
+}
+
+/// The eye's popover: `peek` (hover), `panel` (click) or `bubble` (an event worth saying).
+#[tauri::command]
+async fn eye_popover(app: AppHandle, mode: String, payload: Option<Value>) {
+    if matches!(mode.as_str(), "peek" | "panel" | "bubble") {
+        presence::show_popover(&app, &mode, payload.unwrap_or(Value::Null));
+    }
+}
+
+/// The page hides the eye while idle ("hide while idle") and shows it again on events.
+#[tauri::command]
+async fn eye_idle_hidden(app: AppHandle, hidden: bool) {
+    presence::set_idle_hidden(&app, hidden);
+}
+
+/// What a window was sent while it was still loading (the popover's mode, the bar's text).
+#[tauri::command]
+fn window_payload(presence: State<'_, presence::Presence>, label: String) -> Option<Value> {
+    presence.take(&label)
+}
+
+/// The summon bar, opened from the eye's panel with the question already typed.
+#[tauri::command]
+async fn summon_open(app: AppHandle, text: String) {
+    windows::summon_with(&app, log::clean(&text, 8000));
+}
+
+/// The eye's right-click menu. Built each time so Pause reads the current state.
+#[tauri::command]
+async fn eye_menu(app: AppHandle) -> Result<(), String> {
+    use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
+    let Some(window) = app.get_webview_window(presence::EYE) else {
+        return Ok(());
+    };
+    let paused = app.state::<Arc<Hub>>().snapshot().paused == Some(true);
+    let item = |id: &str, text: &str| MenuItem::with_id(&app, id, text, true, None::<&str>);
+    let e = |e: tauri::Error| e.to_string();
+    let menu = Menu::with_items(
+        &app,
+        &[
+            &item("eye-open", "Open dashboard").map_err(e)?,
+            &item("eye-hide", "Hide for 1 hour").map_err(e)?,
+            &if paused {
+                item("eye-resume", "Resume Ocean")
+            } else {
+                item("eye-pause", "Pause Ocean")
+            }
+            .map_err(e)?,
+            &PredefinedMenuItem::separator(&app).map_err(e)?,
+            &item("eye-settings", "Settings…").map_err(e)?,
+            &item("eye-quit", "Quit Ocean").map_err(e)?,
+        ],
+    )
+    .map_err(e)?;
+    window.popup_menu(&menu).map_err(e)
+}
+
+fn eye_menu_event(app: &AppHandle, id: &str) {
+    match id {
+        "eye-open" => windows::show_dashboard(app),
+        "eye-hide" => presence::hide_for(app, std::time::Duration::from_secs(60 * 60)),
+        "eye-pause" | "eye-resume" => {
+            let app = app.clone();
+            let pause = id == "eye-pause";
+            std::thread::spawn(move || {
+                let ok = app.state::<Arc<Hub>>().set_paused(&app, pause);
+                log::line(&format!("eye menu: {} {}", if pause { "pause" } else { "resume" }, if ok { "ok" } else { "failed" }));
+            });
+        }
+        "eye-settings" => {
+            windows::show_dashboard(app);
+            let _ = app.emit("open-settings", ());
+        }
+        "eye-quit" => app.exit(0),
+        _ => {}
+    }
 }
 
 /// The fallback banner. It carries no buttons: it only says to open Ocean (the click round-trip
@@ -293,7 +378,7 @@ pub fn run() {
                     match app.state::<shortcuts::Bindings>().action_for(shortcut) {
                         Some(shortcuts::Action::ToggleDashboard) => windows::toggle_dashboard(app),
                         Some(shortcuts::Action::Summon) => windows::toggle_summon(app),
-                        Some(shortcuts::Action::NextApproval) => windows::show_card(app, true),
+                        Some(shortcuts::Action::NextApproval) => windows::show_card(app, true, None),
                         None => {}
                     }
                 })
@@ -303,6 +388,8 @@ pub fn run() {
         .manage(hub.clone())
         .manage(watchdog::Mounted::default())
         .manage(shortcuts::Bindings::default())
+        .manage(presence::Presence::default())
+        .on_menu_event(|app, event| eye_menu_event(app, event.id.as_ref()))
         .invoke_handler(tauri::generate_handler![
             api,
             hub_state,
@@ -326,14 +413,25 @@ pub fn run() {
             window_hide,
             card_show,
             dashboard_show,
+            dashboard_toggle,
+            eye_popover,
+            eye_idle_hidden,
+            eye_menu,
+            window_payload,
+            summon_open,
             notify_banner
         ])
         // Closing the window hides it: the app lives in the menu bar. Quit is in the tray menu.
-        .on_window_event(|window, event| {
-            if let WindowEvent::CloseRequested { api, .. } = event {
+        .on_window_event(|window, event| match event {
+            WindowEvent::CloseRequested { api, .. } => {
                 api.prevent_close();
                 let _ = window.hide();
             }
+            // A drag of the eye: snap and save once it is still.
+            WindowEvent::Moved(_) if window.label() == presence::EYE => {
+                presence::moved(window.app_handle());
+            }
+            _ => {}
         })
         .setup(move |app| {
             if let Ok(dir) = app.path().app_log_dir() {
@@ -359,6 +457,7 @@ pub fn run() {
             let handle = app.handle().clone();
             sync_shortcuts(&handle, &values);
             hub::spawn_relay(handle.clone(), hub.clone());
+            presence::watch_hover(handle.clone());
             watchdog::start(handle);
             Ok(())
         })

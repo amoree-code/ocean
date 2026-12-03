@@ -82,7 +82,8 @@ test("onboarding state is local: not exported, not imported, kept by a reset", (
 
 test("hidden settings never show in search, and the setup action is a button", () => {
   const ids = S.search("", {}, {}).map((d) => d.id);
-  assert.equal(ids.includes("presence.mode"), false);
+  assert.equal(ids.includes("voice.speak"), false);
+  assert.equal(ids.includes("presence.mode"), true);
   assert.equal(ids.includes("general.setup"), true);
   assert.equal(S.coerce(S.byId["general.setup"], "x"), undefined);
 });
@@ -92,7 +93,9 @@ test("the summary skips eye details while the eye is off, and marks pending sett
   assert.equal(off.includes("presence.size"), false);
   const on = O.summary({ "presence.mode": "bubbles" });
   assert.ok(on.find((l) => l.id === "presence.size"));
-  assert.equal(on.find((l) => l.id === "presence.mode").pending, true);
+  assert.equal(on.find((l) => l.id === "presence.mode").pending, false);
+  assert.equal(on.find((l) => l.id === "presence.mode").where, "presence");
+  assert.equal(on.find((l) => l.id === "voice.speak").pending, true);
   assert.equal(on.find((l) => l.id === "appearance.theme").where, "appearance");
   assert.equal(on.find((l) => l.id === "appearance.theme").pending, false);
 });

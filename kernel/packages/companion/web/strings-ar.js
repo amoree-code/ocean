@@ -58,7 +58,56 @@
       "ملفات من مجلد المقتطفات. كل واحد إله مفتاح. تغيّر الشكل بس: الصفحة ما إلها شبكة ولا رمز وصول.",
     "Custom CSS": "CSS مخصص",
     Eye: "العين",
-    "Where the eye lives.": "وين تكون العين.",
+    "Where the eye lives. The floating eye stays on top of every app; drag it anywhere, it sticks to the nearest edge.":
+      "وين تكون العين. العين العايمة تبقى فوق كل التطبيقات؛ اسحبها لأي مكان وتلزق بأقرب حافة.",
+    Where: "المكان",
+    "Where the eye starts. Choosing a corner moves it back there.":
+      "وين تبدي العين. اختيار زاوية يرجّعها إلها.",
+    "Opacity while idle": "الشفافية وقت الراحة",
+    "The eye is always fully visible when something needs you.":
+      "العين تبين كاملة دائماً من يكون أكو شي يحتاجك.",
+    "Off shows the eye over full-screen apps and videos too.":
+      "الإطفاء يخلي العين تبين حتى فوق التطبيقات بملء الشاشة والفيديوات.",
+    "Hide while idle": "اخفيها وقت الراحة",
+    "The eye appears when something happens (a run, an item, an error) and goes away when all is quiet.":
+      "العين تطلع من يصير شي (تشغيل، طلب، خطأ) وتختفي من يهدأ كلشي.",
+    "Speak when something needs you": "تحجي من يكون أكو شي يحتاجك",
+    Bubbles: "الفقاعات",
+    "Speak when a run finishes": "تحجي من يخلص تشغيل",
+    "Speak about errors": "تحجي عن الأخطاء",
+    "A failed run, or the Ocean service going away.":
+      "تشغيل فشل، أو خدمة Ocean انقطعت.",
+    "At most one bubble every": "أكثر شي فقاعة وحدة كل",
+    "Errors always speak. Bubbles also keep the quiet hours set under Approvals.":
+      "الأخطاء دائماً تحجي. والفقاعات تلتزم بساعات الهدوء المضبوطة بالموافقات.",
+    "Not connected": "مو متصل",
+    Connecting: "دا يتصل",
+    "Ocean is paused": "Ocean متوقف",
+    "A run failed": "تشغيل فشل",
+    Listening: "دا يسمع",
+    Speaking: "دا يحجي",
+    "Needs you": "يحتاجك",
+    Working: "دا يشتغل",
+    Idle: "مرتاح",
+    "1 item needs you": "طلب واحد يحتاجك",
+    "{0} items need you": "{0} طلبات تحتاجك",
+    "Ocean went away": "Ocean انقطع",
+    "Run finished: {0}": "خلص التشغيل: {0}",
+    "Run failed: {0}": "فشل التشغيل: {0}",
+    "Runs: unknown": "التشغيلات: غير معروفة",
+    "Nothing running": "ماكو شي دا يشتغل",
+    "Running: {0}": "دا يشتغل: {0}",
+    "Running: {0} and {1} more": "دا يشتغل: {0} و{1} غيره",
+    OCEAN: "Ocean",
+    "{0} more": "{0} بعد",
+    "Cost today: unknown": "كلفة اليوم: غير معروفة",
+    "Cost today: {0}": "كلفة اليوم: {0}",
+    REVIEW: "راجِع",
+    "Opens the approval card, where Approve is held":
+      "تفتح بطاقة الموافقة، وهناك تضغط مطولاً على الموافقة",
+    "Ask Ocean…": "اسأل Ocean…",
+    ASK: "اسأل",
+    "{0} WAITING": "{0} بالانتظار",
     Off: "مطفي",
     On: "مفعّل",
     "Menu bar": "شريط القائمة",
@@ -189,8 +238,6 @@
     "Reset every setting to its default?": "ترجّع كل الإعدادات للافتراضي؟",
     "All settings reset.": "رجعت كل الإعدادات للافتراضي.",
     "Changed only": "المتغيّرة بس",
-    "Saved now. It starts working in an upcoming update.":
-      "انحفظ هسه. يشتغل بتحديث جاي.",
     "Welcome to Ocean": "أهلاً بيك بـ Ocean",
     "A few quick choices, about a minute. Every step can be skipped and all of it stays editable in Settings.":
       "كم اختيار سريع، حوالي دقيقة. تكدر تتخطى أي خطوة، وكل شي يبقى تكدر تعدله من الإعدادات.",
@@ -220,8 +267,6 @@
       "الخطوط والألوان المخصصة والحركة موجودة بالإعدادات > المظهر.",
     "The eye": "العين",
     "Where should the eye live?": "وين تريد العين تكون؟",
-    "Saved now. The eye itself arrives in an upcoming update.":
-      "انحفظ هسه. العين نفسها تجي بتحديث جاي.",
     "Checking macOS…": "جاري الفحص من macOS…",
     "macOS login item: on": "عنصر تسجيل الدخول بـ macOS: مفعّل",
     "macOS login item: off": "عنصر تسجيل الدخول بـ macOS: مطفي",
@@ -231,8 +276,6 @@
     "Approvals and login": "الموافقات وتسجيل الدخول",
     "How Ocean asks you before an agent acts, and whether it starts with your Mac.":
       "كيف Ocean يسألك قبل ما يسوي الوكيل شي، وإذا يشتغل مع تشغيل جهازك.",
-    "The approval choices are saved now and start working in an upcoming update. The login item is applied right away.":
-      "خيارات الموافقة تنحفظ هسه وتشتغل بتحديث جاي. عنصر تسجيل الدخول ينطبق فوراً.",
     Change: "تغيير",
     Upcoming: "قريباً",
     "All set": "تمام، خلصنا",

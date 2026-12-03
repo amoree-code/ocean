@@ -124,3 +124,46 @@ test("the event stream says ready, then queue on a change", async () => {
     await f.close();
   }
 });
+
+test("what the eye reads: runs, pause and cost, with run and pause events", async () => {
+  const f = await startFixture();
+  try {
+    const call = async (path, method = "GET") => {
+      const res = await fetch(`http://127.0.0.1:${f.port}${path}`, {
+        method,
+        headers: { authorization: `Bearer ${f.token}` },
+      });
+      return res.json();
+    };
+    const res = await fetch(`http://127.0.0.1:${f.port}/events`, {
+      headers: { authorization: `Bearer ${f.token}` },
+    });
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder();
+    let text = "";
+    const until = async (word) => {
+      while (!text.includes(word))
+        text += decoder.decode((await reader.read()).value);
+    };
+    await until("event: ready");
+
+    f.run("running");
+    await until("event: run");
+    assert.equal((await call("/runs?state=running")).runs.length, 1);
+    assert.equal(f.run("failed").state, "failed");
+    assert.equal((await call("/runs?state=running")).runs.length, 0);
+    assert.equal(f.run("done"), null);
+
+    assert.equal((await call("/pause")).paused, false);
+    assert.equal((await call("/pause", "POST")).paused, true);
+    await until("event: paused");
+    assert.equal((await call("/resume", "POST")).paused, false);
+    await until("event: resumed");
+
+    const cost = await call("/cost?days=1&by=day");
+    assert.equal(cost.groups.length, 1);
+    await reader.cancel();
+  } finally {
+    await f.close();
+  }
+});

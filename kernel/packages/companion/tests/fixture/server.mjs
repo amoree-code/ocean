@@ -1,6 +1,7 @@
 // A stand-in for the Ocean API (T-347 S6), for tests and for running the app by hand without
 // touching the real service: /overview, /queue with approve and reject in memory, /ask with its
-// 428 step, and /events (SSE). It records every request.
+// 428 step, and /events (SSE). It records every request. S7 adds what the eye reads: runs
+// (started, finished or failed from the fixture terminal), /pause and /resume, and /cost.
 //
 // The guard: it listens on a random port and refuses to run on the real service's port (from
 // bridge/state/api.json) or on the default 4747. The app's own guard (Rust, debug builds only)
@@ -76,7 +77,13 @@ const readBody = (req) =>
 
 export async function startFixture({ items = [], real = realPort() } = {}) {
   const token = randomBytes(16).toString("hex");
-  const state = { items: [...items], requests: [], decided: [] };
+  const state = {
+    items: [...items],
+    requests: [],
+    decided: [],
+    runs: [],
+    paused: false,
+  };
   const streams = new Set();
 
   const publish = (type, data) => {
@@ -118,14 +125,27 @@ export async function startFixture({ items = [], real = realPort() } = {}) {
       case "GET /queue":
         return json(res, 200, { items: state.items });
       case "GET /pause":
-        return json(res, 200, { paused: false });
+        return json(res, 200, { paused: state.paused });
+      case "POST /pause":
+      case "POST /resume":
+        state.paused = route === "POST /pause";
+        publish(state.paused ? "paused" : "resumed", { paused: state.paused });
+        return json(res, 200, { paused: state.paused });
+      case "GET /cost":
+        return json(res, 200, {
+          groups: [{ key: new Date().toISOString().slice(0, 10), cost: 0.42 }],
+        });
       case "GET /actions":
       case "GET /rules":
       case "GET /profiles":
       case "GET /schedule":
         return json(res, 200, { items: [] });
-      case "GET /runs":
-        return json(res, 200, { runs: [] });
+      case "GET /runs": {
+        const want = url.searchParams.get("state");
+        return json(res, 200, {
+          runs: state.runs.filter((r) => !want || r.state === want),
+        });
+      }
       case "POST /ask": {
         if (typeof body?.prompt !== "string" || !body.prompt.trim())
           return json(res, 400, { error: "prompt is required" });
@@ -163,6 +183,31 @@ export async function startFixture({ items = [], real = realPort() } = {}) {
       state.items.push(item);
       publish("queue", { id: item.actionId, decision: "queued" });
       return item;
+    },
+    // A run moves: "running" starts a new one, "done" or "failed" ends the oldest running one.
+    run(next) {
+      let run;
+      if (next === "running") {
+        counter += 1;
+        run = {
+          runId: `fixture-run-${counter}`,
+          label: `fixture run ${counter}`,
+          profile: "fixture",
+          state: "running",
+        };
+        state.runs.push(run);
+      } else {
+        run = state.runs.find((r) => r.state === "running");
+        if (!run) return null;
+        run.state = next;
+      }
+      publish("run", {
+        runId: run.runId,
+        state: run.state,
+        source: "fixture",
+        profile: run.profile,
+      });
+      return run;
     },
     async close() {
       for (const res of streams) res.end();

@@ -146,8 +146,22 @@
   });
   window.addEventListener("focus", () => input?.focus());
 
+  // The eye's panel opens the bar with the question already typed. Nothing is sent.
+  function prefill(value) {
+    const text = A.cleanPrompt(value?.text);
+    if (!text) return;
+    prompt = text;
+    state = { kind: "idle" };
+    render();
+    input?.focus();
+  }
+
   U.onChange(() => render());
   U.start()
-    .then(render)
+    .then(async () => {
+      render();
+      await U.listen("summon-prefill", (event) => prefill(event.payload));
+      prefill(await U.invoke("window_payload", { label: "summon" }));
+    })
     .catch((e) => U.log(`summon fatal: ${e?.stack || e}`));
 })();

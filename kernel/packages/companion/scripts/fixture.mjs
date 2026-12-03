@@ -4,7 +4,7 @@
 //   node packages/companion/scripts/fixture.mjs --launch  also start the debug binary against it
 //
 // Then type in this terminal: `add` queues a safe item, `risky` an irreversible money item,
-// `list` shows what the app called. Nothing here reaches the real service: the fixture refuses
+// `run` starts a run, `done` / `fail` ends it, `list` shows what the app called. Nothing here reaches the real service: the fixture refuses
 // the real port, and the debug app refuses it too. Use an isolated HOME so settings stay apart.
 import { spawn } from "node:child_process";
 import { mkdirSync } from "node:fs";
@@ -63,9 +63,14 @@ input.on("line", (line) => {
         }),
       ).actionId,
     );
-  else if (word === "list")
+  else if (word === "run" || word === "done" || word === "fail") {
+    const run = fixture.run(
+      { run: "running", done: "done", fail: "failed" }[word],
+    );
+    console.log(run ? `${run.runId} ${run.state}` : "no run is running");
+  } else if (word === "list")
     for (const r of fixture.state.requests)
       console.log(r.method, r.path, r.body ? JSON.stringify(r.body) : "");
-  else if (word) console.log("commands: add, risky, list");
+  else if (word) console.log("commands: add, risky, run, done, fail, list");
 });
 process.on("SIGINT", () => fixture.close().then(() => process.exit(0)));

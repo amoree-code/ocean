@@ -74,20 +74,7 @@
   const presetById = (id) => PRESETS.find((p) => p.id === id) || null;
 
   // Settings the flow stores but nothing acts on yet. The screens say so.
-  const PENDING = new Set([
-    "presence.mode",
-    "presence.size",
-    "presence.corner",
-    "presence.hideInFullscreen",
-    "approvals.card",
-    "approvals.banner",
-    "approvals.quiet",
-    "approvals.quietFrom",
-    "approvals.quietTo",
-    "approvals.confirm",
-    "voice.speak",
-    "voice.listen",
-  ]);
+  const PENDING = new Set(["voice.speak", "voice.listen"]);
 
   // A stored step (it may come from a newer build, or from a step that is not available yet)
   // resolves to the first available step at or after it, never past the last one.
