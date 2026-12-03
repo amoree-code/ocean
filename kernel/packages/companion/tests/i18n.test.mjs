@@ -38,7 +38,20 @@ export function uiStrings() {
   // The recorder shows these through T(variable): the problems and the macOS shortcut names.
   for (const b of ["KeyA", "Command+Nope"]) add(K.problem(b));
   for (const name of Object.values(K.SYSTEM)) add(name);
-  for (const file of ["settings-ui.js", "onboarding-ui.js"]) {
+  // Shown through T(variable) in the approval card and the summon bar.
+  const A = require("../web/approvals-core.js");
+  for (const r of A.risks({
+    action: { money: true, newRecipient: true, confidence: 0 },
+  }))
+    add(r);
+  add(A.askStep({ ok: false, status: 0 }).message);
+  for (const file of [
+    "settings-ui.js",
+    "onboarding-ui.js",
+    "summon-ui.js",
+    "card-ui.js",
+    "main.js",
+  ]) {
     const src = readFileSync(
       new URL(`../web/${file}`, import.meta.url),
       "utf8",

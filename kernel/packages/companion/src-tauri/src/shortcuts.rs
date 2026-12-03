@@ -12,12 +12,17 @@ use tauri_plugin_global_shortcut::Shortcut;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Action {
     ToggleDashboard,
+    Summon,
+    NextApproval,
 }
 
 /// Global commands that ship now: setting id, default binding, action. The web registry holds the
 /// same defaults (`web/shortcuts-core.js`).
-pub const COMMANDS: &[(&str, &str, Action)] =
-    &[("shortcuts.toggleDashboard", "Control+Alt+KeyO", Action::ToggleDashboard)];
+pub const COMMANDS: &[(&str, &str, Action)] = &[
+    ("shortcuts.toggleDashboard", "Control+Alt+KeyO", Action::ToggleDashboard),
+    ("shortcuts.summon", "Control+Alt+KeyK", Action::Summon),
+    ("shortcuts.nextApproval", "", Action::NextApproval),
+];
 
 pub const DASHBOARD_ID: &str = "shortcuts.toggleDashboard";
 
@@ -189,6 +194,7 @@ mod tests {
             Ok(())
         }
     }
+    const SUMMON: &str = "Control+Alt+KeyK";
     fn id(binding: &str) -> u32 {
         parse(binding).unwrap().id()
     }
@@ -230,11 +236,11 @@ mod tests {
         assert_eq!(b.action_for(&parse("Control+Alt+KeyO").unwrap()), Some(Action::ToggleDashboard));
 
         assert!(b.sync(&fake, &values(&[(DASHBOARD_ID, "Command+F2")])).is_empty());
-        assert_eq!(*fake.held.borrow(), BTreeSet::from([id("Command+F2")]));
+        assert_eq!(*fake.held.borrow(), BTreeSet::from([id("Command+F2"), id(SUMMON)]));
         assert_eq!(b.action_for(&parse("Control+Alt+KeyO").unwrap()), None);
 
         assert!(b.sync(&fake, &values(&[(DASHBOARD_ID, "")])).is_empty());
-        assert!(fake.held.borrow().is_empty());
+        assert_eq!(*fake.held.borrow(), BTreeSet::from([id(SUMMON)]));
         assert!(!b.is_active(DASHBOARD_ID));
     }
 
@@ -245,7 +251,7 @@ mod tests {
         b.sync(&fake, &Map::new());
         let failed = b.sync(&fake, &values(&[(DASHBOARD_ID, "Command+F2")]));
         assert_eq!(failed.keys().collect::<Vec<_>>(), [DASHBOARD_ID]);
-        assert_eq!(*fake.held.borrow(), BTreeSet::from([id("Control+Alt+KeyO")]));
+        assert_eq!(*fake.held.borrow(), BTreeSet::from([id("Control+Alt+KeyO"), id(SUMMON)]));
         assert!(b.is_active(DASHBOARD_ID));
         assert_eq!(b.snapshot()["failed"][DASHBOARD_ID], "taken");
         // A later good binding clears the failure.
@@ -262,10 +268,24 @@ mod tests {
         assert!(fake.held.borrow().is_empty());
         assert!(!b.is_active(DASHBOARD_ID));
         b.set_paused(&fake, false);
-        assert_eq!(*fake.held.borrow(), BTreeSet::from([id("Control+Alt+KeyO")]));
+        assert_eq!(*fake.held.borrow(), BTreeSet::from([id("Control+Alt+KeyO"), id(SUMMON)]));
         // A save while paused resumes first, then applies the new keys.
         b.set_paused(&fake, true);
         b.sync(&fake, &values(&[(DASHBOARD_ID, "Command+F4")]));
-        assert_eq!(*fake.held.borrow(), BTreeSet::from([id("Command+F4")]));
+        assert_eq!(*fake.held.borrow(), BTreeSet::from([id("Command+F4"), id(SUMMON)]));
+    }
+
+    #[test]
+    fn summon_is_on_and_next_approval_is_off_by_default() {
+        let fake = Fake::default();
+        let b = Bindings::default();
+        b.sync(&fake, &Map::new());
+        assert_eq!(b.action_for(&parse(SUMMON).unwrap()), Some(Action::Summon));
+        assert!(!b.is_active("shortcuts.nextApproval"));
+        b.sync(&fake, &values(&[("shortcuts.nextApproval", "Control+Alt+KeyJ")]));
+        assert_eq!(
+            b.action_for(&parse("Control+Alt+KeyJ").unwrap()),
+            Some(Action::NextApproval)
+        );
     }
 }

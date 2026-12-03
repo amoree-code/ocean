@@ -55,6 +55,8 @@ pub struct Hub {
     token: Mutex<Option<String>>,
     state: Mutex<HubState>,
     call: ureq::Agent,
+    /// `POST /ask` waits for the whole run; the service stops it at 15 minutes.
+    ask: ureq::Agent,
     stream: ureq::Agent,
 }
 
@@ -68,6 +70,10 @@ pub fn valid_path(path: &str) -> bool {
         && !path.starts_with("//")
         && path.len() <= 2048
         && !path.chars().any(|c| c.is_control() || c.is_whitespace() || c == '\\')
+}
+
+fn is_ask(path: &str, method: &str) -> bool {
+    method == "POST" && (path == "/ask" || path.starts_with("/ask?"))
 }
 
 pub fn valid_method(method: &str) -> bool {
@@ -87,6 +93,10 @@ impl Hub {
             call: ureq::AgentBuilder::new()
                 .timeout_connect(Duration::from_secs(3))
                 .timeout(Duration::from_secs(15))
+                .build(),
+            ask: ureq::AgentBuilder::new()
+                .timeout_connect(Duration::from_secs(3))
+                .timeout(Duration::from_secs(16 * 60))
                 .build(),
             // The server sends a keep-alive every 25 s; 70 s of silence means the link is dead.
             stream: ureq::AgentBuilder::new()
@@ -116,6 +126,9 @@ impl Hub {
     }
 
     fn token(&self) -> Option<String> {
+        if let Some(target) = discovery::test_target() {
+            return Some(target.token);
+        }
         let mut cached = lock(&self.token);
         if cached.is_none() {
             *cached = keychain::read_token();
@@ -131,7 +144,7 @@ impl Hub {
         let port = discovery::port();
         let address = std::net::SocketAddr::from(([127, 0, 0, 1], port));
         Probe {
-            api_json: discovery::api_json_exists(),
+            api_json: discovery::test_target().is_some() || discovery::api_json_exists(),
             port,
             token: self.token().is_some(),
             reachable: std::net::TcpStream::connect_timeout(&address, Duration::from_secs(1)).is_ok(),
@@ -152,7 +165,8 @@ impl Hub {
                 return ApiResult::failed(0);
             };
             let url = format!("http://127.0.0.1:{}{}", discovery::port(), path);
-            match send(&self.call, &url, method, &token, body.as_ref()) {
+            let agent = if is_ask(path, method) { &self.ask } else { &self.call };
+            match send(agent, &url, method, &token, body.as_ref()) {
                 Ok((401, _)) if attempt == 0 => self.forget_token(),
                 Ok((status, text)) => {
                     return ApiResult {
@@ -282,7 +296,15 @@ fn read_stream(app: &AppHandle, hub: &Hub, response: ureq::Response) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::{valid_method, valid_path};
+    use super::{is_ask, valid_method, valid_path};
+
+    #[test]
+    fn only_post_ask_gets_the_long_timeout() {
+        assert!(is_ask("/ask", "POST"));
+        assert!(!is_ask("/ask", "GET"));
+        assert!(!is_ask("/asking", "POST"));
+        assert!(!is_ask("/queue", "POST"));
+    }
 
     #[test]
     fn only_local_absolute_paths_pass() {

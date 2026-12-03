@@ -69,15 +69,16 @@ test("conflicts look only at other shipped commands", () => {
     toggleDashboard: "Command+KeyJ",
     openSettings: "Command+Comma",
     summon: "Command+KeyJ",
+    palette: "Command+KeyJ",
   };
   const bindingFor = (c) => values[c] ?? "";
   assert.deepEqual(K.conflicts("cycleTheme", "Command+KeyJ", bindingFor), [
     "toggleDashboard",
+    "summon",
   ]);
-  assert.deepEqual(
-    K.conflicts("toggleDashboard", "Command+KeyJ", bindingFor),
-    [],
-  ); // summon does not ship
+  assert.deepEqual(K.conflicts("toggleDashboard", "Command+KeyJ", bindingFor), [
+    "summon",
+  ]); // the palette does not ship yet, so it is not counted
   assert.deepEqual(K.conflicts("cycleTheme", "", bindingFor), []);
   assert.equal(K.canKeepBoth("cycleTheme", "customize"), true);
   assert.equal(K.canKeepBoth("cycleTheme", "toggleDashboard"), false);
@@ -102,7 +103,8 @@ test("registry: one entry per command, unshipped ones hidden, sections by scope"
   }
   const found = S.search("shortcut", {}).map((d) => d.id);
   assert.ok(found.includes("shortcuts.toggleDashboard"));
-  assert.ok(!found.includes("shortcuts.summon"));
+  assert.ok(found.includes("shortcuts.summon"));
+  assert.ok(!found.includes("shortcuts.palette"));
 });
 
 test("coerce keeps usable bindings, normalizes, allows off, drops the rest", () => {

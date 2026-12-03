@@ -63,9 +63,10 @@
       id: "summon",
       scope: "global",
       default: "Control+Alt+KeyK",
-      ships: false,
+      ships: true,
       label: "Open the summon bar",
-      description: "",
+      description:
+        "Ask Ocean from any app. It tells you which profile would run, and runs only when you press Run.",
     },
     {
       id: "eye",
@@ -79,9 +80,10 @@
       id: "nextApproval",
       scope: "global",
       default: "",
-      ships: false,
+      ships: true,
       label: "Focus the next approval",
-      description: "",
+      description:
+        "Brings up the approval card with the keys on it, even when it was closed.",
     },
     {
       id: "approve",

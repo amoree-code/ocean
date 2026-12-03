@@ -230,6 +230,40 @@ fn snippets_open(app: AppHandle) -> Result<String, String> {
     Ok(dir.display().to_string())
 }
 
+// Window commands are async: a sync command runs on the main thread, and building a window there
+// from a command never finished (the card did not appear; seen on macOS, S6).
+
+/// The summon bar and the approval card hide themselves (Esc, a click elsewhere, Close).
+#[tauri::command]
+async fn window_hide(app: AppHandle, label: String) {
+    if label == windows::SUMMON || label == windows::CARD {
+        windows::hide(&app, &label);
+    }
+}
+
+#[tauri::command]
+async fn card_show(app: AppHandle, focus: bool) {
+    windows::show_card(&app, focus);
+}
+
+#[tauri::command]
+async fn dashboard_show(app: AppHandle) {
+    windows::show_dashboard(&app);
+}
+
+/// The fallback banner. It carries no buttons: it only says to open Ocean (the click round-trip
+/// of notification actions is not verified, plan section 6).
+#[tauri::command]
+fn notify_banner(app: AppHandle, title: String, body: String) -> Result<(), String> {
+    use tauri_plugin_notification::NotificationExt;
+    app.notification()
+        .builder()
+        .title(log::clean(&title, 80))
+        .body(log::clean(&body, 200))
+        .show()
+        .map_err(|e| e.to_string())
+}
+
 #[tauri::command]
 fn mounted(state: State<'_, watchdog::Mounted>) {
     state.set();
@@ -258,11 +292,14 @@ pub fn run() {
                     }
                     match app.state::<shortcuts::Bindings>().action_for(shortcut) {
                         Some(shortcuts::Action::ToggleDashboard) => windows::toggle_dashboard(app),
+                        Some(shortcuts::Action::Summon) => windows::toggle_summon(app),
+                        Some(shortcuts::Action::NextApproval) => windows::show_card(app, true),
                         None => {}
                     }
                 })
                 .build(),
         )
+        .plugin(tauri_plugin_notification::init())
         .manage(hub.clone())
         .manage(watchdog::Mounted::default())
         .manage(shortcuts::Bindings::default())
@@ -285,7 +322,11 @@ pub fn run() {
             snippet_read,
             snippets_open,
             shortcuts_state,
-            shortcuts_recording
+            shortcuts_recording,
+            window_hide,
+            card_show,
+            dashboard_show,
+            notify_banner
         ])
         // Closing the window hides it: the app lives in the menu bar. Quit is in the tray menu.
         .on_window_event(|window, event| {
@@ -299,6 +340,11 @@ pub fn run() {
                 log::init(dir);
             }
             log::line("start");
+            if let Some(target) = discovery::test_target() {
+                log::line(&format!("test target: fixture on port {}", target.port));
+            } else if discovery::test_target_refused() {
+                log::line("test target refused: it is the real service's port, or incomplete");
+            }
             let store = settings::Settings::open(&app.path().app_data_dir()?);
             let values = store.values();
             app.manage(store);
