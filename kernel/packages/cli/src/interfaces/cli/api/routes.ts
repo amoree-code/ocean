@@ -41,6 +41,7 @@ import {
   openSessionStoreReadOnly,
 } from "@ocean/work/sessions/session-store.js";
 import { listTasksForFolder } from "@ocean/work/tasks/list-tasks.js";
+import { workspaceOverview } from "@ocean/work/tasks/overview.js";
 import {
   createGatewayHandler,
   unscopedGatewayToken,
@@ -359,6 +360,14 @@ export function apiRoutes(options: {
           );
         }
       },
+    },
+    {
+      // Every project's tasks (no goal text), the project count and a year of note activity:
+      // what the Home dashboard reads from the vault, for clients that have no vault.
+      method: "GET",
+      path: "/overview",
+      scope: "read",
+      handler: async () => ok(await workspaceOverview()),
     },
     {
       method: "GET",
