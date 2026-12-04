@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.8.0
+
+- feat(companion): voice benchmark (no UI) that records the owner's sentences and measures four local Whisper models and the system voices, so the default voice packs come from measurements: the Iraqi dialect model for Arabic, turbo for English (#397)
+
 ## 3.7.0
 
 - feat(companion): the eye, a floating presence that shows Ocean's state (needs you, working, paused, error, offline), a hover peek, a click panel to approve, reject or ask, bubbles for new items and finished runs, drag and snap, and Settings > The eye (#396)

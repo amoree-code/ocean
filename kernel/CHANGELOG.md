@@ -7,6 +7,8 @@ with `!` (`feat!: …`). Each push to `main` releases what is under Unreleased (
 
 ## Unreleased
 
+## 3.8.0 (2026-12-04)
+
 - feat(companion): voice benchmark (no UI) that records the owner's sentences and measures four local Whisper models and the system voices, so the default voice packs come from measurements: the Iraqi dialect model for Arabic, turbo for English (#397)
 
 ## 3.7.0 (2026-12-03)
