@@ -1,0 +1,85 @@
+{
+  "note": "Read each line the way you would say it to Ocean. Iraqi lines in your own dialect; if a word comes out differently, say it your way and fix the text here before scoring.",
+  "sentences": [
+    { "id": "irq-01", "kind": "iraqi", "text": "شنو عندي مهام اليوم؟" },
+    { "id": "irq-02", "kind": "iraqi", "text": "ذكرني باچر الصبح أتصل بأحمد." },
+    { "id": "irq-03", "kind": "iraqi", "text": "اكو شي لازم أوافق عليه هسه؟" },
+    {
+      "id": "irq-04",
+      "kind": "iraqi",
+      "text": "خلي الشغلة هاي لبعدين، هسه مشغول."
+    },
+    {
+      "id": "irq-05",
+      "kind": "iraqi",
+      "text": "شكد صرفنا على الخدمة هذا الشهر؟"
+    },
+    { "id": "irq-06", "kind": "iraqi", "text": "لا تسوي أي شي قبل ما تسألني." },
+    { "id": "irq-07", "kind": "iraqi", "text": "وين وصلت المهمة مال التطبيق؟" },
+    {
+      "id": "msa-01",
+      "kind": "msa",
+      "text": "ما هي المهام المتبقية لهذا الأسبوع؟"
+    },
+    {
+      "id": "msa-02",
+      "kind": "msa",
+      "text": "يرجى إرسال التقرير إلى الفريق قبل نهاية اليوم."
+    },
+    {
+      "id": "msa-03",
+      "kind": "msa",
+      "text": "أريد مراجعة الطلبات التي تنتظر الموافقة."
+    },
+    { "id": "msa-04", "kind": "msa", "text": "أوقف التشغيل مؤقتا حتى أعود." },
+    { "id": "msa-05", "kind": "msa", "text": "اعرض لي آخر الأخطاء في السجل." },
+    { "id": "en-01", "kind": "en", "text": "What's on my list for today?" },
+    {
+      "id": "en-02",
+      "kind": "en",
+      "text": "Approve the first item and skip the rest."
+    },
+    {
+      "id": "en-03",
+      "kind": "en",
+      "text": "Remind me tomorrow morning to review the pull request."
+    },
+    { "id": "en-04", "kind": "en", "text": "How much did the last run cost?" },
+    {
+      "id": "mix-01",
+      "kind": "mixed",
+      "text": "سوي deploy للـ staging بعد ما يخلص الـ build."
+    },
+    {
+      "id": "mix-02",
+      "kind": "mixed",
+      "text": "شوف الـ pull request الجديد وكلي إذا الـ tests نجحت."
+    },
+    {
+      "id": "mix-03",
+      "kind": "mixed",
+      "text": "Send the report بس قبلها خليني أشوفه."
+    },
+    {
+      "id": "mix-04",
+      "kind": "mixed",
+      "text": "افتح الـ settings وطفي الـ notifications."
+    }
+  ],
+  "speak": [
+    { "id": "say-ar-1", "lang": "ar", "text": "عندك شغلة تنتظر موافقتك." },
+    { "id": "say-ar-2", "lang": "ar", "text": "خلص التشغيل، كلشي تمام." },
+    {
+      "id": "say-ar-3",
+      "lang": "ar",
+      "text": "صار خطأ بالتشغيل، تريد تشوف السبب؟"
+    },
+    { "id": "say-en-1", "lang": "en", "text": "One item needs you." },
+    { "id": "say-en-2", "lang": "en", "text": "The run finished." },
+    {
+      "id": "say-en-3",
+      "lang": "en",
+      "text": "The run failed. Want to see why?"
+    }
+  ]
+}
