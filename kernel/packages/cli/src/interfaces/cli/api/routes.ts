@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import type { RuntimeEvent } from "@ocean/core/domain/process-events.js";
 import {
   profileCatalog,
   sessionProfile,
@@ -12,6 +13,7 @@ import {
   resolveQueued,
 } from "@ocean/work/runs/decision/ledger.js";
 import {
+  isPaused,
   liftProfile,
   pause,
   pauseState,
@@ -54,6 +56,14 @@ import {
 import { spendCapStatus } from "../../../application/spend/spend-caps.js";
 import { defaultAgentRuntime } from "../../../composition/runtime.js";
 import { serviceStatus } from "../../../infrastructure/process/service.js";
+import { finalText } from "../../../infrastructure/providers/session-facts-completer.js";
+import {
+  TALK_HISTORY_MAX,
+  TALK_TEXT_MAX,
+  type Talk,
+  type TalkTurn,
+  talkCompleter,
+} from "../../../infrastructure/providers/talk-completer.js";
 import { costReport } from "../cost-command.js";
 import { readSavedHealth } from "../health/health-report.js";
 import { fireTrigger, retryInBackground } from "../workflows-runtime.js";
@@ -70,6 +80,7 @@ const bad = (status: number, error: string, extra: object = {}) => ({
 
 const PROMPT_MAX = 8_000;
 const ASK_TIMEOUT_MS = 15 * 60_000;
+const ASK_ANSWER_MAX = 4000;
 
 function intParam(
   value: string | null,
@@ -234,9 +245,11 @@ async function ask(body: unknown, caller: string) {
       why: routed.why,
     });
   const sessionId = randomUUID();
+  const events: RuntimeEvent[] = [];
   const session = await runAgent(
     {
       sessionId,
+      onEvent: (event) => events.push(event),
       profileName: profile,
       prompt: input.prompt,
       cwd,
@@ -259,7 +272,44 @@ async function ask(body: unknown, caller: string) {
     },
     defaultAgentRuntime,
   );
-  return ok({ sessionId: session.sessionId, status: session.status, profile });
+  // The agent's last words, for a caller that says them (the companion's voice approval).
+  const answer = finalText(events)?.trim().slice(0, ASK_ANSWER_MAX) || null;
+  return ok({
+    sessionId: session.sessionId,
+    status: session.status,
+    profile,
+    answer,
+  });
+}
+
+// One spoken turn with the companion (T-347 S7v talk). A bare model call with no tools: it
+// cannot change anything, so unlike /ask it needs no approval. An instruction to act comes back
+// as `action` for the caller to send through /ask. Pause stops it like any model call.
+async function talk(body: unknown, run: Talk) {
+  const input = (body ?? {}) as { text?: unknown; history?: unknown };
+  if (typeof input.text !== "string" || !input.text.trim())
+    return bad(400, "text is required");
+  if (input.text.length > TALK_TEXT_MAX) return bad(413, "Text too large");
+  if (input.history !== undefined && !Array.isArray(input.history))
+    return bad(400, "history must be a list");
+  const history: TalkTurn[] = [];
+  for (const turn of (input.history ?? []) as unknown[]) {
+    const t = turn as { role?: unknown; text?: unknown };
+    if (
+      (t?.role !== "user" && t?.role !== "ocean") ||
+      typeof t.text !== "string" ||
+      t.text.length > TALK_TEXT_MAX
+    )
+      return bad(400, "history turns are { role: user|ocean, text }");
+    history.push({ role: t.role, text: t.text });
+  }
+  if (isPaused()) return bad(423, "Ocean is paused");
+  const reply = await run({
+    text: input.text.trim(),
+    history: history.slice(-TALK_HISTORY_MAX),
+  });
+  if (!reply.ok) return bad(502, "No answer", { reason: reply.reason });
+  return ok({ say: reply.say, action: reply.action, risky: reply.risky });
 }
 
 const TRIGGER_NAME = /^[a-z0-9][a-z0-9._-]*$/;
@@ -282,7 +332,9 @@ function accepted(event: Parameters<typeof fireTrigger>[0]) {
 export function apiRoutes(options: {
   events: EventHub;
   gatewayToken?: string;
+  talk?: Talk;
 }): ApiRoute[] {
+  const talkWith = options.talk ?? talkCompleter();
   const routes: ApiRoute[] = [
     {
       method: "GET",
@@ -600,6 +652,12 @@ export function apiRoutes(options: {
       path: "/ask",
       scope: "act",
       handler: ({ body, caller }) => ask(body, caller),
+    },
+    {
+      method: "POST",
+      path: "/talk",
+      scope: "act",
+      handler: ({ body }) => talk(body, talkWith),
     },
   ];
   // The webhook gateway keeps its own tokens and its profile scopes: `own` auth.

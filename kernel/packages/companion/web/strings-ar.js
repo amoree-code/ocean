@@ -86,6 +86,7 @@
     "A run failed": "تشغيل فشل",
     Listening: "دا يسمع",
     Speaking: "دا يحجي",
+    Thinking: "دا يفكر",
     "Needs you": "يحتاجك",
     Working: "دا يشتغل",
     Idle: "مرتاح",
@@ -317,8 +318,8 @@
     "Ocean is not reachable": "ما گدرنا نوصل لـ Ocean",
     "ASK OCEAN": "اطلب من Ocean",
     Close: "سدّ",
-    "What should Ocean do? Enter sends, Esc closes.":
-      "شنو تريد Ocean يسوي؟ زر الإدخال يرسل، والهروب يسد.",
+    "Ask or tell Ocean. Enter sends, Esc closes.":
+      "اسأل Ocean أو گله شنو يسوي. زر الإدخال يرسل، والهروب يسد.",
     Request: "الطلب",
     "Asking Ocean…": "دا نسأل Ocean…",
     RUN: "شغّل",
@@ -379,6 +380,48 @@
     "Stop and show the text": "وگّف وطلّع النص",
     "Listen to me": "اسمعني",
     "Turning speech into text…": "دا أحوّل الحچي لنص…",
+    "Wake word: say Ocean": "كلمة التنبيه: گول Ocean",
+    "Say Ocean (or أوشن) and then your request, no keys. The microphone stays open while this is on, so macOS shows its orange dot. The audio is checked on this Mac only, is not saved and is not sent. Needs The eye listens on.":
+      "گول أوشن وبعدها طلبك، بدون مفاتيح. المايكروفون يبقى مفتوح طول ما هذا شغّال، فـ macOS يبيّن النقطة البرتقالية. الصوت ينفحص على هذا الماك بس، وما ينحفظ وما ينرسل. لازم يكون الاستماع شغّال.",
+    "Answer right away": "جاوب فوراً",
+    "Let me check the text first": "خليني أراجع النص أول",
+    "When you stop talking": "من تخلص حچي",
+    "Right away: Ocean answers aloud beside the eye, and anything that would change something still waits for your approval. Check first: the text opens in the summon bar.":
+      "فوراً: Ocean يجاوبك بصوت جنب العين، وأي شي يغيّر شي يبقى ينتظر موافقتك. أراجع أول: النص يطلع بشريط الطلب.",
+    "Thinking…": "دا يفكر…",
+    "APPROVE TO RUN": "وافق وشغّل",
+    "Keep listening after an answer": "ضل اسمع بعد الجواب",
+    "After you ask once (keys or the wake word), the eye listens for your next sentence without keys, and a spoken yes runs a safe action it offered. Say thanks or خلصنا to finish, or stay quiet for 20 seconds. The microphone dot shows while it listens.":
+      "بعد ما تسأل مرة وحدة (بالمفاتيح أو بكلمة التنبيه)، العين تسمع جملتك الجاية بلا مفاتيح، وإذا گلت إي تشغّل الشغلة الآمنة اللي عرضتها. گول شكراً أو خلصنا حتى تخلّص، أو اسكت 20 ثانية. نقطة المايك تبين طول ما هي تسمع.",
+    "On it.": "تمام، دا أسويها.",
+    "Okay, I won't.": "زين، ما أسويها.",
+    "Okay, talk later.": "تمام، نحچي بعدين.",
+    "Done.": "خلصت.",
+    "It did not work.": "ما زبطت.",
+    "This one needs your hand: press Approve.": "هاي تحتاج إيدك: اضغط وافق.",
+    "Listening. Say thanks to finish.": "دا أسمعك. گول شكراً حتى نخلّص.",
+    "Ocean could not reach the model. Sign in to Claude Code.":
+      "Ocean ما گدر يوصل للنموذج. سجّل دخول بكلود كود.",
+    "The answer took too long.": "الجواب تأخر هواية.",
+    "Claude Code is not installed.": "كلود كود مو منصّب.",
+    "This Ocean is too old to talk. Update it and restart the service.":
+      "هذا Ocean قديم ما يحچي. حدّثه وأعد تشغيل الخدمة.",
+    "No answer came back.": "ما رجع جواب.",
+    "The eye's voice": "صوت العين",
+    "The eye says its bubbles aloud with this Mac's own voices. Nothing is downloaded or sent. A line with Arabic and English is read by both voices in turn.":
+      "العين تگول فقاعاتها بصوت، بأصوات الماك نفسه. ما ينزل شي وما ينرسل شي. السطر اللي بيه عربي وإنگليزي يقراه الصوتين بالدور.",
+    "Arabic voice": "الصوت العربي",
+    "The Mac's Arabic voices speak Modern Standard Arabic; an Iraqi voice comes later as a pack.":
+      "أصوات الماك العربية تحچي فصحى، والصوت العراقي يجي بعدين كحزمة.",
+    "English voice": "الصوت الإنگليزي",
+    Speed: "السرعة",
+    Volume: "علو الصوت",
+    "Of the Mac's own volume.": "من علو صوت الماك نفسه.",
+    "Try the voice": "جرّب الصوت",
+    "Works even while speaking is off.": "يشتغل حتى لو الحچي مطفي.",
+    "Say something": "گول شي",
+    "Hello, I am Ocean. This is how I sound. Two items need you.":
+      "هلو، آني أوشن. هيچ صوتي. عدك شغلتين تنتظرك.",
   };
   if (typeof module !== "undefined" && module.exports) module.exports = t;
   else globalThis.OceanStringsAr = t;

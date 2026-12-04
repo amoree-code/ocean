@@ -48,6 +48,8 @@ export function uiStrings() {
   // The eye's states and bubbles, shown through T(variable).
   const P = require("../web/presence-core.js");
   for (const label of Object.values(P.LABELS)) add(label);
+  // Talk errors, shown through T(variable).
+  for (const m of require("../web/talk-core.js").MESSAGES) add(m);
   const live = { connection: "live" };
   for (const b of [
     P.bubbleForHub({ ...live, needs_you: 0 }, { ...live, needs_you: 1 }),

@@ -12,7 +12,7 @@
   // The eye's state, first match wins. Honesty rule (plan 5.2): when the service cannot be
   // reached the eye says so; it never shows a calm idle eye on stale data.
   //   hub: { connection, needs_you, paused, running } as the Rust hub sends it
-  //   local: { listening, speaking, failedAt, now }
+  //   local: { listening, speaking, thinking, failedAt, now }
   function eyeState(hub, local = {}) {
     const connection = hub?.connection;
     if (connection === "offline" || connection === "no_token")
@@ -25,6 +25,7 @@
       return { state: "error", count };
     if (local.listening) return { state: "listening", count };
     if (local.speaking) return { state: "speaking", count };
+    if (local.thinking) return { state: "thinking", count };
     if (count > 0) return { state: "needs-you", count };
     if ((hub.running ?? 0) > 0) return { state: "working", count };
     return { state: "idle", count };
@@ -38,6 +39,7 @@
     error: "A run failed",
     listening: "Listening",
     speaking: "Speaking",
+    thinking: "Thinking",
     "needs-you": "Needs you",
     working: "Working",
     idle: "Idle",

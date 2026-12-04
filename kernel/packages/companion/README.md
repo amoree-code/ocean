@@ -59,7 +59,7 @@ Logs: `companion.log` in the app log folder (rotated at 512 KB).
   approvals and login, summary with Change links. Every step is skippable with Back, resumable
   through `onboarding.step`, and "Run setup again" in Settings > General restarts it. System values
   (the login item) are applied only on entering the approvals step and read back from macOS.
-  Voice, presence and approval choices are stored only; the UI says they start in a later update.
+  Voice, presence and approval choices take effect at once.
 - Arabic (`web/i18n.js`, `web/strings-ar.js`): the UI text is keyed by the English string; a
   language switch mirrors the settings panel and setup flow (`dir=rtl`), never the dashboard.
   `tests/i18n.test.mjs` fails on a missing or stale entry. The Arabic wording is Iraqi-leaning and
@@ -192,3 +192,78 @@ memory and is dropped once the text is out (`src-tauri/src/voice.rs`).
 
 Measured on an M1 Pro: first load about 1 to 10 s, then about 0.9 s (English, Turbo) and 1.2 s
 (an Arabic sentence, dialect pack) per clip.
+
+## Speaking (S7v speak)
+
+With The eye speaks on, the eye says its bubbles aloud through macOS `say` with the voices
+already on this Mac: nothing is downloaded and nothing is sent (`src-tauri/src/speech.rs`).
+
+- Voices: Majed for Arabic and Samantha for English by default (S7v-0: about 0.8 s and 0.9 s to
+  speak). Settings > Voice lists the Mac's own voices for each language, with speed, volume and
+  Say something to try it while speaking is off.
+- A line that mixes Arabic and English is cut into runs by script, and each run is read by its
+  own voice, in order. Digits and spaces go with the words that follow them; a line with no
+  letters is read in the UI language.
+- A new line stops the one being said, and so do the talk keys and quitting. `[[...]]` in the
+  text is removed so a line cannot change how `say` speaks.
+- Bubbles keep their existing rules: which events speak, at most one every N seconds, quiet
+  hours. The Mac's Arabic voices speak Modern Standard Arabic; an Iraqi voice (Habibi IRQ) is a
+  later pack.
+
+## Talking (S7v talk)
+
+Speech and typing both reach a spoken answer with no queue in between.
+
+- `POST /talk` (kernel, `packages/cli/src/infrastructure/providers/talk-completer.ts`): one
+  bare model turn, the same isolation as fact capture (no tools, no MCP, no hooks, nothing kept
+  by the client), Haiku by default (`OCEAN_TALK_MODEL` overrides). Body `{ text, history }`
+  with up to 12 earlier turns; reply `{ say, action, risky }`. Because it cannot change anything it
+  needs no approval, but it stops while Ocean is paused. An instruction to act comes back as
+  `action`, and the companion offers Approve to run, which goes through `POST /ask` with its
+  usual approval.
+- Voice: when you let go of the talk keys the text goes to `/talk` at once (Settings > Voice >
+  When you stop talking; the other choice opens the summon bar first). The eye shows Listening,
+  Thinking, then Speaking with the pupil moving; the answer is shown beside it and said aloud
+  even when "The eye speaks" is off, because you started the conversation. The talk keys stop
+  it.
+- Typing: the summon bar sends to `/talk` too and shows the answer under your line.
+- The conversation lives in the window that holds it (the eye for voice, the bar for typing)
+  and starts over after ten minutes of quiet.
+
+## Wake word (S7v wake)
+
+With Settings > Voice > Wake word on (and The eye listens on), saying Ocean or أوشن starts a
+turn without the keys (`src-tauri/src/wake.rs`).
+
+- The microphone is read continuously. A loudness gate cuts it into utterances; each one's first
+  three seconds go through the Small pack, and only an utterance that starts with the name (a
+  greeting may come first) goes on to the routed pack. "Ocean, what is due today" is one breath;
+  a bare "Ocean" arms the next sentence for six seconds.
+- Audio stays in memory, only while someone is talking, and is dropped once checked. Nothing is
+  saved or sent. macOS shows its orange microphone dot for as long as this is on.
+- It does not listen while the eye speaks, nor for 0.9 s after, and it waits while the talk keys
+  are in use.
+- Off by default. Not measured yet: battery and CPU over a day, and false triggers.
+
+## Voice session and spoken approval (S7v session)
+
+Settings > Voice > Keep listening after an answer (on by default) turns one spoken request into
+a conversation.
+
+- One start: the talk keys or the wake word. After that the wake word's listener keeps running
+  without the name (`wake.rs`, `Session`), so even with the wake word off the microphone stays
+  open for the session. A pause in speech ends a sentence.
+- The microphone is shut while the eye thinks, speaks (and 0.9 s after) or runs an action; the
+  eye frees it when it has answered (`voice_session` command: `free`, `hold`, `end`).
+- It ends on a short goodbye ("thanks", "that's all", "خلصنا", "شكراً"), on ✕ in the talk popover,
+  or after 20 s with nothing said (thinking and speaking do not count).
+- Spoken approval: `/talk` marks an action `risky` (deletes, sends, spends, pushes, cannot be
+  undone). A safe one is offered aloud ("I'll list your open tasks, shall I?"); a short yes
+  ("yes", "go ahead", "إي", "سويها") sends it through `POST /ask` with `approved: true`, and
+  the agent's answer (`answer`, new in the reply) is said in a sentence or two. A no drops it;
+  anything else is a new request and the offer lapses (also after 60 s). A risky action, by the
+  model's flag or the local word guard (`talk-core.js` `riskyAction`), is never run by voice:
+  the popover's Approve to run opens the summon bar, where it runs by hand.
+- Yes, no and goodbye are matched on the Mac (`talk-core.js`), never by the model. The eye's own
+  short lines are said in the language you just spoke.
+- Not done yet: interrupting it while it speaks (it hears itself; needs echo cancellation).

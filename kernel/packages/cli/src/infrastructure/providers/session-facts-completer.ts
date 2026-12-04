@@ -124,7 +124,7 @@ export function failureReason(
 // The identity a macOS keychain lookup needs. A job started by launchd or a hook can reach this
 // call without USER or LOGNAME, and Claude Code then reports "Not logged in" although the owner
 // is signed in; naming them explicitly makes the call independent of how it was started.
-function identityEnv(): Record<string, string> {
+export function identityEnv(): Record<string, string> {
   const user = os.userInfo().username;
   return { USER: user, LOGNAME: user, HOME: os.homedir() };
 }

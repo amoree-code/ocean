@@ -10,7 +10,9 @@ mod log;
 mod presence;
 mod settings;
 mod shortcuts;
+mod speech;
 mod voice;
+mod wake;
 mod sse;
 mod store;
 mod tray;
@@ -85,6 +87,7 @@ fn data_dir(app: &AppHandle) -> Result<std::path::PathBuf, String> {
 
 /// Settings that Rust itself must act on. The web registry owns everything else.
 fn apply_settings(app: &AppHandle, values: &serde_json::Map<String, Value>) {
+    wake::sync(app, values);
     #[cfg(target_os = "macos")]
     {
         let dock = values.get("general.dockIcon").and_then(Value::as_bool).unwrap_or(true);
@@ -263,7 +266,7 @@ async fn dashboard_toggle(app: AppHandle) {
 /// The eye's popover: `peek` (hover), `panel` (click) or `bubble` (an event worth saying).
 #[tauri::command]
 async fn eye_popover(app: AppHandle, mode: String, payload: Option<Value>) {
-    if matches!(mode.as_str(), "peek" | "panel" | "bubble") {
+    if matches!(mode.as_str(), "peek" | "panel" | "bubble" | "talk") {
         presence::show_popover(&app, &mode, payload.unwrap_or(Value::Null));
     }
 }
@@ -381,7 +384,10 @@ fn push_to_talk(app: &AppHandle, down: bool) {
         return;
     }
     let voice = app.state::<voice::Voice>();
+    log::line(if down { "talk keys: down" } else { "talk keys: up" });
     if down {
+        // The eye stops talking when you start.
+        speech::silence(app);
         if let Err(e) = voice.start(app) {
             log::line(&format!("voice: {e}"));
         }
@@ -389,7 +395,87 @@ fn push_to_talk(app: &AppHandle, down: bool) {
     }
     let Ok(dir) = voice_dir(app) else { return };
     let values = app.state::<settings::Settings>().values();
-    voice::finish(app, dir, values, |app, t| windows::summon_with(app, t.text));
+    voice::finish(app, dir, values, |app, t| deliver_transcript(app, t.text, t.language));
+}
+
+/// What was said goes straight to Ocean (the eye sends it and says the answer), or, when the
+/// owner wants to check it first, opens in the summon bar.
+pub(crate) fn deliver_transcript(app: &AppHandle, text: String, language: String) {
+    let values = app.state::<settings::Settings>().values();
+    if talk_direct(&values) {
+        // A spoken request starts (or continues) the voice session: no keys for the next one.
+        let session = wake::session_wanted(&values);
+        if session {
+            wake::session_heard(app);
+        }
+        let _ = app.emit("voice-heard", serde_json::json!({ "text": text, "language": language, "session": session }));
+    } else {
+        windows::summon_with(app, text);
+    }
+}
+
+/// Whether the name alone opens a voice session (else it arms the next sentence only).
+pub(crate) fn session_on_wake(app: &AppHandle) -> bool {
+    let values = app.state::<settings::Settings>().values();
+    talk_direct(&values) && wake::session_wanted(&values)
+}
+
+/// Speech goes straight to a spoken answer, unless the owner asked to check it first or the eye
+/// (which holds the conversation) is off.
+fn talk_direct(values: &serde_json::Map<String, Value>) -> bool {
+    values.get("voice.reply").and_then(Value::as_str).unwrap_or("talk") == "talk"
+        && values.get("presence.mode").and_then(Value::as_str) != Some("off")
+}
+
+fn speech_fallback(lang: Option<&str>) -> speech::Lang {
+    if lang == Some("ar") { speech::Lang::Arabic } else { speech::Lang::English }
+}
+
+/// Says a bubble aloud when "The eye speaks" is on; otherwise does nothing.
+#[tauri::command]
+fn speak(app: AppHandle, text: String, lang: Option<String>) {
+    let values = app.state::<settings::Settings>().values();
+    if values.get("voice.speak").and_then(Value::as_bool) != Some(true) {
+        return;
+    }
+    speech::speak(&app, &text, &values, speech_fallback(lang.as_deref()));
+}
+
+/// Speaks even while "The eye speaks" is off: the settings test button and Ocean's answers in a
+/// conversation the owner started.
+#[tauri::command]
+fn speak_now(app: AppHandle, text: String, lang: Option<String>) {
+    let values = app.state::<settings::Settings>().values();
+    speech::speak(&app, &text, &values, speech_fallback(lang.as_deref()));
+}
+
+/// The eye steers the voice session: "free" (answered, listen again), "hold" (an approved
+/// action runs), "end" (a goodbye) or "close" (✕ on the answer).
+#[tauri::command]
+fn voice_session(app: AppHandle, op: String) -> Result<(), String> {
+    match op.as_str() {
+        "free" => wake::session_free(&app),
+        "hold" => wake::session_hold(&app),
+        "end" => wake::session_end(&app, "words"),
+        "close" => wake::session_end(&app, "closed"),
+        other => return Err(format!("unknown session op {other}")),
+    }
+    Ok(())
+}
+
+#[tauri::command]
+fn voice_session_state(session: State<'_, wake::Session>) -> bool {
+    session.active()
+}
+
+#[tauri::command]
+fn speech_stop(app: AppHandle) {
+    speech::silence(&app);
+}
+
+#[tauri::command]
+fn speech_voices() -> Result<Vec<speech::SystemVoice>, String> {
+    speech::voices()
 }
 
 #[tauri::command]
@@ -463,6 +549,9 @@ pub fn run() {
         .manage(shortcuts::Bindings::default())
         .manage(presence::Presence::default())
         .manage(voice::Voice::default())
+        .manage(speech::Speaker::default())
+        .manage(wake::Wake::default())
+        .manage(wake::Session::default())
         .on_menu_event(|app, event| eye_menu_event(app, event.id.as_ref()))
         .invoke_handler(tauri::generate_handler![
             api,
@@ -498,7 +587,13 @@ pub fn run() {
             voice_pack_download,
             voice_pack_cancel,
             voice_pack_delete,
-            voice_test
+            voice_test,
+            speak,
+            speak_now,
+            voice_session,
+            voice_session_state,
+            speech_stop,
+            speech_voices
         ])
         // Closing the window hides it: the app lives in the menu bar. Quit is in the tray menu.
         .on_window_event(|window, event| match event {
@@ -545,6 +640,8 @@ pub fn run() {
 
     app.run(|app, event| {
         if let RunEvent::Exit = event {
+            app.state::<wake::Wake>().stop();
+            app.state::<speech::Speaker>().stop();
             app.state::<voice::Voice>().unload();
         }
         // A click on the Dock icon while the window is hidden brings it back.

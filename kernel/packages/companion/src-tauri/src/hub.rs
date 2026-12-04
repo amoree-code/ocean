@@ -76,8 +76,10 @@ pub fn valid_path(path: &str) -> bool {
         && !path.chars().any(|c| c.is_control() || c.is_whitespace() || c == '\\')
 }
 
+/// Calls that wait for a model (`/ask` runs an agent, `/talk` one spoken turn): the long timeout.
 fn is_ask(path: &str, method: &str) -> bool {
-    method == "POST" && (path == "/ask" || path.starts_with("/ask?"))
+    let route = path.split('?').next().unwrap_or(path);
+    method == "POST" && (route == "/ask" || route == "/talk")
 }
 
 pub fn valid_method(method: &str) -> bool {
@@ -96,13 +98,18 @@ impl Hub {
                 paused: None,
                 running: None,
             }),
+            // No kept-alive connections: the service closes an idle one after a few seconds, and
+            // a POST sent on it failed as "not reachable" (ureq does not resend a POST). A fresh
+            // local connection costs nothing.
             call: ureq::AgentBuilder::new()
                 .timeout_connect(Duration::from_secs(3))
                 .timeout(Duration::from_secs(15))
+                .max_idle_connections(0)
                 .build(),
             ask: ureq::AgentBuilder::new()
                 .timeout_connect(Duration::from_secs(3))
                 .timeout(Duration::from_secs(16 * 60))
+                .max_idle_connections(0)
                 .build(),
             // The server sends a keep-alive every 25 s; 70 s of silence means the link is dead.
             stream: ureq::AgentBuilder::new()
@@ -244,7 +251,11 @@ fn send(
         Err(ureq::Error::Status(code, response)) => {
             Ok((code, response.into_string().unwrap_or_default()))
         }
-        Err(_) => Err(()),
+        Err(e) => {
+            // The path only, never the body or the token.
+            log::line(&format!("api {method} {}: {}", url.rsplit_once(':').map_or(url, |(_, p)| p), log::clean(&e.kind().to_string(), 120)));
+            Err(())
+        }
     }
 }
 
@@ -344,6 +355,8 @@ mod tests {
         assert!(is_ask("/ask", "POST"));
         assert!(!is_ask("/ask", "GET"));
         assert!(!is_ask("/asking", "POST"));
+        assert!(is_ask("/talk", "POST"));
+        assert!(!is_ask("/talking", "POST"));
         assert!(!is_ask("/queue", "POST"));
     }
 
