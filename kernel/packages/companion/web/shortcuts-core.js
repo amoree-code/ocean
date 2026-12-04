@@ -69,6 +69,16 @@
         "Ask Ocean from any app. It tells you which profile would run, and runs only when you press Run.",
     },
     {
+      id: "pushToTalk",
+      scope: "global",
+      default: "Control+Alt+KeyV",
+      ships: true,
+      hold: true,
+      label: "Hold to talk",
+      description:
+        "Hold the keys and speak, let go to stop. What you said opens in the summon bar to check before it is sent. Needs The eye listens on.",
+    },
+    {
       id: "eye",
       scope: "global",
       default: "",

@@ -344,6 +344,41 @@
     "Ocean needs you": "Ocean يحتاجك",
     "{0}. Open Ocean to approve or reject.":
       "{0}. افتح Ocean حتى توافق أو ترفض.",
+    Voice: "الصوت",
+    "Hold the talk keys and speak. Speech is turned into text on this Mac; the audio stays in memory and is never saved or sent. macOS asks for the microphone the first time.":
+      "اضغط مفاتيح الحچي واحچي. الكلام يتحول لنص على هذا الماك، والصوت يبقى بالذاكرة وما ينحفظ ولا ينرسل. أول مرة الماك يطلب إذن المايك.",
+    "Auto hears which language you spoke and picks the pack for it. Choosing one skips that step and is a little faster.":
+      "التلقائي يعرف بأي لغة حچيت ويختار الحزمة إلها. إذا اخترت لغة يعبر هالخطوة ويصير أسرع شوية.",
+    Auto: "تلقائي",
+    Arabic: "عربي",
+    "Pack for Arabic": "حزمة العربي",
+    "Measured on your voice: the Iraqi dialect pack makes the fewest mistakes in Arabic.":
+      "انقاست على صوتك: حزمة اللهجة العراقية أقل وحدة تغلط بالعربي.",
+    "Iraqi dialect": "اللهجة العراقية",
+    Turbo: "توربو",
+    "Pack for English": "حزمة الإنگليزي",
+    "The Iraqi dialect pack writes English in Arabic letters, so English uses another pack.":
+      "حزمة اللهجة العراقية تكتب الإنگليزي بحروف عربية، فالإنگليزي ياخذ حزمة ثانية.",
+    "Installed packs": "الحزم المنزّلة",
+    "Packs are downloaded only when you press Download; the size and source are shown first. Delete frees the space.":
+      "الحزم ما تنزل إلا من تضغط تنزيل، والحجم والمصدر يبينون قبل. الحذف يفضّي المساحة.",
+    "Voice packs": "حزم الصوت",
+    "Hold to talk": "اضغط واحچي",
+    "Hold the keys and speak, let go to stop. What you said opens in the summon bar to check before it is sent. Needs The eye listens on.":
+      "دوس المفاتيح واحچي، وشيل إيدك حتى توگف. الحچي يطلع بشريط الطلب حتى تراجعه قبل لا ينرسل. لازم يكون الاستماع شغّال.",
+    "{0} is installed.": "{0} تنزّلت.",
+    "{0}: {1}": "{0}: {1}",
+    Delete: "احذف",
+    "{0} was deleted.": "{0} انحذفت.",
+    Installed: "منزّلة",
+    "Download {0}": "نزّل {0}",
+    "Continue ({0} left)": "كمّل (باقي {0})",
+    "{0} stopped. Download continues from where it stopped.":
+      "{0} وگف. التنزيل يكمّل من مكان ما وگف.",
+    "{0} is ready to listen.": "{0} جاهز يسمع.",
+    "Stop and show the text": "وگّف وطلّع النص",
+    "Listen to me": "اسمعني",
+    "Turning speech into text…": "دا أحوّل الحچي لنص…",
   };
   if (typeof module !== "undefined" && module.exports) module.exports = t;
   else globalThis.OceanStringsAr = t;

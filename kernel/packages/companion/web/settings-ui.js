@@ -346,6 +346,8 @@ globalThis.OceanSettingsUI = function createSettingsUI({
         return tokensEditor(def, v);
       case "snippets":
         return snippetsEditor(def, v);
+      case "voicepacks":
+        return voicePacks();
       case "shortcut":
         return shortcutControl(def, v);
       default:
@@ -642,6 +644,172 @@ globalThis.OceanSettingsUI = function createSettingsUI({
     );
   }
 
+  // ---------- voice packs (S7v) ----------
+  // From Rust: {id, label, bytes, licence, source, downloadable, installed, progress, partial}
+  let packs = [];
+  let packNote = ""; // last download result
+  let voiceHooked = false;
+  let testing = false; // the test microphone is open
+  let heard = null; // last test result: {text, language, pack, ms} or {error}
+
+  const size = (bytes) =>
+    bytes >= 1e9
+      ? `${(bytes / 1e9).toFixed(1)} GB`
+      : `${Math.round(bytes / 1e6)} MB`;
+
+  async function loadPacks() {
+    try {
+      packs = await invoke("voice_packs");
+    } catch (error) {
+      packs = [];
+      packNote = `${error}`;
+    }
+  }
+
+  function refreshPacks() {
+    if (open) refreshRow("voice.packs");
+  }
+
+  async function hookVoice() {
+    if (voiceHooked) return;
+    voiceHooked = true;
+    await listen("voice-packs", async () => {
+      await loadPacks();
+      refreshPacks();
+    });
+    await listen("voice-pack-done", (event) => {
+      const p = event.payload || {};
+      const name = T(p.label || p.id);
+      if (p.ok) packNote = T("{0} is installed.", name);
+      else if (p.error === "cancelled")
+        packNote = T(
+          "{0} stopped. Download continues from where it stopped.",
+          name,
+        );
+      else packNote = T("{0}: {1}", name, T(p.error || "failed"));
+      refreshPacks();
+    });
+    await listen("voice-test", (event) => {
+      testing = false;
+      heard = event.payload;
+      refreshPacks();
+    });
+    await listen("voice-state", (event) => {
+      if (event.payload?.phase !== "error" || !testing) return;
+      testing = false;
+      heard = { error: event.payload.message };
+      refreshPacks();
+    });
+  }
+
+  function voicePacks() {
+    hookVoice().then(async () => {
+      if (!packs.length) {
+        await loadPacks();
+        if (packs.length) refreshPacks();
+      }
+    });
+    const rows = packs.map((p) => {
+      const meta = el(
+        "div",
+        { className: "grow" },
+        el(
+          "div",
+          {},
+          el("b", { textContent: T(p.label) }),
+          ` · ${size(p.bytes)} · ${p.licence}`,
+        ),
+        el("div", { className: "desc", textContent: T(p.source) }),
+      );
+      const act = el("div", { className: "btns" });
+      if (p.progress != null) {
+        const pct = Math.min(99, Math.floor((p.progress / p.bytes) * 100));
+        const cancel = el("button", { textContent: T("Cancel") });
+        cancel.onclick = () => invoke("voice_pack_cancel", { id: p.id });
+        act.append(
+          el("span", { className: "mono", textContent: `${pct} %` }),
+          cancel,
+        );
+      } else if (p.installed) {
+        const del = el("button", { textContent: T("Delete") });
+        del.onclick = async () => {
+          try {
+            await invoke("voice_pack_delete", { id: p.id });
+            packNote = T("{0} was deleted.", T(p.label));
+          } catch (error) {
+            packNote = `${error}`;
+          }
+          await loadPacks();
+          refreshPacks();
+        };
+        act.append(
+          el("span", { className: "ok", textContent: T("Installed") }),
+          del,
+        );
+      } else if (p.downloadable) {
+        // A stopped download left a part: the button says how much is left.
+        const left = p.partial ? Math.max(0, p.bytes - p.partial) : p.bytes;
+        const get = el("button", {
+          textContent: p.partial
+            ? T("Continue ({0} left)", size(left))
+            : T("Download {0}", size(p.bytes)),
+        });
+        get.onclick = async () => {
+          packNote = "";
+          try {
+            await invoke("voice_pack_download", { id: p.id });
+          } catch (error) {
+            packNote = `${error}`;
+            refreshPacks();
+          }
+        };
+        act.append(get);
+      }
+      return el("div", { className: "pack" }, meta, act);
+    });
+    const test = el("button", {
+      textContent: testing ? T("Stop and show the text") : T("Listen to me"),
+      disabled: !packs.some((p) => p.installed),
+    });
+    test.onclick = async () => {
+      try {
+        if (!testing) {
+          heard = null;
+          await invoke("voice_test", { on: true });
+          testing = true;
+        } else {
+          await invoke("voice_test", { on: false });
+          heard = { pending: true };
+          testing = false;
+        }
+      } catch (error) {
+        testing = false;
+        heard = { error: `${error}` };
+      }
+      refreshPacks();
+    };
+    const result = el("div", { className: "desc" });
+    result.setAttribute("aria-live", "polite");
+    if (heard?.pending) result.textContent = T("Turning speech into text…");
+    else if (heard?.error) result.textContent = T(heard.error);
+    else if (heard)
+      result.append(
+        el("div", { className: "heard", textContent: heard.text, dir: "auto" }),
+        el("div", {
+          className: "mono dim",
+          textContent: `${heard.language} · ${heard.pack} · ${heard.ms} ms`,
+        }),
+      );
+    return el(
+      "div",
+      { className: "stack" },
+      ...rows,
+      packNote ? el("p", { className: "hint", textContent: packNote }) : "",
+      el("div", { className: "btns" }, test),
+      result,
+    );
+  }
+
   async function loadSnippets() {
     try {
       snippetNames = await invoke("snippets_list");
@@ -787,7 +955,10 @@ globalThis.OceanSettingsUI = function createSettingsUI({
   }
 
   function row(def) {
-    const wide = def.type === "tokens" || def.type === "snippets";
+    const wide =
+      def.type === "tokens" ||
+      def.type === "snippets" ||
+      def.type === "voicepacks";
     const undo = el("button", {
       className: "link",
       textContent: T("reset"),

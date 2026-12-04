@@ -10,6 +10,7 @@ mod log;
 mod presence;
 mod settings;
 mod shortcuts;
+mod voice;
 mod sse;
 mod store;
 mod tray;
@@ -360,6 +361,73 @@ fn log_line(line: String) {
     log::line(&format!("webview: {}", log::clean(&line, 300)));
 }
 
+// ---------- voice (S7v) ----------
+
+fn voice_dir(app: &AppHandle) -> Result<std::path::PathBuf, String> {
+    Ok(voice::packs_dir(&data_dir(app)?))
+}
+
+fn listening_on(app: &AppHandle) -> bool {
+    app.state::<settings::Settings>().values().get("voice.listen").and_then(Value::as_bool) == Some(true)
+}
+
+/// The talk keys: down starts the microphone, up turns the speech into text and opens it in the
+/// summon bar. Nothing is sent from here; the bar waits for the user.
+fn push_to_talk(app: &AppHandle, down: bool) {
+    if !listening_on(app) {
+        if down {
+            let _ = app.emit("voice-state", serde_json::json!({ "phase": "error", "message": "Listening is off. Turn it on in Settings > Voice." }));
+        }
+        return;
+    }
+    let voice = app.state::<voice::Voice>();
+    if down {
+        if let Err(e) = voice.start(app) {
+            log::line(&format!("voice: {e}"));
+        }
+        return;
+    }
+    let Ok(dir) = voice_dir(app) else { return };
+    let values = app.state::<settings::Settings>().values();
+    voice::finish(app, dir, values, |app, t| windows::summon_with(app, t.text));
+}
+
+#[tauri::command]
+fn voice_packs(app: AppHandle, voice: State<'_, voice::Voice>) -> Result<Value, String> {
+    Ok(serde_json::to_value(voice.list(&voice_dir(&app)?)).unwrap_or(Value::Null))
+}
+
+#[tauri::command]
+fn voice_pack_download(app: AppHandle, id: String) -> Result<(), String> {
+    voice::download(&app, voice_dir(&app)?, &id)
+}
+
+#[tauri::command]
+fn voice_pack_cancel(voice: State<'_, voice::Voice>, id: String) {
+    voice.cancel(&id);
+}
+
+#[tauri::command]
+fn voice_pack_delete(app: AppHandle, voice: State<'_, voice::Voice>, id: String) -> Result<(), String> {
+    voice.delete(&voice_dir(&app)?, &id)?;
+    let _ = app.emit("voice-packs", ());
+    Ok(())
+}
+
+/// Settings > Voice test: `true` starts listening, `false` stops and sends the text back as a
+/// `voice-test` event instead of opening the summon bar.
+#[tauri::command]
+fn voice_test(app: AppHandle, voice: State<'_, voice::Voice>, on: bool) -> Result<(), String> {
+    if on {
+        return voice.start(&app);
+    }
+    let values = app.state::<settings::Settings>().values();
+    voice::finish(&app, voice_dir(&app)?, values, |app, t| {
+        let _ = app.emit("voice-test", serde_json::to_value(&t).unwrap_or(Value::Null));
+    });
+    Ok(())
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let hub = Arc::new(Hub::new());
@@ -372,14 +440,19 @@ pub fn run() {
         .plugin(
             tauri_plugin_global_shortcut::Builder::new()
                 .with_handler(|app, shortcut, event| {
+                    let action = app.state::<shortcuts::Bindings>().action_for(shortcut);
+                    if action == Some(shortcuts::Action::PushToTalk) {
+                        push_to_talk(app, event.state() == ShortcutState::Pressed);
+                        return;
+                    }
                     if event.state() != ShortcutState::Pressed {
                         return;
                     }
-                    match app.state::<shortcuts::Bindings>().action_for(shortcut) {
+                    match action {
                         Some(shortcuts::Action::ToggleDashboard) => windows::toggle_dashboard(app),
                         Some(shortcuts::Action::Summon) => windows::toggle_summon(app),
                         Some(shortcuts::Action::NextApproval) => windows::show_card(app, true, None),
-                        None => {}
+                        Some(shortcuts::Action::PushToTalk) | None => {}
                     }
                 })
                 .build(),
@@ -389,6 +462,7 @@ pub fn run() {
         .manage(watchdog::Mounted::default())
         .manage(shortcuts::Bindings::default())
         .manage(presence::Presence::default())
+        .manage(voice::Voice::default())
         .on_menu_event(|app, event| eye_menu_event(app, event.id.as_ref()))
         .invoke_handler(tauri::generate_handler![
             api,
@@ -419,7 +493,12 @@ pub fn run() {
             eye_menu,
             window_payload,
             summon_open,
-            notify_banner
+            notify_banner,
+            voice_packs,
+            voice_pack_download,
+            voice_pack_cancel,
+            voice_pack_delete,
+            voice_test
         ])
         // Closing the window hides it: the app lives in the menu bar. Quit is in the tray menu.
         .on_window_event(|window, event| match event {
@@ -465,12 +544,13 @@ pub fn run() {
         .expect("error while building the Ocean Companion");
 
     app.run(|app, event| {
+        if let RunEvent::Exit = event {
+            app.state::<voice::Voice>().unload();
+        }
         // A click on the Dock icon while the window is hidden brings it back.
         #[cfg(target_os = "macos")]
         if let RunEvent::Reopen { .. } = event {
             windows::show_dashboard(app);
         }
-        #[cfg(not(target_os = "macos"))]
-        let _ = (app, event);
     });
 }
