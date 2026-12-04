@@ -374,6 +374,101 @@ test("api: POST /talk answers one spoken turn without approval, and checks its i
   }
 });
 
+test("api: POST /talk with stream sends each sentence as NDJSON, then the reply or the error", async () => {
+  await workspace();
+  const events = createEventHub();
+  const calls = [];
+  const fake = async (input) => {
+    calls.push(input);
+    if (input.text === "fail") {
+      input.onSay?.("Half");
+      return { ok: false, reason: "timeout" };
+    }
+    input.onSay?.("هلا.");
+    await new Promise((r) => setTimeout(r, 20));
+    input.onSay?.("شلونك؟");
+    return { ok: true, say: "هلا. شلونك؟", action: null, risky: false };
+  };
+  const api = await serve({
+    tokens: "actor@act=a",
+    events,
+    routes: apiRoutes({ events, talk: fake, workDigest: async () => null }),
+  });
+  try {
+    const talk = (body) =>
+      api.call("/talk", {
+        method: "POST",
+        headers: bearer("a"),
+        body: JSON.stringify(body),
+      });
+    const lines = async (response) =>
+      (await response.text())
+        .split("\n")
+        .filter(Boolean)
+        .map((l) => JSON.parse(l));
+    const streamed = await talk({ text: "hi", stream: true });
+    assert.equal(streamed.status, 200);
+    assert.match(streamed.headers.get("content-type"), /ndjson/);
+    assert.deepEqual(await lines(streamed), [
+      { type: "sentence", text: "هلا." },
+      { type: "sentence", text: "شلونك؟" },
+      { type: "reply", say: "هلا. شلونك؟", action: null, risky: false },
+    ]);
+    const failed = await talk({ text: "fail", stream: true });
+    assert.deepEqual(await lines(failed), [
+      { type: "sentence", text: "Half" },
+      { type: "error", error: "No answer", reason: "timeout" },
+    ]);
+    // Bad input is still a plain status, and without stream nothing listens for sentences.
+    assert.equal((await talk({ stream: true })).status, 400);
+    const plain = await talk({ text: "hi" });
+    assert.equal(plain.status, 200);
+    assert.equal(calls.at(-1).onSay, undefined);
+  } finally {
+    await api.close();
+    delete process.env.OCEAN_ROOT;
+  }
+});
+
+test("talk: say is cut into sentences while the JSON is still being written", async () => {
+  const { sayStream } = await import(
+    "../dist/infrastructure/providers/talk-completer.js"
+  );
+  const run = (deltas, end = true) => {
+    const out = [];
+    const s = sayStream((x) => out.push(x));
+    for (const d of deltas) s.push(d);
+    if (end) s.end();
+    return out;
+  };
+  // Cut at odd places: inside the key, inside an escape, inside a \\u code.
+  const json =
+    '{"say": "It is 3.5 km away. She said \\"go\\" now! \\u0634\\u0644\\u0648\\u0646\\u0643\\u061f Last one", "action": null, "risky": false}';
+  const pieces = [];
+  for (let i = 0; i < json.length; i += 3) pieces.push(json.slice(i, i + 3));
+  assert.deepEqual(run(pieces), [
+    "It is 3.5 km away.",
+    'She said "go" now!',
+    "شلونك؟",
+    "Last one",
+  ]);
+  // Sentences go out before the end, as soon as the next space shows the sentence is whole.
+  const early = [];
+  const s = sayStream((x) => early.push(x));
+  s.push('```json\n{"action": null, "say": "عدك ثلاث مهام. ');
+  assert.deepEqual(early, ["عدك ثلاث مهام."]);
+  s.push("أهمها");
+  s.push(' T-347."}');
+  assert.deepEqual(early, ["عدك ثلاث مهام.", "أهمها T-347."]);
+  // Plain text (the model ignored the format) is cut the same way; end() says the rest.
+  assert.deepEqual(run(["Sure. I can", " do that"]), [
+    "Sure.",
+    "I can do that",
+  ]);
+  assert.deepEqual(run(["Sure. I can"], false), ["Sure."]);
+  assert.deepEqual(run(['{"action": null}']), []);
+});
+
 test("talk: the prompt carries the conversation, and the reply parses with or without JSON", async () => {
   const { talkPrompt, parseTalk } = await import(
     "../dist/infrastructure/providers/talk-completer.js"

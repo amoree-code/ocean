@@ -42,7 +42,7 @@ pub struct Probe {
     pub reachable: bool,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, PartialEq, Serialize)]
 pub struct ApiResult {
     pub ok: bool,
     pub status: u16,
@@ -194,6 +194,50 @@ impl Hub {
         ApiResult::failed(0)
     }
 
+    /// `POST /talk` as a stream (T-347 S7v D part 2): each sentence of the answer goes to
+    /// `on_sentence` as the model writes it, and the reply comes back as `request` would give it.
+    /// An older service that ignores `stream` answers plain JSON, which works the same.
+    pub fn talk(&self, body: Value, mut on_sentence: impl FnMut(&str)) -> ApiResult {
+        let mut body = body;
+        let Some(fields) = body.as_object_mut() else {
+            return ApiResult::failed(400);
+        };
+        fields.insert("stream".into(), Value::Bool(true));
+        for attempt in 0..2 {
+            let Some(token) = self.token() else {
+                return ApiResult::failed(0);
+            };
+            let url = format!("http://127.0.0.1:{}/talk", discovery::port());
+            let reply = self.ask.post(&url).set("Authorization", &format!("Bearer {token}")).send_json(body.clone());
+            let response = match reply {
+                Ok(response) => response,
+                Err(ureq::Error::Status(401, _)) if attempt == 0 => {
+                    self.forget_token();
+                    continue;
+                }
+                Err(ureq::Error::Status(status, response)) => {
+                    let text = response.into_string().unwrap_or_default();
+                    return ApiResult { ok: false, status, json: serde_json::from_str(&text).unwrap_or(Value::Null) };
+                }
+                Err(e) => {
+                    log::line(&format!("api POST /talk: {}", log::clean(&e.kind().to_string(), 120)));
+                    return ApiResult::failed(0);
+                }
+            };
+            if !response.content_type().contains("ndjson") {
+                let status = response.status();
+                let text = response.into_string().unwrap_or_default();
+                return ApiResult {
+                    ok: (200..300).contains(&status),
+                    status,
+                    json: serde_json::from_str(&text).unwrap_or(Value::Null),
+                };
+            }
+            return read_talk(BufReader::new(response.into_reader()), &mut on_sentence);
+        }
+        ApiResult::failed(0)
+    }
+
     fn refresh_queue(&self, app: &AppHandle) {
         let reply = self.request("/queue", "GET", None);
         if !reply.ok {
@@ -257,6 +301,45 @@ fn send(
             Err(())
         }
     }
+}
+
+/// One line of a streamed `/talk`.
+#[derive(Debug, PartialEq)]
+pub enum TalkLine {
+    Sentence(String),
+    /// The last line: the reply, or the error, in the shape `request` gives.
+    Done(ApiResult),
+}
+
+pub fn talk_line(line: &str) -> Option<TalkLine> {
+    let v: Value = serde_json::from_str(line.trim()).ok()?;
+    match v.get("type")?.as_str()? {
+        "sentence" => Some(TalkLine::Sentence(v.get("text")?.as_str()?.to_string())),
+        "reply" => Some(TalkLine::Done(ApiResult {
+            ok: true,
+            status: 200,
+            json: json!({ "say": v["say"], "action": v["action"], "risky": v["risky"] }),
+        })),
+        "error" => Some(TalkLine::Done(ApiResult {
+            ok: false,
+            status: 502,
+            json: json!({ "error": v["error"], "reason": v["reason"] }),
+        })),
+        _ => None,
+    }
+}
+
+/// Reads a streamed `/talk` to its reply; a stream that ends without one is "No answer".
+pub fn read_talk(reader: impl BufRead, on_sentence: &mut impl FnMut(&str)) -> ApiResult {
+    for line in reader.lines() {
+        let Ok(line) = line else { break };
+        match talk_line(&line) {
+            Some(TalkLine::Sentence(sentence)) => on_sentence(&sentence),
+            Some(TalkLine::Done(reply)) => return reply,
+            None => {}
+        }
+    }
+    ApiResult { ok: false, status: 502, json: json!({ "error": "No answer" }) }
 }
 
 pub fn spawn_relay(app: AppHandle, hub: Arc<Hub>) {
@@ -348,7 +431,8 @@ fn read_stream(app: &AppHandle, hub: &Hub, response: ureq::Response) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::{is_ask, valid_method, valid_path};
+    use super::{ApiResult, is_ask, read_talk, valid_method, valid_path};
+    use serde_json::json;
 
     #[test]
     fn only_post_ask_gets_the_long_timeout() {
@@ -357,6 +441,24 @@ mod tests {
         assert!(!is_ask("/asking", "POST"));
         assert!(is_ask("/talk", "POST"));
         assert!(!is_ask("/talking", "POST"));
+    }
+
+    #[test]
+    fn a_streamed_talk_gives_its_sentences_then_the_reply() {
+        let body = "{\"type\":\"sentence\",\"text\":\"هلا.\"}\n\nnot json\n{\"type\":\"sentence\",\"text\":\"Two.\"}\n\
+                    {\"type\":\"reply\",\"say\":\"هلا. Two.\",\"action\":null,\"risky\":false}\n";
+        let mut heard = Vec::new();
+        let reply = read_talk(body.as_bytes(), &mut |s: &str| heard.push(s.to_string()));
+        assert_eq!(heard, vec!["هلا.", "Two."]);
+        assert_eq!(
+            reply,
+            ApiResult { ok: true, status: 200, json: json!({ "say": "هلا. Two.", "action": null, "risky": false }) }
+        );
+        let failed = read_talk("{\"type\":\"error\",\"error\":\"No answer\",\"reason\":\"timeout\"}\n".as_bytes(), &mut |_: &str| {});
+        assert_eq!((failed.ok, failed.status, failed.json["reason"].as_str()), (false, 502, Some("timeout")));
+        // Cut off before the reply: no answer, and the sentences already said stay said.
+        let cut = read_talk("{\"type\":\"sentence\",\"text\":\"Half\"}\n".as_bytes(), &mut |_: &str| {});
+        assert_eq!((cut.ok, cut.status), (false, 502));
         assert!(!is_ask("/queue", "POST"));
     }
 

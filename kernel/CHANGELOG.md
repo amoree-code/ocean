@@ -8,6 +8,8 @@ with `!` (`feat!: …`). Each push to `main` releases what is under Unreleased (
 ## Unreleased
 
 - feat(companion): talk knows your work: every `/talk` turn carries a short read-only snapshot of open tasks, the approval queue and running, queued and recently failed runs (repeats grouped with a count), so questions like "what am I working on?" or "is anything failing?" are answered in the turn itself, without an agent run
+- perf(companion): spoken answers come about three times faster: `/talk` keeps a spare Claude Code process warm between turns (claimed by the next turn, dropped after 10 quiet minutes, a cold start when there is none) and takes the answer as soon as the model gives it instead of waiting for Claude Code's turn summary; a talk turn goes from about 5 s to about 1 s (about 2 s with the work snapshot)
+- feat(companion): the eye starts speaking an answer at its first sentence: `POST /talk` with `stream: true` answers NDJSON (a line per sentence of `say` as the model writes it, then the reply), the app says each sentence as it arrives in one turn of speech, and the eye says only what the stream did not cover; without `stream` the answer is unchanged
 
 ## 3.9.0 (2026-12-04)
 

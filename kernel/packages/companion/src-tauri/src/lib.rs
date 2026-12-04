@@ -39,6 +39,42 @@ async fn api(
         .map_err(|e| e.to_string())
 }
 
+#[derive(serde::Serialize)]
+struct TalkResult {
+    #[serde(flatten)]
+    reply: ApiResult,
+    /// The sentences already said aloud, joined by spaces.
+    spoken: String,
+}
+
+/// One spoken turn, streamed (T-347 S7v D part 2): each sentence is said as it arrives and shown
+/// in the talk box (`talk-say`, with the eye's `id` for the turn); the reply comes back with what
+/// was said, so the eye says only the rest.
+#[tauri::command]
+async fn talk(app: AppHandle, hub: State<'_, Arc<Hub>>, body: Value, id: u64) -> Result<TalkResult, String> {
+    let hub = hub.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        let values = app.state::<settings::Settings>().values();
+        let mut turn = None;
+        let mut spoken = String::new();
+        let reply = hub.talk(body, |sentence| {
+            let t = *turn.get_or_insert_with(|| speech::stream_begin(&app, &values));
+            speech::stream_push(&app, t, sentence);
+            if !spoken.is_empty() {
+                spoken.push(' ');
+            }
+            spoken.push_str(sentence);
+            let _ = app.emit("talk-say", serde_json::json!({ "id": id, "text": spoken }));
+        });
+        if let Some(t) = turn {
+            speech::stream_end(&app, t);
+        }
+        TalkResult { reply, spoken }
+    })
+    .await
+    .map_err(|e| e.to_string())
+}
+
 #[tauri::command]
 async fn connection_probe(hub: State<'_, Arc<Hub>>) -> Result<hub::Probe, String> {
     let hub = hub.inner().clone();
@@ -449,6 +485,13 @@ fn speak_now(app: AppHandle, text: String, lang: Option<String>) {
     speech::speak(&app, &text, &values, speech_fallback(lang.as_deref()));
 }
 
+/// Says a line after what is being said, in the same turn (the rest of a streamed answer).
+#[tauri::command]
+fn speak_more(app: AppHandle, text: String, lang: Option<String>) {
+    let values = app.state::<settings::Settings>().values();
+    speech::speak_more(&app, &text, &values, speech_fallback(lang.as_deref()));
+}
+
 /// The eye steers the voice session: "free" (answered, listen again), "hold" (an approved
 /// action runs), "end" (a goodbye) or "close" (✕ on the answer).
 #[tauri::command]
@@ -590,6 +633,8 @@ pub fn run() {
             voice_test,
             speak,
             speak_now,
+            speak_more,
+            talk,
             voice_session,
             voice_session_state,
             speech_stop,

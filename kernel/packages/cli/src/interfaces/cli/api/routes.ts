@@ -290,8 +290,15 @@ async function ask(body: unknown, caller: string) {
 // cannot change anything, so unlike /ask it needs no approval. An instruction to act comes back
 // as `action` for the caller to send through /ask. Pause stops it like any model call. Each turn
 // carries a read-only digest of his work, so questions about it need no agent run.
+// With `stream: true` the answer comes as NDJSON (T-347 S7v D part 2): a `sentence` line for each
+// sentence of `say` as the model writes it, then one `reply` (the same fields as the JSON answer)
+// or one `error` line. Bad input and pause still answer with a plain status first.
 async function talk(body: unknown, run: Talk, digest: WorkDigest) {
-  const input = (body ?? {}) as { text?: unknown; history?: unknown };
+  const input = (body ?? {}) as {
+    text?: unknown;
+    history?: unknown;
+    stream?: unknown;
+  };
   if (typeof input.text !== "string" || !input.text.trim())
     return bad(400, "text is required");
   if (input.text.length > TALK_TEXT_MAX) return bad(413, "Text too large");
@@ -309,13 +316,58 @@ async function talk(body: unknown, run: Talk, digest: WorkDigest) {
     history.push({ role: t.role, text: t.text });
   }
   if (isPaused()) return bad(423, "Ocean is paused");
-  const reply = await run({
+  const turn = {
     text: input.text.trim(),
     history: history.slice(-TALK_HISTORY_MAX),
     digest: await digest(),
-  });
+  };
+  if (input.stream === true)
+    return { status: 200, body: null, lines: talkLines(run, turn) };
+  const reply = await run(turn);
   if (!reply.ok) return bad(502, "No answer", { reason: reply.reason });
   return ok({ say: reply.say, action: reply.action, risky: reply.risky });
+}
+
+async function* talkLines(
+  run: Talk,
+  turn: Omit<Parameters<Talk>[0], "onSay">,
+): AsyncGenerator<unknown> {
+  const ready: unknown[] = [];
+  let wake: (() => void) | null = null;
+  let finished = false;
+  const put = (line: unknown) => {
+    ready.push(line);
+    wake?.();
+  };
+  run({ ...turn, onSay: (text) => put({ type: "sentence", text }) })
+    .then(
+      (reply) =>
+        reply.ok
+          ? {
+              type: "reply",
+              say: reply.say,
+              action: reply.action,
+              risky: reply.risky,
+            }
+          : { type: "error", error: "No answer", reason: reply.reason },
+      () => ({ type: "error", error: "No answer", reason: "error" }),
+    )
+    .then((last) => {
+      finished = true;
+      put(last);
+    });
+  for (;;) {
+    const line = ready.shift();
+    if (line !== undefined) {
+      yield line;
+      continue;
+    }
+    if (finished) return;
+    await new Promise<void>((resolve) => {
+      wake = resolve;
+    });
+    wake = null;
+  }
 }
 
 const TRIGGER_NAME = /^[a-z0-9][a-z0-9._-]*$/;

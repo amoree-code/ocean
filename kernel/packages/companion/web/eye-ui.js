@@ -129,17 +129,41 @@
     );
   // Says a line, then lets the session listen again (the voice is live before this returns, so
   // the microphone stays shut until it ends).
-  async function answer(payload, ms) {
+  // `spoken`: what a streamed answer already said; only the rest is added to it.
+  async function answer(payload, ms, spoken = "") {
     // A risky offer keeps its box: the Approve button in it is the only way to run it.
     const keep = payload.action && payload.byHand;
     showTalk(payload, keep ? ms : ms * 2, keep ? "keep" : "answer");
     const line = payload.say || payload.error;
-    if (line)
+    if (spoken && payload.say) {
+      const rest = K.unspoken(payload.say, spoken);
+      if (rest)
+        await invoke("speak_more", { text: rest, lang: K.lang(rest) }).catch(
+          (error) => U.log(`speak: ${error}`),
+        );
+      // All of it was said before the reply came: the box goes as it would at the voice's end.
+      else if (!local.voice && !keep)
+        setTimeout(() => {
+          if (talkBox !== "answer" || local.voice) return;
+          talkBox = null;
+          U.hide("eyepop");
+        }, 700);
+    } else if (line)
       await invoke("speak_now", { text: line, lang: K.lang(line) }).catch(
         (error) => U.log(`speak: ${error}`),
       );
     session("free");
   }
+
+  // A streamed answer's sentences, as they are said: the box shows them and the eye stops
+  // thinking. Only for the turn still waiting.
+  function streamed(payload) {
+    if (payload?.id !== talkTurn || !local.thinking) return;
+    local.thinking = false;
+    render();
+    showTalk({ heard: streamHeard, say: payload.text }, 70_000);
+  }
+  let streamHeard = "";
 
   async function heard(payload) {
     const text = String(payload?.text ?? "").trim();
@@ -207,17 +231,23 @@
     local.thinking = true;
     render();
     showTalk({ heard: body.text }, 70_000);
-    const reply = await U.request("/talk", "POST", body);
+    streamHeard = body.text;
+    // Streamed: the app says each sentence as it comes and returns what it said.
+    const reply = await invoke("talk", { body, id: turn }).catch((error) => {
+      U.log(`talk: ${error}`);
+      return null;
+    });
     if (turn !== talkTurn) return; // a newer question took over
     local.thinking = false;
     const step = K.replyStep(reply);
     render();
+    const spoken = reply?.spoken || "";
     if (step.kind !== "answer") {
       U.log(`talk: ${step.message}`);
       return answer({ heard: body.text, error: T(step.message) }, 8000);
     }
     U.log(
-      `talk: answered, ${step.say.length} chars, action ${step.action ? (step.risky ? "risky" : "offered") : "none"}`,
+      `talk: answered, ${step.say.length} chars, ${spoken.length} streamed, action ${step.action ? (step.risky ? "risky" : "offered") : "none"}`,
     );
     let say = step.say;
     let byHand = false;
@@ -232,6 +262,7 @@
     await answer(
       { heard: body.text, say, action: step.action, byHand },
       K.bubbleMs(say),
+      spoken,
     );
   }
 
@@ -311,6 +342,7 @@
       });
       await listen("eye-hover", (event) => hover(!!event.payload));
       await listen("voice-heard", (event) => heard(event.payload));
+      await listen("talk-say", (event) => streamed(event.payload));
       // The name alone: the talk box opens, waiting for the sentence.
       await listen("voice-wake", () =>
         showTalk({ ready: true }, 5 * 60_000, "wait"),
