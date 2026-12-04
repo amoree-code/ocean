@@ -147,3 +147,21 @@ node packages/companion/scripts/fixture.mjs --launch   # app against the fixture
 The single-instance lock is per machine: quit any running Ocean Companion first, or the launch
 hands over to it and exits.
 
+
+## Voice benchmark (S7v-0, no UI)
+
+`scripts/voice-bench.mjs` picks the default voice packs from measurements on this Mac, not a
+guess. It records the owner's sentences (`scripts/voice-bench-sentences.json`: Iraqi, MSA,
+English, mixed), runs four whisper.cpp models on them, times the system voices, and writes a
+report. Recordings and results live outside the repo (`~/.local/share/ocean-voice-bench`,
+`clean` deletes them); nothing is sent anywhere. Needs `whisper-cli` and `ffmpeg` (Homebrew).
+
+```sh
+node packages/companion/scripts/voice-bench.mjs record --auto --device 3 --redo   # list devices: ffmpeg -f avfoundation -list_devices true -i ""
+node packages/companion/scripts/voice-bench.mjs stt
+node packages/companion/scripts/voice-bench.mjs tts
+node packages/companion/scripts/voice-bench.mjs report
+```
+
+Result on the owner's voice (2026-12-04): the Iraqi dialect fine-tune is best for Arabic, turbo
+for English; mixed Arabic and English lines fail on every model, an open problem for S7v.
