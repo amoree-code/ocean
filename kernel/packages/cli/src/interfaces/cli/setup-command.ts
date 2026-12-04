@@ -81,24 +81,25 @@ async function restrictDirectories(directory: string): Promise<void> {
 // The PATH the background service runs with. launchd starts it with only /usr/bin:/bin:..., so
 // without this it cannot find the model CLIs (Claude Code lives in ~/.local/bin) and every run
 // it starts, and every spoken answer, fails with "not installed". The installing shell's PATH
-// (minus per-shell temporary folders) plus the usual install folders.
+// (minus per-shell temporary folders) plus the usual install folders. macOS path rules on every
+// OS: the result only ever goes into a launchd plist.
 export function servicePathDirs(
   pathValue: string | undefined,
   home: string,
 ): string[] {
   const own = (pathValue ?? "")
-    .split(path.delimiter)
+    .split(":")
     .filter(
-      (dir) => dir && path.isAbsolute(dir) && !dir.includes("multishell"),
+      (dir) => dir && path.posix.isAbsolute(dir) && !dir.includes("multishell"),
     );
   return [
     ...new Set([
       ...own,
       "/opt/homebrew/bin",
       "/usr/local/bin",
-      path.join(home, ".local", "bin"),
-      path.join(home, ".bun", "bin"),
-      path.join(home, ".npm-global", "bin"),
+      path.posix.join(home, ".local", "bin"),
+      path.posix.join(home, ".bun", "bin"),
+      path.posix.join(home, ".npm-global", "bin"),
       "/usr/bin",
       "/bin",
       "/usr/sbin",
