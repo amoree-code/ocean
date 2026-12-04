@@ -74,7 +74,7 @@
   const presetById = (id) => PRESETS.find((p) => p.id === id) || null;
 
   // Settings the flow stores but nothing acts on yet. The screens say so.
-  const PENDING = new Set(["voice.speak", "voice.listen"]);
+  const PENDING = new Set(["voice.speak"]);
 
   // A stored step (it may come from a newer build, or from a step that is not available yet)
   // resolves to the first available step at or after it, never past the last one.

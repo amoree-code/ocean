@@ -165,3 +165,30 @@ node packages/companion/scripts/voice-bench.mjs report
 
 Result on the owner's voice (2026-12-04): the Iraqi dialect fine-tune is best for Arabic, turbo
 for English; mixed Arabic and English lines fail on every model, an open problem for S7v.
+
+## Listening (S7v-b)
+
+Hold Control+Option+V, speak, release: whisper.cpp turns the speech into text on this Mac and
+the summon bar opens with it. Nothing is sent and nothing runs until Run; the audio stays in
+memory and is dropped once the text is out (`src-tauri/src/voice.rs`).
+
+- Language: Auto runs a detect-only pass on the Small pack, then sends Arabic to the Arabic pack
+  (default: Iraqi dialect) and English to the English pack (default: Turbo). Choosing Arabic or
+  English skips the detect pass.
+- Packs live in the app data folder under `voice-packs/` and download only when Download is
+  pressed: Small and Turbo from huggingface.co/ggerganov/whisper.cpp, the Iraqi dialect pack
+  from a third-party whisper.cpp conversion (huggingface.co/JoaoZaokk, q8_0 of
+  oddadmix/whisper-large-v3-turbo-arabic-dialectal-v2). Every pack is pinned by SHA-256; a
+  changed file is refused. A download runs in the background (the eye says when it is ready),
+  and a cancelled or broken one continues from its `.part` file next time.
+- Each loaded pack keeps its working state between clips, and every pack is unloaded on quit
+  (the Metal backend aborts the process otherwise).
+- Settings > Voice: listen on or off, language, pack for Arabic, pack for English, installed
+  packs, and Listen to me to test the microphone. A press under a moment or a silent microphone
+  shows a note on the eye instead of a result.
+- macOS asks for the microphone the first time (`src-tauri/Info.plist`). Run from a terminal,
+  the permission belongs to the terminal app.
+- Building needs `cmake` on `PATH` (whisper-rs compiles whisper.cpp).
+
+Measured on an M1 Pro: first load about 1 to 10 s, then about 0.9 s (English, Turbo) and 1.2 s
+(an Arabic sentence, dialect pack) per clip.

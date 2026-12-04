@@ -20,6 +20,9 @@ tauri-plugin-notification = "2"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 ureq = { version = "2", features = ["json"] }
+cpal = "0.18.2"
+sha2 = "0.11.3"
+whisper-rs = { version = "0.16.0", features = ["metal"] }
 
 # The eye's "show over full-screen apps" flag is not exposed by Tauri (plan 5.5). Same versions
 # Tauri already pulls in.
@@ -37,3 +40,8 @@ lto = true
 opt-level = 3
 panic = "abort"
 strip = true
+
+# whisper.cpp is C++ built by cmake, which follows the opt-level: unoptimised it takes many
+# seconds per sentence, so even debug builds compile it optimised.
+[profile.dev.package.whisper-rs-sys]
+opt-level = 3

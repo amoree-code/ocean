@@ -13,6 +13,7 @@
     { id: "shortcuts", label: "Shortcuts" },
     { id: "presence", label: "The eye" },
     { id: "approvals", label: "Approvals" },
+    { id: "voice", label: "Voice" },
   ];
 
   // Semantic colour tokens a user may override (all opaque hex). `css` is the variable name the
@@ -418,15 +419,75 @@
       description: "",
       keywords: [],
     }),
-    hide({
+    {
       id: "voice.listen",
       category: "voice",
+      section: "Listening",
       type: "toggle",
       default: false,
       label: "The eye listens",
-      description: "",
-      keywords: [],
-    }),
+      description:
+        "Hold the talk keys and speak. Speech is turned into text on this Mac; the audio stays in memory and is never saved or sent. macOS asks for the microphone the first time.",
+      keywords: ["voice", "microphone", "speech", "talk", "listen", "whisper"],
+    },
+    {
+      id: "voice.language",
+      category: "voice",
+      section: "Listening",
+      type: "choice",
+      default: "auto",
+      options: [
+        { value: "auto", label: "Auto" },
+        { value: "ar", label: "Arabic" },
+        { value: "en", label: "English" },
+      ],
+      label: "Language",
+      description:
+        "Auto hears which language you spoke and picks the pack for it. Choosing one skips that step and is a little faster.",
+      keywords: ["language", "arabic", "english", "iraqi"],
+    },
+    {
+      id: "voice.packArabic",
+      category: "voice",
+      section: "Listening",
+      type: "choice",
+      default: "dialect",
+      options: [
+        { value: "dialect", label: "Iraqi dialect" },
+        { value: "turbo", label: "Turbo" },
+        { value: "small", label: "Small" },
+      ],
+      label: "Pack for Arabic",
+      description:
+        "Measured on your voice: the Iraqi dialect pack makes the fewest mistakes in Arabic.",
+      keywords: ["arabic", "iraqi", "dialect", "model", "pack"],
+    },
+    {
+      id: "voice.packEnglish",
+      category: "voice",
+      section: "Listening",
+      type: "choice",
+      default: "turbo",
+      options: [
+        { value: "turbo", label: "Turbo" },
+        { value: "small", label: "Small" },
+      ],
+      label: "Pack for English",
+      description:
+        "The Iraqi dialect pack writes English in Arabic letters, so English uses another pack.",
+      keywords: ["english", "model", "pack"],
+    },
+    {
+      id: "voice.packs",
+      category: "voice",
+      section: "Voice packs",
+      type: "voicepacks",
+      default: null,
+      label: "Installed packs",
+      description:
+        "Packs are downloaded only when you press Download; the size and source are shown first. Delete frees the space.",
+      keywords: ["download", "pack", "model", "delete", "whisper", "test"],
+    },
     // First-run state. Local to this Mac: never exported, never replaced by an import or a reset.
     hide({
       id: "onboarding.step",

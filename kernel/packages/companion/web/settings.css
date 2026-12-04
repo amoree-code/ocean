@@ -739,3 +739,24 @@
   outline-offset: 1px;
   border-color: var(--p-dim, #aaa);
 }
+
+/* Settings > Voice packs (S7v) */
+#settings .pack {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 0;
+  border-block-end: 1px solid var(--color-faint);
+}
+#settings .pack .grow {
+  flex: 1;
+  min-width: 0;
+}
+#settings .pack input[type="text"] {
+  width: 220px;
+}
+#settings .heard {
+  font-size: 1.1em;
+  color: var(--color-paper);
+  margin-block: 6px 2px;
+}

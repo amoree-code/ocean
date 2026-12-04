@@ -149,6 +149,43 @@
         local.listening = !!event.payload;
         render();
       });
+      // Hold to talk (S7v): the eye listens while the keys are down and while the speech turns
+      // into text. A failure is said right away: the user just pressed the keys and is waiting.
+      await listen("voice-state", (event) => {
+        const phase = event.payload?.phase;
+        local.listening = phase === "listening" || phase === "transcribing";
+        render();
+        if (phase !== "error") return;
+        lastBubbleAt = Date.now();
+        invoke("eye_popover", {
+          mode: "bubble",
+          payload: {
+            kind: "errors",
+            text: T(event.payload.message || "Listening failed."),
+            actions: [],
+            ms: BUBBLE_MS,
+          },
+        });
+      });
+      // A pack downloads in the background while the owner does other things: say when it is
+      // ready, or why it failed (a cancel was the owner's own click and says nothing).
+      await listen("voice-pack-done", (event) => {
+        const p = event.payload || {};
+        if (!p.ok && p.error === "cancelled") return;
+        const name = T(p.label || p.id);
+        lastBubbleAt = Date.now();
+        invoke("eye_popover", {
+          mode: "bubble",
+          payload: {
+            kind: p.ok ? "runs" : "errors",
+            text: p.ok
+              ? T("{0} is ready to listen.", name)
+              : T("{0}: {1}", name, T(p.error || "failed")),
+            actions: [],
+            ms: BUBBLE_MS,
+          },
+        });
+      });
       // The error look and "hide while idle" depend on time passing, not only on events.
       setInterval(render, 5000);
     })
