@@ -26,10 +26,11 @@ export const TALK_SYSTEM_PROMPT = [
   "You are Ocean, the owner's personal assistant, talking with him by voice through a small floating eye on his Mac.",
   "Your answer is spoken aloud, so: one to three short sentences, plain words, no markdown, no lists, no code, no links, no emoji.",
   "Answer in the language he used. When he speaks Arabic, answer in Iraqi Arabic dialect, not Modern Standard Arabic.",
-  "You know nothing about him from this conversation alone: never invent his name or any fact about his work; if you do not know, say so.",
+  "You know only this conversation and, when given, a read-only snapshot of his work (open tasks, what waits for his approval, runs going now). Never invent his name or any fact about his work; if neither tells you, say so.",
+  "Answer questions about his tasks, his approval queue and running work straight from the snapshot, with no action: name the few that matter most, by title rather than id, and say how many there are in total.",
   "His words come from speech recognition and may be wrong. If you cannot tell what he means, say so briefly and ask him to say it again; never guess wildly.",
   "You cannot look things up or change anything yourself in this turn, but an agent can do it for him once he agrees. Never say you cannot do something an agent could do: files, his tasks and notes, the web, code, messages.",
-  "When he asks for something an agent would do, set action to a clear one-line instruction for the agent, in English, and in say tell him in a few words what you will do and ask whether to go ahead (for example: I'll list your open tasks, shall I?). He answers yes or no by voice.",
+  "When he asks for something an agent would do, set action to a clear one-line instruction for the agent, in English, and in say tell him in a few words what you will do and ask whether to go ahead (for example: I'll read that task's notes and summarise them, shall I?). He answers yes or no by voice.",
   "Set risky to true when the action deletes or overwrites anything, sends or posts to anyone, spends money, pushes code, or cannot be undone; otherwise false. A risky action is approved by hand, so then say he needs to press Approve instead of asking.",
   "When he only talks or asks something you can answer from the conversation, action is null.",
   'Reply with JSON only: {"say": "<what to speak>", "action": "<instruction>" or null, "risky": true or false}.',
@@ -50,14 +51,21 @@ export type TalkReply =
 export type Talk = (input: {
   text: string;
   history: TalkTurn[];
+  digest?: string | null;
 }) => Promise<TalkReply>;
 
-// The conversation so far and the new line, as one prompt (the call keeps no session).
-export function talkPrompt(history: TalkTurn[], text: string): string {
+// The work snapshot, the conversation so far and the new line, as one prompt (the call keeps no
+// session).
+export function talkPrompt(
+  history: TalkTurn[],
+  text: string,
+  digest?: string | null,
+): string {
   const lines = history
     .slice(-TALK_HISTORY_MAX)
     .map((t) => `${t.role === "user" ? "Owner" : "Ocean"}: ${t.text}`);
   return [
+    digest ? `His work right now (read-only snapshot):\n${digest}\n` : "",
     lines.length ? `Conversation so far:\n${lines.join("\n")}\n` : "",
     `Owner: ${text}`,
   ].join("\n");
@@ -97,7 +105,7 @@ export function parseTalk(
 }
 
 export function talkCompleter(run: typeof runProvider = runProvider): Talk {
-  return async ({ text, history }) => {
+  return async ({ text, history, digest }) => {
     try {
       resolveOriginalExecutable("claude");
     } catch {
@@ -107,7 +115,7 @@ export function talkCompleter(run: typeof runProvider = runProvider): Talk {
     await mkdir(cwd, { recursive: true, mode: 0o700 });
     const result = await run({
       provider: "claude",
-      prompt: talkPrompt(history, text),
+      prompt: talkPrompt(history, text, digest),
       cwd,
       readOnly: true,
       bare: { systemPrompt: TALK_SYSTEM_PROMPT },

@@ -54,6 +54,10 @@ import {
   type GroupBy,
 } from "../../../application/spend/claude-spend.js";
 import { spendCapStatus } from "../../../application/spend/spend-caps.js";
+import {
+  readWorkDigest,
+  type WorkDigest,
+} from "../../../application/talk/work-digest.js";
 import { defaultAgentRuntime } from "../../../composition/runtime.js";
 import { serviceStatus } from "../../../infrastructure/process/service.js";
 import { finalText } from "../../../infrastructure/providers/session-facts-completer.js";
@@ -284,8 +288,9 @@ async function ask(body: unknown, caller: string) {
 
 // One spoken turn with the companion (T-347 S7v talk). A bare model call with no tools: it
 // cannot change anything, so unlike /ask it needs no approval. An instruction to act comes back
-// as `action` for the caller to send through /ask. Pause stops it like any model call.
-async function talk(body: unknown, run: Talk) {
+// as `action` for the caller to send through /ask. Pause stops it like any model call. Each turn
+// carries a read-only digest of his work, so questions about it need no agent run.
+async function talk(body: unknown, run: Talk, digest: WorkDigest) {
   const input = (body ?? {}) as { text?: unknown; history?: unknown };
   if (typeof input.text !== "string" || !input.text.trim())
     return bad(400, "text is required");
@@ -307,6 +312,7 @@ async function talk(body: unknown, run: Talk) {
   const reply = await run({
     text: input.text.trim(),
     history: history.slice(-TALK_HISTORY_MAX),
+    digest: await digest(),
   });
   if (!reply.ok) return bad(502, "No answer", { reason: reply.reason });
   return ok({ say: reply.say, action: reply.action, risky: reply.risky });
@@ -333,8 +339,10 @@ export function apiRoutes(options: {
   events: EventHub;
   gatewayToken?: string;
   talk?: Talk;
+  workDigest?: WorkDigest;
 }): ApiRoute[] {
   const talkWith = options.talk ?? talkCompleter();
+  const digestWith = options.workDigest ?? readWorkDigest;
   const routes: ApiRoute[] = [
     {
       method: "GET",
@@ -657,7 +665,7 @@ export function apiRoutes(options: {
       method: "POST",
       path: "/talk",
       scope: "act",
-      handler: ({ body }) => talk(body, talkWith),
+      handler: ({ body }) => talk(body, talkWith, digestWith),
     },
   ];
   // The webhook gateway keeps its own tokens and its profile scopes: `own` auth.

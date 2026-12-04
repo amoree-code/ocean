@@ -7,6 +7,8 @@ with `!` (`feat!: …`). Each push to `main` releases what is under Unreleased (
 
 ## Unreleased
 
+- feat(companion): talk knows your work: every `/talk` turn carries a short read-only snapshot of open tasks, the approval queue and running, queued and recently failed runs (repeats grouped with a count), so questions like "what am I working on?" or "is anything failing?" are answered in the turn itself, without an agent run
+
 ## 3.9.0 (2026-12-04)
 
 - feat(companion): hold Control+Option+V to talk: speech becomes text on the Mac with whisper.cpp (Arabic to the Iraqi dialect pack, English to Turbo, language detected per clip) and opens in the summon bar without sending anything; Settings > Voice to choose packs, download them in the background (a stopped download continues where it stopped), and test the microphone (#398)
