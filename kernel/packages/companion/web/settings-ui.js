@@ -339,9 +339,14 @@ globalThis.OceanSettingsUI = function createSettingsUI({
       }
       case "action": {
         const button = el("button", { textContent: T(def.button) });
-        button.onclick = () => actionHandler?.(def.action);
+        button.onclick = () =>
+          def.action === "speakTest"
+            ? speakTest()
+            : actionHandler?.(def.action);
         return button;
       }
+      case "systemvoice":
+        return voicePicker(def, v);
       case "tokens":
         return tokensEditor(def, v);
       case "snippets":
@@ -664,6 +669,44 @@ globalThis.OceanSettingsUI = function createSettingsUI({
       packs = [];
       packNote = `${error}`;
     }
+  }
+
+  // ---------- speaking ----------
+  let systemVoices = null; // [{ name, locale }] from `say -v ?`, loaded once
+  async function loadVoices() {
+    try {
+      systemVoices = await invoke("speech_voices");
+    } catch {
+      systemVoices = [];
+    }
+  }
+
+  function voicePicker(def, v) {
+    if (!systemVoices) {
+      loadVoices().then(() => open && refreshRow(def.id));
+    }
+    const names = (systemVoices || [])
+      .filter((x) => x.locale.startsWith(`${def.lang}_`))
+      .map((x) => x.name);
+    // The chosen voice stays listed even when this Mac lacks it, so the setting reads true.
+    if (!names.includes(v)) names.unshift(v);
+    const select = el(
+      "select",
+      {},
+      names.map((name) =>
+        el("option", { value: name, textContent: name, selected: name === v }),
+      ),
+    );
+    select.setAttribute("aria-label", T(def.label));
+    select.onchange = () => setValue(def.id, select.value);
+    return select;
+  }
+
+  function speakTest() {
+    invoke("speak_now", {
+      text: T("Hello, I am Ocean. This is how I sound. Two items need you."),
+      lang: I18N.lang,
+    }).catch((error) => log(`speak test: ${error}`));
   }
 
   function refreshPacks() {

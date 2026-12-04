@@ -318,6 +318,91 @@ test("api: POST /ask names the routed profile and refuses to run without approve
   }
 });
 
+test("api: POST /talk answers one spoken turn without approval, and checks its input", async () => {
+  await workspace();
+  const events = createEventHub();
+  const calls = [];
+  const fake = async (input) => {
+    calls.push(input);
+    if (input.text === "fail") return { ok: false, reason: "timeout" };
+    return { ok: true, say: "هلا، شلونك؟", action: null, risky: false };
+  };
+  const api = await serve({
+    tokens: "reader@read=r,actor@act=a",
+    events,
+    routes: apiRoutes({ events, talk: fake }),
+  });
+  try {
+    const talk = (token, body) =>
+      api.call("/talk", {
+        method: "POST",
+        headers: bearer(token),
+        body: JSON.stringify(body),
+      });
+    assert.equal((await talk("r", { text: "hi" })).status, 403);
+    assert.equal((await talk("a", {})).status, 400);
+    assert.equal((await talk("a", { text: "x".repeat(2001) })).status, 413);
+    assert.equal(
+      (await talk("a", { text: "hi", history: [{ role: "x", text: "y" }] }))
+        .status,
+      400,
+    );
+    const history = Array.from({ length: 20 }, (_, i) => ({
+      role: i % 2 ? "ocean" : "user",
+      text: `t${i}`,
+    }));
+    const reply = await talk("a", { text: " شلونك ", history });
+    assert.equal(reply.status, 200);
+    assert.deepEqual(await reply.json(), {
+      say: "هلا، شلونك؟",
+      action: null,
+      risky: false,
+    });
+    assert.equal(calls.at(-1).text, "شلونك");
+    assert.equal(calls.at(-1).history.length, 12);
+    const failed = await talk("a", { text: "fail" });
+    assert.equal(failed.status, 502);
+    assert.equal((await failed.json()).reason, "timeout");
+  } finally {
+    await api.close();
+    delete process.env.OCEAN_ROOT;
+  }
+});
+
+test("talk: the prompt carries the conversation, and the reply parses with or without JSON", async () => {
+  const { talkPrompt, parseTalk } = await import(
+    "../dist/infrastructure/providers/talk-completer.js"
+  );
+  const prompt = talkPrompt(
+    [
+      { role: "user", text: "hi" },
+      { role: "ocean", text: "hello" },
+    ],
+    "again",
+  );
+  assert.match(prompt, /Owner: hi\nOcean: hello/);
+  assert.match(prompt, /Owner: again$/);
+  assert.deepEqual(parseTalk('{"say": "تمام", "action": null}'), {
+    say: "تمام",
+    action: null,
+    risky: false,
+  });
+  assert.deepEqual(
+    parseTalk(
+      '```json\n{"say":"Shall I?","action":"List open tasks","risky":false}\n```',
+    ),
+    { say: "Shall I?", action: "List open tasks", risky: false },
+  );
+  // An action without an explicit risky: false is treated as risky.
+  assert.equal(parseTalk('{"say":"Ok","action":"Email Sam"}').risky, true);
+  assert.deepEqual(parseTalk("Just text."), {
+    say: "Just text.",
+    action: null,
+    risky: false,
+  });
+  assert.equal(parseTalk("  "), null);
+});
+
 test("api: POST /webhook keeps the gateway's own tokens and is absent without one", async () => {
   await workspace();
   const events = createEventHub();
@@ -417,7 +502,7 @@ test("api: POST /ask with approved: true runs the routed profile through the pro
   await mkdir(bin);
   await writeFile(
     path.join(bin, "claude"),
-    '#!/bin/sh\necho \'{"result":"FAKE-OK","is_error":false}\'\n',
+    '#!/bin/sh\necho \'{"type":"result","result":"FAKE-OK","is_error":false}\'\n',
     { mode: 0o755 },
   );
   const originalPath = process.env.PATH;
@@ -442,6 +527,7 @@ test("api: POST /ask with approved: true runs the routed profile through the pro
     const body = await response.json();
     assert.equal(body.status, "completed");
     assert.equal(body.profile, "helper");
+    assert.equal(body.answer, "FAKE-OK");
     const sessions = await (
       await api.call("/sessions", { headers: bearer("a") })
     ).json();
@@ -791,4 +877,23 @@ test("api events: a workspace with no session database reads as an empty ledger,
     events.map((e) => e.type),
     ["run"],
   );
+});
+
+test("setup: the background service plist carries a PATH that finds the model CLIs", async () => {
+  const { servicePathDirs, macStartupPlist } = await import(
+    "../dist/interfaces/cli/setup-command.js"
+  );
+  const dirs = servicePathDirs(
+    "/a/bin:/x/fnm_multishells/1_2/bin:relative:/a/bin",
+    "/h/owner",
+  );
+  assert.deepEqual(dirs.slice(0, 1), ["/a/bin"]);
+  assert.ok(!dirs.some((d) => d.includes("multishell")));
+  assert.ok(dirs.includes("/h/owner/.local/bin"));
+  assert.ok(dirs.includes("/usr/bin"));
+  assert.equal(new Set(dirs).size, dirs.length);
+  const plist = macStartupPlist("com.ocean.runtime", "/n", "/e", "/r", dirs);
+  assert.match(plist, /<key>EnvironmentVariables<\/key><dict><key>PATH<\/key>/);
+  assert.match(plist, /\/h\/owner\/\.local\/bin/);
+  assert.match(plist, /<key>KeepAlive<\/key><true\/>/);
 });

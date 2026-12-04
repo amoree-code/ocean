@@ -2,6 +2,8 @@
 //   peek   (hover)  the top 3 waiting items, what is running, the cost today. Read only.
 //   panel  (click)  the queue with Approve / Reject, an ask box, Open dashboard. Takes the keys.
 //   bubble (event)  one short line with its actions; it goes away on its own.
+//   talk   (voice)  what Ocean heard and its spoken answer (S7v talk); an answer that would act
+//                   offers the approval flow instead of acting.
 // A risky item (or any, by the confirm setting) is never approved from here: Review opens the
 // approval card on it, where Approve has to be held.
 (() => {
@@ -277,12 +279,78 @@
     );
   }
 
+  function renderTalk() {
+    const b = payload || {};
+    document.body.classList.add("talk");
+    let said;
+    if (b.error)
+      said = el("div", { className: "talk-say red", textContent: b.error });
+    else if (b.ready && !b.say)
+      said = el("div", {
+        className: "talk-say dim",
+        textContent: `${T("Listening")}…`,
+      });
+    else if (b.say)
+      said = el("div", {
+        className: "talk-say",
+        textContent: b.say,
+        dir: "auto",
+      });
+    else
+      said = el("div", {
+        className: "talk-say dim",
+        textContent: T("Thinking…"),
+      });
+    said.setAttribute("aria-live", "polite");
+    const buttons = el("div", { className: "row" });
+    if (b.action)
+      buttons.append(
+        el("button", {
+          className: "primary",
+          textContent: T("APPROVE TO RUN"),
+          title: b.action,
+          onclick: () => {
+            hide();
+            invoke("summon_open", { text: b.action });
+          },
+        }),
+      );
+    buttons.append(
+      // In a voice session: how to finish it by voice.
+      el("span", {
+        className: "grow talk-hint dim",
+        textContent: b.hint || "",
+      }),
+      el("button", {
+        className: "icon",
+        textContent: "✕",
+        title: T("Close"),
+        onclick: () => {
+          // Closing the conversation also ends a voice session: the microphone goes quiet.
+          invoke("speech_stop");
+          invoke("voice_session", { op: "close" }).catch(() => {});
+          hide();
+        },
+      }),
+    );
+    document.body.append(
+      el("div", {
+        className: "talk-heard dim",
+        textContent: b.heard || "",
+        dir: "auto",
+      }),
+      el("div", { className: "talk-body grow" }, said),
+      buttons,
+    );
+  }
+
   function render() {
     const input = document.activeElement?.tagName === "INPUT";
     document.body.replaceChildren();
     document.body.className = "";
     if (mode === "panel") renderPanel();
     else if (mode === "bubble") renderBubble();
+    else if (mode === "talk") renderTalk();
     else renderPeek();
     if (mode === "panel" && input) document.querySelector("input")?.focus();
   }
@@ -292,7 +360,7 @@
     payload = message?.payload ?? null;
     clearTimeout(bubbleTimer);
     render();
-    if (mode === "bubble") {
+    if (mode === "bubble" || mode === "talk") {
       const ms = Number(payload?.ms) || 8000;
       const later = () => {
         if (hovered) bubbleTimer = setTimeout(later, 1000);
@@ -321,7 +389,11 @@
     .then(async () => {
       await U.listen("eyepop", (event) => open(event.payload));
       await U.listen("ocean-event", (event) => {
-        if (mode !== "bubble" && ["queue", "run"].includes(event.payload?.type))
+        if (
+          mode !== "bubble" &&
+          mode !== "talk" &&
+          ["queue", "run"].includes(event.payload?.type)
+        )
           load();
       });
       const waiting = await invoke("window_payload", { label: "eyepop" });

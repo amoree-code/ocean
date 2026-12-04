@@ -100,6 +100,7 @@ pub fn popover_size(mode: &str) -> (f64, f64) {
     match mode {
         "panel" => (360.0, 440.0),
         "bubble" => (300.0, 112.0),
+        "talk" => (340.0, 196.0),
         _ => (300.0, 168.0),
     }
 }

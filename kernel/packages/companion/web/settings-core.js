@@ -410,15 +410,80 @@
         "Risky means it cannot be undone, moves money, has a new recipient or low confidence. Confirming means holding Approve for a second.",
       keywords: ["confirm", "hold", "risky"],
     },
-    hide({
+    {
       id: "voice.speak",
       category: "voice",
+      section: "The eye's voice",
       type: "toggle",
       default: false,
       label: "The eye speaks",
+      description:
+        "The eye says its bubbles aloud with this Mac's own voices. Nothing is downloaded or sent. A line with Arabic and English is read by both voices in turn.",
+      keywords: ["voice", "speak", "speech", "talk", "say", "read aloud"],
+    },
+    {
+      id: "voice.voiceArabic",
+      category: "voice",
+      section: "The eye's voice",
+      type: "systemvoice",
+      lang: "ar",
+      default: "Majed",
+      label: "Arabic voice",
+      description:
+        "The Mac's Arabic voices speak Modern Standard Arabic; an Iraqi voice comes later as a pack.",
+      keywords: ["arabic", "voice", "majed", "iraqi"],
+    },
+    {
+      id: "voice.voiceEnglish",
+      category: "voice",
+      section: "The eye's voice",
+      type: "systemvoice",
+      lang: "en",
+      default: "Samantha",
+      label: "English voice",
       description: "",
-      keywords: [],
-    }),
+      keywords: ["english", "voice", "samantha"],
+    },
+    {
+      id: "voice.rate",
+      category: "voice",
+      section: "The eye's voice",
+      type: "number",
+      default: 100,
+      min: 50,
+      max: 200,
+      step: 10,
+      unit: " %",
+      label: "Speed",
+      description: "",
+      keywords: ["speed", "rate", "fast", "slow"],
+    },
+    {
+      id: "voice.volume",
+      category: "voice",
+      section: "The eye's voice",
+      type: "number",
+      default: 100,
+      min: 10,
+      max: 100,
+      step: 10,
+      unit: " %",
+      label: "Volume",
+      description: "Of the Mac's own volume.",
+      keywords: ["volume", "loud", "quiet"],
+    },
+    {
+      id: "voice.speakTest",
+      category: "voice",
+      section: "The eye's voice",
+      type: "action",
+      action: "speakTest",
+      default: null,
+      button: "Say something",
+      label: "Try the voice",
+      description: "Works even while speaking is off.",
+      keywords: ["test", "try", "voice", "speak"],
+    },
     {
       id: "voice.listen",
       category: "voice",
@@ -429,6 +494,50 @@
       description:
         "Hold the talk keys and speak. Speech is turned into text on this Mac; the audio stays in memory and is never saved or sent. macOS asks for the microphone the first time.",
       keywords: ["voice", "microphone", "speech", "talk", "listen", "whisper"],
+    },
+    {
+      id: "voice.wake",
+      category: "voice",
+      section: "Listening",
+      type: "toggle",
+      default: false,
+      label: "Wake word: say Ocean",
+      description:
+        "Say Ocean (or أوشن) and then your request, no keys. The microphone stays open while this is on, so macOS shows its orange dot. The audio is checked on this Mac only, is not saved and is not sent. Needs The eye listens on.",
+      keywords: ["wake", "word", "name", "hands free", "ocean", "hey"],
+    },
+    {
+      id: "voice.session",
+      category: "voice",
+      section: "Listening",
+      type: "toggle",
+      default: true,
+      label: "Keep listening after an answer",
+      description:
+        "After you ask once (keys or the wake word), the eye listens for your next sentence without keys, and a spoken yes runs a safe action it offered. Say thanks or خلصنا to finish, or stay quiet for 20 seconds. The microphone dot shows while it listens.",
+      keywords: [
+        "session",
+        "conversation",
+        "hands free",
+        "continuous",
+        "yes",
+        "approve",
+      ],
+    },
+    {
+      id: "voice.reply",
+      category: "voice",
+      section: "Listening",
+      type: "choice",
+      default: "talk",
+      options: [
+        { value: "talk", label: "Answer right away" },
+        { value: "review", label: "Let me check the text first" },
+      ],
+      label: "When you stop talking",
+      description:
+        "Right away: Ocean answers aloud beside the eye, and anything that would change something still waits for your approval. Check first: the text opens in the summon bar.",
+      keywords: ["talk", "conversation", "answer", "reply", "direct"],
     },
     {
       id: "voice.language",
@@ -579,6 +688,12 @@
           ? clean
           : undefined;
       }
+      case "systemvoice":
+        // A name from `say -v ?`, such as "Eddy (English (US))".
+        return typeof raw === "string" &&
+          /^[\p{L}\p{N} ()._'-]{1,64}$/u.test(raw)
+          ? raw
+          : undefined;
       case "text":
         return typeof raw === "string"
           ? [...raw]

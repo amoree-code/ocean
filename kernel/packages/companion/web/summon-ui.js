@@ -1,11 +1,14 @@
-// The summon bar (T-347 S6): type a request, Ocean answers which profile would run it and why
+// The summon bar (T-347 S6, S7v talk): type and Ocean answers (`POST /talk`, a model turn with
+// no tools). When the answer would act, Approve to run shows which profile would run it and why
 // (`POST /ask` answers 428 until approved), and nothing runs until the user presses Run.
 (() => {
   const U = globalThis.OceanSurface;
   const A = globalThis.OceanApprovals;
+  const K = globalThis.OceanTalk;
   const { el, T } = U;
+  const conv = K.conversation();
 
-  // idle | sending | confirm | running | done | error
+  // idle | sending | answer | confirm | running | done | error
   let state = { kind: "idle" };
   let prompt = "";
   let input;
@@ -26,7 +29,7 @@
       }),
     );
     input = el("textarea", {
-      placeholder: T("What should Ocean do? Enter sends, Esc closes."),
+      placeholder: T("Ask or tell Ocean. Enter sends, Esc closes."),
       value: prompt,
       disabled: state.kind === "sending" || state.kind === "running",
     });
@@ -37,7 +40,7 @@
     input.addEventListener("keydown", (e) => {
       if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
         e.preventDefault();
-        send(false);
+        talk();
       }
     });
     document.body.append(head, input, status());
@@ -83,6 +86,35 @@
         queueMicrotask(() => run.focus());
         break;
       }
+      case "answer": {
+        box.append(
+          el("div", {
+            className: "dim",
+            textContent: state.heard,
+            dir: "auto",
+          }),
+          el("div", {
+            className: "talk-say",
+            textContent: state.say,
+            dir: "auto",
+          }),
+        );
+        if (state.action) {
+          const approve = el("button", {
+            className: "primary",
+            textContent: T("APPROVE TO RUN"),
+            title: state.action,
+            onclick: () => {
+              prompt = state.action;
+              send(false);
+            },
+          });
+          box.append(
+            el("div", { className: "row", style: "margin-top:10px" }, approve),
+          );
+        }
+        break;
+      }
       case "running":
         box.append(
           el("span", {
@@ -110,6 +142,24 @@
         break;
     }
     return box;
+  }
+
+  async function talk() {
+    const body = K.request(conv, prompt);
+    if (!body || state.kind === "sending" || state.kind === "running") return;
+    state = { kind: "sending" };
+    render();
+    const step = K.replyStep(await U.request("/talk", "POST", body));
+    if (step.kind === "answer") {
+      K.remember(conv, body.text, step.say);
+      state = { ...step, heard: body.text };
+      prompt = "";
+      // Aloud too when "The eye speaks" is on; the app checks.
+      U.invoke("speak", { text: step.say, lang: K.lang(step.say) }).catch(
+        () => {},
+      );
+    } else state = step;
+    render();
   }
 
   async function send(approved) {

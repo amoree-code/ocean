@@ -78,22 +78,69 @@ async function restrictDirectories(directory: string): Promise<void> {
   }
 }
 
-async function installMacStartup(): Promise<void> {
-  const launchAgents = path.join(os.homedir(), "Library", "LaunchAgents");
-  const label = "com.ocean.runtime";
-  const plist = path.join(launchAgents, `${label}.plist`);
-  const node = process.execPath;
-  const entry = liveEngineEntry();
-  const contents = `<?xml version="1.0" encoding="UTF-8"?>
+// The PATH the background service runs with. launchd starts it with only /usr/bin:/bin:..., so
+// without this it cannot find the model CLIs (Claude Code lives in ~/.local/bin) and every run
+// it starts, and every spoken answer, fails with "not installed". The installing shell's PATH
+// (minus per-shell temporary folders) plus the usual install folders.
+export function servicePathDirs(
+  pathValue: string | undefined,
+  home: string,
+): string[] {
+  const own = (pathValue ?? "")
+    .split(path.delimiter)
+    .filter(
+      (dir) => dir && path.isAbsolute(dir) && !dir.includes("multishell"),
+    );
+  return [
+    ...new Set([
+      ...own,
+      "/opt/homebrew/bin",
+      "/usr/local/bin",
+      path.join(home, ".local", "bin"),
+      path.join(home, ".bun", "bin"),
+      path.join(home, ".npm-global", "bin"),
+      "/usr/bin",
+      "/bin",
+      "/usr/sbin",
+      "/sbin",
+    ]),
+  ];
+}
+
+const xmlText = (value: string) =>
+  value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+export function macStartupPlist(
+  label: string,
+  node: string,
+  entry: string,
+  root: string,
+  pathDirs: string[],
+): string {
+  return `<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
 <key>Label</key><string>${label}</string>
 <key>ProgramArguments</key><array><string>${node}</string><string>${entry}</string><string>service</string></array>
-<key>WorkingDirectory</key><string>${oceanRoot()}</string>
+<key>WorkingDirectory</key><string>${root}</string>
 <key>RunAtLoad</key><true/>
 <key>KeepAlive</key><true/>
+<key>EnvironmentVariables</key><dict><key>PATH</key><string>${xmlText(pathDirs.join(":"))}</string></dict>
 </dict></plist>
 `;
+}
+
+async function installMacStartup(): Promise<void> {
+  const launchAgents = path.join(os.homedir(), "Library", "LaunchAgents");
+  const label = "com.ocean.runtime";
+  const plist = path.join(launchAgents, `${label}.plist`);
+  const contents = macStartupPlist(
+    label,
+    process.execPath,
+    liveEngineEntry(),
+    oceanRoot(),
+    servicePathDirs(process.env.PATH, os.homedir()),
+  );
   await mkdir(launchAgents, { recursive: true });
   await writeFile(plist, contents);
 }

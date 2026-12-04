@@ -220,6 +220,13 @@ impl Voice {
         self.inner.lock().unwrap_or_else(|e| e.into_inner())
     }
 
+    /// The microphone is in use for a press of the talk keys, or its speech is being turned into
+    /// text. The wake word waits.
+    pub fn occupied(&self) -> bool {
+        let inner = self.lock();
+        inner.busy || inner.recording.is_some()
+    }
+
     pub fn list(&self, dir: &Path) -> Vec<PackInfo> {
         let inner = self.lock();
         PACKS
@@ -493,6 +500,10 @@ fn mic_channels() -> usize {
 
 fn state(app: &AppHandle, phase: &str, extra: Value) {
     let mut v = json!({ "phase": phase });
+    // Errors reach the owner as a bubble; the log keeps them too, for "it does not work".
+    if phase == "error" {
+        log::line(&format!("voice error: {}", extra.get("message").and_then(Value::as_str).unwrap_or("")));
+    }
     if let (Some(o), Value::Object(e)) = (v.as_object_mut(), extra) {
         o.extend(e);
     }
@@ -574,7 +585,11 @@ fn detect(st: &Mutex<whisper_rs::WhisperState>, audio: &[f32]) -> Result<&'stati
     Ok(if code == "en" { "en" } else { "ar" })
 }
 
-fn transcribe_with(st: &Mutex<whisper_rs::WhisperState>, audio: &[f32], lang: Option<&str>) -> Result<(String, String), String> {
+/// What the recognizer is told to expect: the name, so the wake check hears it as a name and not
+/// as "of" or "اول" (seen on the Small pack, 2026-12-04).
+const NAME_PROMPT: &str = "Ocean, Ya Ocean, Hey Ocean.";
+
+fn transcribe_with(st: &Mutex<whisper_rs::WhisperState>, audio: &[f32], lang: Option<&str>, prompt: Option<&str>) -> Result<(String, String), String> {
     let mut st = st.lock().unwrap_or_else(|e| e.into_inner());
     // Greedy: beam search measured slower here (S7v, 2026-12-04).
     let mut params = whisper_rs::FullParams::new(whisper_rs::SamplingStrategy::Greedy { best_of: 1 });
@@ -586,6 +601,9 @@ fn transcribe_with(st: &Mutex<whisper_rs::WhisperState>, audio: &[f32], lang: Op
     params.set_print_realtime(false);
     params.set_print_special(false);
     params.set_print_timestamps(false);
+    if let Some(prompt) = prompt {
+        params.set_initial_prompt(prompt);
+    }
     st.full(params, audio).map_err(|e| e.to_string())?;
     let text: String = st
         .as_iter()
@@ -626,8 +644,26 @@ pub fn transcribe(voice: &Voice, dir: &Path, values: &Map<String, Value>, audio:
         None => r.english.or(r.arabic),
     }
     .ok_or("no voice pack installed")?;
-    let (text, language) = transcribe_with(&*model(voice, dir, id)?, audio, lang)?;
+    let (text, language) = transcribe_with(&*model(voice, dir, id)?, audio, lang, None)?;
     Ok(Transcript { text, language, pack: id, ms: started.elapsed().as_millis() })
+}
+
+/// A fast look at what was said, for the wake word: the Small pack when installed (else the
+/// first English one), language left to detect. Returns the text only.
+pub fn quick_text(voice: &Voice, dir: &Path, audio: &[f32]) -> Result<String, String> {
+    let have = installed(dir);
+    let id = ["small", "turbo"].into_iter().find(|id| have.contains(id)).ok_or("no voice pack installed")?;
+    // English only: the name is an English word, and left to guess from three seconds the pack
+    // wrote Korean and Hindi for an Arabic sentence (2026-12-04). "يا أوشن" comes out "Ya Ocean".
+    Ok(transcribe_with(&*model(voice, dir, id)?, audio, Some("en"), Some(NAME_PROMPT))?.0)
+}
+
+/// `transcribe`, holding the microphone's busy flag so the talk keys wait their turn.
+pub fn transcribe_busy(voice: &Voice, dir: &Path, values: &Map<String, Value>, audio: &[f32]) -> Result<Transcript, String> {
+    voice.lock().busy = true;
+    let result = transcribe(voice, dir, values, audio);
+    voice.lock().busy = false;
+    result
 }
 
 /// Stops listening and transcribes on a worker thread. `then` gets the text (never the audio).

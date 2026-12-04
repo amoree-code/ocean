@@ -94,6 +94,7 @@
         profile: json.profile || "",
         status: json.status || "",
         sessionId: json.sessionId || "",
+        answer: typeof json.answer === "string" ? json.answer : "",
       };
     if (!reply || reply.status === 0)
       return { kind: "error", message: "Ocean is not reachable" };

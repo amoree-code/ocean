@@ -6,6 +6,7 @@
   const U = globalThis.OceanSurface;
   const P = globalThis.OceanPresence;
   const A = globalThis.OceanApprovals;
+  const K = globalThis.OceanTalk;
   const { invoke, listen, T } = U;
 
   const eye = document.getElementById("eye");
@@ -19,14 +20,29 @@
   const HOVER_MS = 400;
 
   let hub = null;
-  const local = { listening: false, speaking: false, failedAt: 0 };
+  const local = {
+    listening: false,
+    speaking: false, // a bubble is showing
+    voice: false, // the Mac is saying something
+    thinking: false, // waiting for an answer
+    session: false, // a voice session listens between answers
+    sessionFresh: false, // the session has not heard its first sentence yet
+    failedAt: 0,
+  };
   let lastBubbleAt = 0;
   let speakingTimer;
   let idleHidden = false;
   let peekOpen = false;
 
   function render() {
-    const { state, count } = P.eyeState(hub, { ...local, now: Date.now() });
+    const { state, count } = P.eyeState(hub, {
+      ...local,
+      // In a session the eye listens whenever it is not thinking or speaking.
+      listening:
+        local.listening || (local.session && !local.thinking && !local.voice),
+      speaking: local.speaking || local.voice,
+      now: Date.now(),
+    });
     eye.dataset.state = state;
     const label = T(P.LABELS[state]);
     eye.title = count ? `${label} · ${count}` : label;
@@ -54,15 +70,23 @@
     if (bubble.kind === "needsYou" && A.route(U.get, now) === "card") return;
     lastBubbleAt = now.getTime();
     peekOpen = false;
+    talkBox = null;
+    const text = T(bubble.text, ...bubble.args);
     invoke("eye_popover", {
       mode: "bubble",
       payload: {
         kind: bubble.kind,
-        text: T(bubble.text, ...bubble.args),
+        text,
         actions: bubble.actions,
         ms: BUBBLE_MS,
       },
     });
+    // Aloud too, when "The eye speaks" is on (the app checks; off by default).
+    if (U.get("voice.speak"))
+      invoke("speak", {
+        text,
+        lang: globalThis.OceanI18n?.lang,
+      }).catch((error) => U.log(`speak: ${error}`));
     local.speaking = true;
     clearTimeout(speakingTimer);
     speakingTimer = setTimeout(() => {
@@ -70,6 +94,145 @@
       render();
     }, BUBBLE_MS);
     render();
+  }
+
+  // A conversation (S7v talk): what the owner said goes to Ocean, the answer shows beside the
+  // eye and is spoken. Nothing here acts on its own: an answer that would act asks first. In a
+  // voice session (S7v session) a spoken yes runs a safe action through `POST /ask` and the
+  // result is said; a risky one waits for the held Approve. Rust listens between answers until
+  // the eye frees it ("free"), and a goodbye ends the session ("end").
+  const conv = K.conversation();
+  let talkTurn = 0;
+  const line = (key, heardText) =>
+    K.lineIn(key, heardText, globalThis.OceanStringsAr);
+  let pending = null; // { action, at }: an action waiting for a spoken yes or no
+  // What the talk box shows: "wait" (listening or thinking) or "answer" (being said). An answer
+  // closes when its voice ends, not on a timer (the owner, 2026-12-05); `ms` is only a fallback
+  // for when no voice comes.
+  let talkBox = null;
+  function showTalk(payload, ms, kind = "wait") {
+    lastBubbleAt = Date.now();
+    peekOpen = false;
+    talkBox = kind;
+    invoke("eye_popover", {
+      mode: "talk",
+      payload: {
+        ...payload,
+        hint: local.session ? T(K.LINES.hint) : "",
+        ms,
+      },
+    });
+  }
+  const session = (op) =>
+    invoke("voice_session", { op }).catch((error) =>
+      U.log(`voice session: ${error}`),
+    );
+  // Says a line, then lets the session listen again (the voice is live before this returns, so
+  // the microphone stays shut until it ends).
+  async function answer(payload, ms) {
+    // A risky offer keeps its box: the Approve button in it is the only way to run it.
+    const keep = payload.action && payload.byHand;
+    showTalk(payload, keep ? ms : ms * 2, keep ? "keep" : "answer");
+    const line = payload.say || payload.error;
+    if (line)
+      await invoke("speak_now", { text: line, lang: K.lang(line) }).catch(
+        (error) => U.log(`speak: ${error}`),
+      );
+    session("free");
+  }
+
+  async function heard(payload) {
+    const text = String(payload?.text ?? "").trim();
+    U.log(
+      `heard: ${text.length} chars, session ${local.session}, offer ${!!pending}`,
+    );
+    if (!text) return session("free");
+    if (pending && Date.now() - pending.at > K.PENDING_MS) pending = null;
+    if (pending) {
+      const said = K.consent(text);
+      const action = pending.action;
+      pending = null;
+      // The words stay in this Mac's log, to tune the yes and no lists.
+      U.log(`consent: ${said ?? "neither"} (${K.words(text).join(" ")})`);
+      if (said === "yes") return run(action, text);
+      if (said === "no") {
+        const say = line("declined", text);
+        return answer({ heard: text, say }, K.bubbleMs(say));
+      }
+      // Neither: a new request, and the offer lapses.
+    }
+    // A session's first sentence is a request, never a goodbye: a tap of the keys on silence
+    // can come back as "شكراً" from the recognizer, which ended a session as it began.
+    const opening = local.sessionFresh;
+    local.sessionFresh = false;
+    if (local.session && !opening && K.goodbye(text)) {
+      const say = line("bye", text);
+      showTalk({ heard: text, say }, 8000, "answer");
+      session("end");
+      invoke("speak_now", { text: say, lang: K.lang(say) }).catch(() => {});
+      return;
+    }
+    return talk(text);
+  }
+
+  // An action the owner just said yes to: the same approved /ask the summon bar sends.
+  async function run(action, said) {
+    const turn = ++talkTurn;
+    session("hold");
+    local.thinking = true;
+    render();
+    const onIt = line("onIt", said);
+    showTalk({ heard: said, say: onIt }, 15 * 60_000, "wait");
+    invoke("speak_now", { text: onIt, lang: K.lang(onIt) }).catch(() => {});
+    const step = A.askStep(
+      await U.request("/ask", "POST", { prompt: action, approved: true }),
+    );
+    if (turn !== talkTurn) return;
+    local.thinking = false;
+    render();
+    let say;
+    if (step.kind === "error") say = T(step.message);
+    else if (step.status === "completed")
+      say = K.spoken(step.answer) || line("done", said);
+    else say = line("failed", said);
+    U.log(`voice approval: ${step.kind} ${step.status || ""}`);
+    K.remember(conv, said, say);
+    await answer({ heard: action, say }, K.bubbleMs(say));
+  }
+
+  async function talk(text) {
+    const body = K.request(conv, text);
+    if (!body) return session("free");
+    const turn = ++talkTurn;
+    local.thinking = true;
+    render();
+    showTalk({ heard: body.text }, 70_000);
+    const reply = await U.request("/talk", "POST", body);
+    if (turn !== talkTurn) return; // a newer question took over
+    local.thinking = false;
+    const step = K.replyStep(reply);
+    render();
+    if (step.kind !== "answer") {
+      U.log(`talk: ${step.message}`);
+      return answer({ heard: body.text, error: T(step.message) }, 8000);
+    }
+    U.log(
+      `talk: answered, ${step.say.length} chars, action ${step.action ? (step.risky ? "risky" : "offered") : "none"}`,
+    );
+    let say = step.say;
+    let byHand = false;
+    if (step.action) {
+      // The model's own flag, or a word the local guard knows: then only the held Approve.
+      if (step.risky || K.riskyAction(step.action)) {
+        byHand = true;
+        if (!step.risky) say = `${say} ${line("byHand", say)}`;
+      } else pending = { action: step.action, at: Date.now() };
+    }
+    K.remember(conv, body.text, say);
+    await answer(
+      { heard: body.text, say, action: step.action, byHand },
+      K.bubbleMs(say),
+    );
   }
 
   // Pointer: a press that moves is a drag (the system moves the window); one that does not is a
@@ -112,6 +275,7 @@
       hoverTimer = setTimeout(() => {
         if (press) return;
         peekOpen = true;
+        talkBox = null;
         invoke("eye_popover", { mode: "peek", payload: null });
       }, HOVER_MS);
     } else if (peekOpen) {
@@ -122,6 +286,7 @@
 
   function openPanel() {
     peekOpen = false;
+    talkBox = null;
     clearTimeout(hoverTimer);
     invoke("eye_popover", { mode: "panel", payload: null });
   }
@@ -145,6 +310,39 @@
         say(P.bubbleForRun(run));
       });
       await listen("eye-hover", (event) => hover(!!event.payload));
+      await listen("voice-heard", (event) => heard(event.payload));
+      // The name alone: the talk box opens, waiting for the sentence.
+      await listen("voice-wake", () =>
+        showTalk({ ready: true }, 5 * 60_000, "wait"),
+      );
+      // The voice session (S7v session): on after a spoken request, off after a goodbye or a
+      // quiet spell. An offer still waiting lapses with it.
+      local.session = !!(await invoke("voice_session_state").catch(
+        () => false,
+      ));
+      await listen("voice-session", (event) => {
+        local.session = !!event.payload?.on;
+        local.sessionFresh = local.session;
+        if (!local.session) pending = null;
+        // A box still waiting for a sentence goes with the session.
+        if (!local.session && talkBox === "wait" && !local.thinking) {
+          talkBox = null;
+          U.hide("eyepop");
+        }
+        render();
+      });
+      // The voice itself (S7v speak): the eye talks for as long as the Mac is speaking.
+      await listen("speech-state", (event) => {
+        local.voice = !!event.payload;
+        render();
+        // The answer has been said: its box goes (a moment later, so the last word is seen).
+        if (!local.voice && talkBox === "answer")
+          setTimeout(() => {
+            if (talkBox !== "answer" || local.voice) return;
+            talkBox = null;
+            U.hide("eyepop");
+          }, 700);
+      });
       await listen("summon-visible", (event) => {
         local.listening = !!event.payload;
         render();

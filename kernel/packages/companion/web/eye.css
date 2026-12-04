@@ -116,7 +116,15 @@ html.eye-page body {
 .puck[data-state="listening"] svg .pupil {
   transform: scale(1.6);
 }
-/* speaking: the ring pulses with the bubble. */
+/* speaking: the ring lights up and pulses, the pupil moves like a mouth. */
+.puck[data-state="speaking"] {
+  border-color: var(--color-ink);
+  border-width: 2.5px;
+}
+/* thinking: waiting for an answer, the marks spin fast. */
+.puck[data-state="thinking"] {
+  border-color: var(--color-ink);
+}
 
 @keyframes eye-blink {
   0%,
@@ -145,6 +153,14 @@ html.eye-page body {
     transform: translateX(3px);
   }
 }
+@keyframes eye-talk {
+  from {
+    transform: scale(0.85);
+  }
+  to {
+    transform: scale(1.45);
+  }
+}
 @keyframes eye-ring {
   0%,
   100% {
@@ -168,6 +184,12 @@ html.eye-page body {
   }
   html:not(.reduce-motion) .puck[data-state="speaking"] {
     animation: eye-ring 900ms ease-in-out infinite;
+  }
+  html:not(.reduce-motion) .puck[data-state="speaking"] svg .pupil {
+    animation: eye-talk 280ms ease-in-out infinite alternate;
+  }
+  html:not(.reduce-motion) .puck[data-state="thinking"] svg .iris {
+    animation: eye-rotate 1.4s linear infinite;
   }
   html:not(.reduce-motion) {
     --eye-motion: 300ms;
@@ -229,6 +251,24 @@ html.pop-page body {
 }
 .bubble-text {
   font-size: 14px;
+}
+.talk-heard {
+  font-size: 12px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.talk-body {
+  overflow-y: auto;
+  margin: 4px 0;
+}
+.talk-hint {
+  font-size: 11px;
+  align-self: center;
+}
+.talk-say {
+  font-size: 14px;
+  line-height: 1.45;
 }
 .bubble-errors .bubble-text {
   color: var(--color-signal-red);

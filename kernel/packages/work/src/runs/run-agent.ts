@@ -74,6 +74,8 @@ export type AgentRunRequest = {
   handoffId?: string;
   // T-346: where the run came from, for the run record. A run with no source is an owner `ask`.
   run?: RunIdentity;
+  // Each provider event as it arrives, after Ocean records it (the companion speaks the answer).
+  onEvent?: (event: RuntimeEvent) => void;
 };
 
 export async function runAgent(
@@ -271,6 +273,7 @@ export async function runAgent(
     const onEvent = (event: RuntimeEvent) => {
       captureProviderSessionId(sessionStore, sessionId, event);
       sessionStore.appendEvent(sessionId, event.type, boundedEventData(event));
+      request.onEvent?.(event);
     };
     const result = plan.toolLoop
       ? await runToolLoop({
