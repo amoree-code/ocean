@@ -7,7 +7,10 @@ with `!` (`feat!: …`). Each push to `main` releases what is under Unreleased (
 
 ## Unreleased
 
-- feat(companion): hold Control+Option+V to talk: speech becomes text on the Mac with whisper.cpp (Arabic to the Iraqi dialect pack, English to Turbo, language detected per clip) and opens in the summon bar without sending anything; Settings > Voice to choose packs, download them in the background (a stopped download continues where it stopped), and test the microphone
+- feat(companion): hold Control+Option+V to talk: speech becomes text on the Mac with whisper.cpp (Arabic to the Iraqi dialect pack, English to Turbo, language detected per clip) and opens in the summon bar without sending anything; Settings > Voice to choose packs, download them in the background (a stopped download continues where it stopped), and test the microphone (#398)
+
+## 3.8.0 (2026-12-04)
+
 - feat(companion): voice benchmark (no UI) that records the owner's sentences and measures four local Whisper models and the system voices, so the default voice packs come from measurements: the Iraqi dialect model for Arabic, turbo for English (#397)
 
 ## 3.7.0 (2026-12-03)
