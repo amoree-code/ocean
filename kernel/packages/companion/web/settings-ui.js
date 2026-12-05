@@ -89,7 +89,21 @@ globalThis.OceanSettingsUI = function createSettingsUI({
       core.refreshAll();
       core.save();
     }
-    // Remove our overrides, read the base theme, then lay the overrides back.
+    relayer();
+    // The THEME chip moves the core before the host's data-theme is set, so this read can
+    // still see the old theme. Read again next frame; repaint the panel only if it changed.
+    requestAnimationFrame(() => {
+      const before = JSON.stringify(base);
+      relayer();
+      if (open && JSON.stringify(base) !== before) render();
+    });
+    applyMotion();
+    applySnippets();
+    for (const m of core.mounts) m.last = "";
+  }
+
+  // Remove our overrides, read the base theme, then lay the overrides back.
+  function relayer() {
     for (const name of appliedVars) host.style.removeProperty(name);
     const cs = getComputedStyle(host);
     base = {};
@@ -103,9 +117,6 @@ globalThis.OceanSettingsUI = function createSettingsUI({
     for (const [name, value] of Object.entries(vars))
       host.style.setProperty(name, value);
     paintPanelColours(vars);
-    applyMotion();
-    applySnippets();
-    for (const m of core.mounts) m.last = "";
   }
 
   // The motion variables only reach the animations that read them; the blink, speak and nudge
