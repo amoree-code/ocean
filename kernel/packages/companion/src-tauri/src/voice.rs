@@ -663,6 +663,8 @@ pub fn transcribe(voice: &Voice, dir: &Path, values: &Map<String, Value>, audio:
     }
     .ok_or("no voice pack installed")?;
     let (text, language) = transcribe_with(&*model(voice, dir, id)?, audio, lang, Pass::Full)?;
+    // English work words in an Arabic line come back in Latin ("ديپلوي" → "deploy").
+    let text = if language == "ar" { crate::respell::latin_terms(&text) } else { text };
     Ok(Transcript { text, language, pack: id, ms: started.elapsed().as_millis() })
 }
 
@@ -861,7 +863,13 @@ mod tests {
             let audio = resample(&downmix(&raw, ch), rate, RATE);
             let modes: Vec<String> = std::env::var("OCEAN_VOICE_MODES").unwrap_or("auto".into()).split(',').map(String::from).collect();
             for mode in &modes {
-                let v: Map<String, Value> = [("voice.language".to_string(), json!(mode))].into_iter().collect();
+                let mut v: Map<String, Value> = [("voice.language".to_string(), json!(mode))].into_iter().collect();
+                // Extra settings to compare routes: OCEAN_VOICE_SETTINGS="voice.packArabic=turbo,…"
+                for kv in std::env::var("OCEAN_VOICE_SETTINGS").unwrap_or_default().split(',').filter(|s| !s.is_empty()) {
+                    if let Some((k, val)) = kv.split_once('=') {
+                        v.insert(k.to_string(), json!(val));
+                    }
+                }
                 let t = transcribe(&voice, &packs, &v, &audio).unwrap();
                 println!("{} | {mode} | {} | {} | {} ms | {}", path.file_stem().unwrap().to_string_lossy(), t.language, t.pack, t.ms, t.text);
             }

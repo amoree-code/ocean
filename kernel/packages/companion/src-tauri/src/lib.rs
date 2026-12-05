@@ -11,6 +11,7 @@ mod presence;
 mod settings;
 mod shortcuts;
 mod speech;
+mod respell;
 mod voice;
 mod wake;
 mod sse;
