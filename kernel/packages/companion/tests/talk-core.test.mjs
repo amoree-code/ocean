@@ -156,3 +156,17 @@ test("the eye's own lines follow the language the owner spoke", () => {
   assert.equal(K.lineIn("onIt", "إي سويها", ar), "تمام، دا أسويها.");
   assert.equal(K.lineIn("onIt", "yes do it", ar), "On it.");
 });
+
+test("unspoken: only the end that the streamed sentences did not say", () => {
+  assert.equal(K.unspoken("One. Two.", ""), "One. Two.");
+  assert.equal(K.unspoken("One.  Two.", "One. Two."), "");
+  assert.equal(
+    K.unspoken(
+      "هلا. شلونك؟ This one needs your hand: press Approve.",
+      "هلا.\nشلونك؟",
+    ),
+    "This one needs your hand: press Approve.",
+  );
+  // A reply that does not begin with what was said: nothing is said twice.
+  assert.equal(K.unspoken("Something else.", "One."), "");
+});

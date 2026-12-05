@@ -12,7 +12,8 @@ use serde_json::{Map, Value};
 use std::io::Write;
 use std::process::{Child, Command, Stdio};
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::Mutex;
+use std::collections::VecDeque;
+use std::sync::{Condvar, Mutex, MutexGuard};
 use std::time::Duration;
 use tauri::{AppHandle, Emitter, Manager};
 
@@ -122,25 +123,124 @@ pub fn plan(values: &Map<String, Value>) -> Plan {
     }
 }
 
+/// What one turn has still to say. A streamed answer (T-347 S7v D part 2) keeps it open while
+/// sentences arrive, so its reader waits between them instead of ending.
+#[derive(Default)]
+struct Line {
+    runs: VecDeque<(Lang, String)>,
+    /// More may come: the reader waits for it.
+    open: bool,
+    /// A reader thread serves this turn.
+    reading: bool,
+    plan: Option<Plan>,
+}
+
+/// A streamed answer that stops sending is closed after this long (the hub always closes it;
+/// this only keeps a lost stream from holding the microphone shut).
+const OPEN_WAIT: Duration = Duration::from_secs(30);
+
 #[derive(Default)]
 pub struct Speaker {
     /// Bumped by every new line and every stop: a reader whose number is old gives up.
     turn: AtomicU64,
     child: Mutex<Option<Child>>,
-    /// A line is being read, between its runs too.
+    /// A line is being read, between its runs and between a stream's sentences too.
     live: std::sync::atomic::AtomicBool,
+    line: Mutex<Line>,
+    more: Condvar,
 }
 
 impl Speaker {
+    fn line(&self) -> MutexGuard<'_, Line> {
+        self.line.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
     pub fn stop(&self) {
-        self.turn.fetch_add(1, Ordering::SeqCst);
-        self.live.store(false, Ordering::SeqCst);
+        {
+            let mut line = self.line();
+            self.turn.fetch_add(1, Ordering::SeqCst);
+            *line = Line::default();
+            self.live.store(false, Ordering::SeqCst);
+        }
+        self.more.notify_all();
         self.kill();
     }
 
     /// Whether the eye is talking now (the wake word does not listen to it).
     pub fn is_speaking(&self) -> bool {
         self.live.load(Ordering::SeqCst)
+    }
+
+    /// A new turn: whatever was being said stops. `open` keeps it waiting for more.
+    fn begin(&self, plan: Plan, open: bool) -> u64 {
+        self.stop();
+        let mut line = self.line();
+        line.plan = Some(plan);
+        line.open = open;
+        self.turn.load(Ordering::SeqCst)
+    }
+
+    /// Adds runs to `turn` (nothing when it is over). True when a reader must start for it;
+    /// `only_if_reading` adds nothing unless one already serves it.
+    fn enqueue(&self, turn: u64, runs: Vec<(Lang, String)>, only_if_reading: bool) -> Enqueued {
+        let mut line = self.line();
+        if self.turn.load(Ordering::SeqCst) != turn || (only_if_reading && !line.reading) {
+            return Enqueued::No;
+        }
+        if runs.is_empty() {
+            return Enqueued::Added;
+        }
+        line.runs.extend(runs);
+        self.more.notify_all();
+        if line.reading {
+            return Enqueued::Added;
+        }
+        line.reading = true;
+        // Live before this returns: a caller that frees the microphone next must not see a gap.
+        self.live.store(true, Ordering::SeqCst);
+        Enqueued::StartReader
+    }
+
+    /// Nothing more comes for `turn`: its reader ends once the runs it has are said.
+    fn close(&self, turn: u64) {
+        let mut line = self.line();
+        if self.turn.load(Ordering::SeqCst) == turn {
+            line.open = false;
+        }
+        self.more.notify_all();
+    }
+
+    /// The next run of `turn`, waiting while it is open; None when the turn is over or said.
+    fn next(&self, turn: u64) -> Option<(Lang, String)> {
+        let mut line = self.line();
+        loop {
+            if self.turn.load(Ordering::SeqCst) != turn {
+                return None;
+            }
+            if let Some(run) = line.runs.pop_front() {
+                return Some(run);
+            }
+            if !line.open {
+                line.reading = false;
+                self.live.store(false, Ordering::SeqCst);
+                return None;
+            }
+            let (next, waited) = self.more.wait_timeout(line, OPEN_WAIT).unwrap_or_else(|e| e.into_inner());
+            line = next;
+            if waited.timed_out() && line.runs.is_empty() {
+                line.open = false;
+            }
+        }
+    }
+
+    /// A run failed: this reader ends, and the next sentence starts a new one.
+    fn give_up(&self, turn: u64) {
+        let mut line = self.line();
+        if self.turn.load(Ordering::SeqCst) == turn {
+            line.reading = false;
+            line.runs.clear();
+            self.live.store(false, Ordering::SeqCst);
+        }
     }
 
     fn kill(&self) {
@@ -199,39 +299,88 @@ impl Speaker {
     }
 }
 
-/// Says a line aloud, replacing whatever is being said. Returns at once; reading runs on its own
-/// thread.
-pub fn speak(app: &AppHandle, text: &str, values: &Map<String, Value>, fallback: Lang) {
-    let text = clean(text);
-    let speaker = app.state::<Speaker>();
-    speaker.stop();
-    if text.is_empty() {
-        return;
-    }
-    let turn = speaker.turn.load(Ordering::SeqCst);
-    let plan = plan(values);
-    let runs = split(&text, fallback);
-    // Live before this returns: a caller that frees the microphone next must not see a gap.
-    speaker.live.store(true, Ordering::SeqCst);
+#[derive(Debug, PartialEq)]
+enum Enqueued {
+    No,
+    Added,
+    StartReader,
+}
+
+/// Reads `turn`'s runs in order until it is over, said, or stopped.
+fn spawn_reader(app: &AppHandle, turn: u64) {
     let app = app.clone();
     std::thread::spawn(move || {
         let speaker = app.state::<Speaker>();
         let _ = app.emit("speech-state", true);
-        for (lang, run) in runs {
+        let plan = speaker.line().plan.clone().unwrap_or_else(|| plan(&Map::new()));
+        while let Some((lang, run)) = speaker.next(turn) {
             let voice = match lang {
                 Lang::Arabic => &plan.arabic,
                 Lang::English => &plan.english,
             };
             if !speaker.read(turn, voice, &plan, &run) {
+                speaker.give_up(turn);
                 break;
             }
         }
         // A newer line owns the state now; only the last one says it is quiet.
-        if speaker.turn.load(Ordering::SeqCst) == turn {
-            speaker.live.store(false, Ordering::SeqCst);
+        if speaker.turn.load(Ordering::SeqCst) == turn && !speaker.is_speaking() {
             let _ = app.emit("speech-state", false);
         }
     });
+}
+
+/// Arabic letters mean an Arabic line: the voice for a line without letters.
+pub fn lang_of(text: &str) -> Lang {
+    if text.chars().any(|c| script(c) == Some(Lang::Arabic)) { Lang::Arabic } else { Lang::English }
+}
+
+/// Says a line aloud, replacing whatever is being said. Returns at once; reading runs on its own
+/// thread.
+pub fn speak(app: &AppHandle, text: &str, values: &Map<String, Value>, fallback: Lang) {
+    let text = clean(text);
+    let speaker = app.state::<Speaker>();
+    if text.is_empty() {
+        speaker.stop();
+        return;
+    }
+    let turn = speaker.begin(plan(values), false);
+    if speaker.enqueue(turn, split(&text, fallback), false) == Enqueued::StartReader {
+        spawn_reader(app, turn);
+    }
+}
+
+/// Says a line after what is being said now, in the same turn; when nothing is, like `speak`.
+/// The rest of a streamed answer that its sentences did not cover.
+pub fn speak_more(app: &AppHandle, text: &str, values: &Map<String, Value>, fallback: Lang) {
+    let text = clean(text);
+    if text.is_empty() {
+        return;
+    }
+    let speaker = app.state::<Speaker>();
+    let turn = speaker.turn.load(Ordering::SeqCst);
+    if speaker.enqueue(turn, split(&text, fallback), true) == Enqueued::No {
+        speak(app, &text, values, fallback);
+    }
+}
+
+/// A streamed answer (T-347 S7v D part 2): stops what is being said and opens a turn that its
+/// sentences join as they arrive. Close it with `stream_end`.
+pub fn stream_begin(app: &AppHandle, values: &Map<String, Value>) -> u64 {
+    app.state::<Speaker>().begin(plan(values), true)
+}
+
+/// One sentence of a streamed answer; nothing when its turn was stopped (the talk keys).
+pub fn stream_push(app: &AppHandle, turn: u64, text: &str) {
+    let text = clean(text);
+    let speaker = app.state::<Speaker>();
+    if speaker.enqueue(turn, split(&text, lang_of(&text)), false) == Enqueued::StartReader {
+        spawn_reader(app, turn);
+    }
+}
+
+pub fn stream_end(app: &AppHandle, turn: u64) {
+    app.state::<Speaker>().close(turn);
 }
 
 /// Stops speaking and tells the eye (the talk keys, the wake word, quitting).
@@ -307,5 +456,70 @@ mod tests {
         let v = json!({ "voice.voiceArabic": "Tarik", "voice.rate": 500, "voice.volume": 40 });
         let p = plan(v.as_object().unwrap());
         assert_eq!((p.arabic.as_str(), p.wpm, p.volume), ("Tarik", 350, 0.4));
+    }
+
+    fn run(text: &str) -> Vec<(Lang, String)> {
+        vec![(Lang::English, text.to_string())]
+    }
+
+    #[test]
+    fn a_streamed_turn_waits_for_sentences_and_ends_when_closed() {
+        let s = Speaker::default();
+        let turn = s.begin(plan(&Map::new()), true);
+        assert!(!s.is_speaking());
+        assert_eq!(s.enqueue(turn, run("One."), false), Enqueued::StartReader);
+        assert!(s.is_speaking());
+        assert_eq!(s.enqueue(turn, run("Two."), false), Enqueued::Added);
+        assert_eq!(s.next(turn), Some((Lang::English, "One.".into())));
+        assert_eq!(s.next(turn), Some((Lang::English, "Two.".into())));
+        // Open and empty: the reader waits; a sentence from another thread wakes it.
+        std::thread::scope(|scope| {
+            scope.spawn(|| {
+                std::thread::sleep(Duration::from_millis(30));
+                s.enqueue(turn, run("Three."), false);
+            });
+            assert_eq!(s.next(turn), Some((Lang::English, "Three.".into())));
+        });
+        assert!(s.is_speaking(), "still live between sentences");
+        s.close(turn);
+        assert_eq!(s.next(turn), None);
+        assert!(!s.is_speaking());
+        // The rest of the answer after it was all said: no reader, so the caller speaks anew.
+        assert_eq!(s.enqueue(turn, run("Rest."), true), Enqueued::No);
+    }
+
+    #[test]
+    fn a_stopped_turn_takes_nothing_more_and_wakes_its_reader() {
+        let s = Speaker::default();
+        let turn = s.begin(plan(&Map::new()), true);
+        assert_eq!(s.enqueue(turn, run("One."), false), Enqueued::StartReader);
+        assert_eq!(s.next(turn), Some((Lang::English, "One.".into())));
+        std::thread::scope(|scope| {
+            scope.spawn(|| {
+                std::thread::sleep(Duration::from_millis(30));
+                s.stop();
+            });
+            assert_eq!(s.next(turn), None);
+        });
+        assert!(!s.is_speaking());
+        assert_eq!(s.enqueue(turn, run("Late."), false), Enqueued::No);
+        assert_eq!(s.enqueue(turn, run("Late."), true), Enqueued::No);
+    }
+
+    #[test]
+    fn more_joins_a_turn_that_is_being_read() {
+        let s = Speaker::default();
+        let turn = s.begin(plan(&Map::new()), false);
+        assert_eq!(s.enqueue(turn, run("Answer."), false), Enqueued::StartReader);
+        assert_eq!(s.enqueue(turn, run("Press Approve."), true), Enqueued::Added);
+        assert_eq!(s.next(turn), Some((Lang::English, "Answer.".into())));
+        assert_eq!(s.next(turn), Some((Lang::English, "Press Approve.".into())));
+        assert_eq!(s.next(turn), None);
+    }
+
+    #[test]
+    fn lang_of_follows_arabic_letters() {
+        assert_eq!(lang_of("عدك 3 tasks"), Lang::Arabic);
+        assert_eq!(lang_of("3 tasks."), Lang::English);
     }
 }

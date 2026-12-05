@@ -26,6 +26,9 @@ type ApiResult = {
   status: number;
   body: unknown;
   contentType?: string;
+  // A streamed answer: each value goes out as one line of JSON (NDJSON) as soon as it comes,
+  // and `body` is ignored. Stops early when the caller hangs up.
+  lines?: AsyncIterable<unknown>;
 };
 
 export type ApiRoute = {
@@ -71,7 +74,27 @@ function matchPath(
   return params;
 }
 
-function send(response: ServerResponse, result: ApiResult): void {
+async function sendLines(
+  response: ServerResponse,
+  status: number,
+  lines: AsyncIterable<unknown>,
+): Promise<void> {
+  response.writeHead(status, {
+    "content-type": "application/x-ndjson; charset=utf-8",
+    "cache-control": "no-store",
+  });
+  for await (const line of lines) {
+    if (response.destroyed) break;
+    response.write(`${JSON.stringify(line)}\n`);
+  }
+  response.end();
+}
+
+function send(
+  response: ServerResponse,
+  result: ApiResult,
+): void | Promise<void> {
+  if (result.lines) return sendLines(response, result.status, result.lines);
   const text = typeof result.body === "string";
   response.writeHead(result.status, {
     "content-type":
@@ -235,7 +258,8 @@ export function createApiServer(options: ApiServerOptions): Server {
           return send(response, fail(400, "Invalid JSON"));
         }
       }
-      return send(
+      // awaited here, so a stream that fails part-way lands in the catch below
+      return await send(
         response,
         await (route as ApiRoute).handler({
           params,

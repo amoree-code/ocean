@@ -15,6 +15,27 @@ export function explicitModel(model: string | undefined): string | undefined {
   return model && model !== "provider-managed" ? model : undefined;
 }
 
+// A bare model call: SDK isolation with no user, project or local settings (so no CLAUDE.md, no
+// hooks), no built-in tools, no MCP servers, one turn, and no transcript under
+// ~/.claude/projects. Without cwd or model, so a prewarmed spare can take these as they are.
+export function bareClaudeOptions(
+  executable: string,
+  systemPrompt: string,
+  env?: Record<string, string>,
+): Options {
+  return {
+    pathToClaudeCodeExecutable: executable,
+    env: { ...process.env, ...env },
+    systemPrompt,
+    settingSources: [],
+    tools: [],
+    mcpServers: {},
+    strictMcpConfig: true,
+    maxTurns: 1,
+    persistSession: false,
+  };
+}
+
 // A Claude request as Claude Agent SDK options. The SDK turns them into Claude Code's own flags
 // (--resume, --model, --permission-mode, --add-dir) and speaks its stream protocol, so Ocean no
 // longer builds `claude -p` arguments or parses its output itself.
@@ -25,18 +46,8 @@ export function claudeSdkOptions(
   const model = explicitModel(request.model);
   if (request.bare)
     return {
-      pathToClaudeCodeExecutable: executable,
+      ...bareClaudeOptions(executable, request.bare.systemPrompt, request.env),
       cwd: path.resolve(request.cwd),
-      env: { ...process.env, ...request.env },
-      systemPrompt: request.bare.systemPrompt,
-      // SDK isolation: no user, project or local settings (so no CLAUDE.md, no hooks), no
-      // built-in tools, no MCP servers, one turn, and no transcript under ~/.claude/projects.
-      settingSources: [],
-      tools: [],
-      mcpServers: {},
-      strictMcpConfig: true,
-      maxTurns: 1,
-      persistSession: false,
       ...(model ? { model } : {}),
     };
   return {

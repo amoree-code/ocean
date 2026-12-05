@@ -330,7 +330,11 @@ test("api: POST /talk answers one spoken turn without approval, and checks its i
   const api = await serve({
     tokens: "reader@read=r,actor@act=a",
     events,
-    routes: apiRoutes({ events, talk: fake }),
+    routes: apiRoutes({
+      events,
+      talk: fake,
+      workDigest: async () => "Open tasks (1):\n- T-1 [active] (demo) Ship it",
+    }),
   });
   try {
     const talk = (token, body) =>
@@ -360,6 +364,7 @@ test("api: POST /talk answers one spoken turn without approval, and checks its i
     });
     assert.equal(calls.at(-1).text, "شلونك");
     assert.equal(calls.at(-1).history.length, 12);
+    assert.match(calls.at(-1).digest, /T-1 \[active\]/);
     const failed = await talk("a", { text: "fail" });
     assert.equal(failed.status, 502);
     assert.equal((await failed.json()).reason, "timeout");
@@ -367,6 +372,101 @@ test("api: POST /talk answers one spoken turn without approval, and checks its i
     await api.close();
     delete process.env.OCEAN_ROOT;
   }
+});
+
+test("api: POST /talk with stream sends each sentence as NDJSON, then the reply or the error", async () => {
+  await workspace();
+  const events = createEventHub();
+  const calls = [];
+  const fake = async (input) => {
+    calls.push(input);
+    if (input.text === "fail") {
+      input.onSay?.("Half");
+      return { ok: false, reason: "timeout" };
+    }
+    input.onSay?.("هلا.");
+    await new Promise((r) => setTimeout(r, 20));
+    input.onSay?.("شلونك؟");
+    return { ok: true, say: "هلا. شلونك؟", action: null, risky: false };
+  };
+  const api = await serve({
+    tokens: "actor@act=a",
+    events,
+    routes: apiRoutes({ events, talk: fake, workDigest: async () => null }),
+  });
+  try {
+    const talk = (body) =>
+      api.call("/talk", {
+        method: "POST",
+        headers: bearer("a"),
+        body: JSON.stringify(body),
+      });
+    const lines = async (response) =>
+      (await response.text())
+        .split("\n")
+        .filter(Boolean)
+        .map((l) => JSON.parse(l));
+    const streamed = await talk({ text: "hi", stream: true });
+    assert.equal(streamed.status, 200);
+    assert.match(streamed.headers.get("content-type"), /ndjson/);
+    assert.deepEqual(await lines(streamed), [
+      { type: "sentence", text: "هلا." },
+      { type: "sentence", text: "شلونك؟" },
+      { type: "reply", say: "هلا. شلونك؟", action: null, risky: false },
+    ]);
+    const failed = await talk({ text: "fail", stream: true });
+    assert.deepEqual(await lines(failed), [
+      { type: "sentence", text: "Half" },
+      { type: "error", error: "No answer", reason: "timeout" },
+    ]);
+    // Bad input is still a plain status, and without stream nothing listens for sentences.
+    assert.equal((await talk({ stream: true })).status, 400);
+    const plain = await talk({ text: "hi" });
+    assert.equal(plain.status, 200);
+    assert.equal(calls.at(-1).onSay, undefined);
+  } finally {
+    await api.close();
+    delete process.env.OCEAN_ROOT;
+  }
+});
+
+test("talk: say is cut into sentences while the JSON is still being written", async () => {
+  const { sayStream } = await import(
+    "../dist/infrastructure/providers/talk-completer.js"
+  );
+  const run = (deltas, end = true) => {
+    const out = [];
+    const s = sayStream((x) => out.push(x));
+    for (const d of deltas) s.push(d);
+    if (end) s.end();
+    return out;
+  };
+  // Cut at odd places: inside the key, inside an escape, inside a \\u code.
+  const json =
+    '{"say": "It is 3.5 km away. She said \\"go\\" now! \\u0634\\u0644\\u0648\\u0646\\u0643\\u061f Last one", "action": null, "risky": false}';
+  const pieces = [];
+  for (let i = 0; i < json.length; i += 3) pieces.push(json.slice(i, i + 3));
+  assert.deepEqual(run(pieces), [
+    "It is 3.5 km away.",
+    'She said "go" now!',
+    "شلونك؟",
+    "Last one",
+  ]);
+  // Sentences go out before the end, as soon as the next space shows the sentence is whole.
+  const early = [];
+  const s = sayStream((x) => early.push(x));
+  s.push('```json\n{"action": null, "say": "عدك ثلاث مهام. ');
+  assert.deepEqual(early, ["عدك ثلاث مهام."]);
+  s.push("أهمها");
+  s.push(' T-347."}');
+  assert.deepEqual(early, ["عدك ثلاث مهام.", "أهمها T-347."]);
+  // Plain text (the model ignored the format) is cut the same way; end() says the rest.
+  assert.deepEqual(run(["Sure. I can", " do that"]), [
+    "Sure.",
+    "I can do that",
+  ]);
+  assert.deepEqual(run(["Sure. I can"], false), ["Sure."]);
+  assert.deepEqual(run(['{"action": null}']), []);
 });
 
 test("talk: the prompt carries the conversation, and the reply parses with or without JSON", async () => {
@@ -382,6 +482,13 @@ test("talk: the prompt carries the conversation, and the reply parses with or wi
   );
   assert.match(prompt, /Owner: hi\nOcean: hello/);
   assert.match(prompt, /Owner: again$/);
+  assert.doesNotMatch(prompt, /snapshot/);
+  const withDigest = talkPrompt([], "what's open?", "Open tasks (0):\n- none");
+  assert.match(
+    withDigest,
+    /^His work right now \(read-only snapshot\):\nOpen tasks \(0\)/,
+  );
+  assert.match(withDigest, /Owner: what's open\?$/);
   assert.deepEqual(parseTalk('{"say": "تمام", "action": null}'), {
     say: "تمام",
     action: null,
@@ -401,6 +508,105 @@ test("talk: the prompt carries the conversation, and the reply parses with or wi
     risky: false,
   });
   assert.equal(parseTalk("  "), null);
+});
+
+test("talk: the work digest leads with live tasks, lists the queue and runs, and caps each list", async () => {
+  const { formatWorkDigest } = await import(
+    "../dist/application/talk/work-digest.js"
+  );
+  const now = Date.parse("2026-12-05T12:00:00Z");
+  const task = (id, state, updatedMs, next = "") => ({
+    id,
+    title: `Task ${id}`,
+    state,
+    project: "demo",
+    next,
+    updatedMs,
+  });
+  const run = (runId, state, extra = {}) => ({
+    runId,
+    sessionId: "s",
+    state,
+    source: "task",
+    profile: "ops",
+    taskId: null,
+    parentRunId: null,
+    workflowId: null,
+    retryOf: null,
+    label: `Run ${runId}`,
+    reason: null,
+    costUsd: null,
+    startedAt: "2026-12-05T11:30:00Z",
+    updatedAt: "2026-12-05T11:50:00Z",
+    ...extra,
+  });
+  const text = formatWorkDigest(
+    {
+      tasks: [
+        task("T-1", "todo", 5),
+        task("T-2", "done", 9),
+        task("T-3", "active", 1, "Wire   the\ndigest"),
+        task("T-4", "in-qa", 7),
+      ],
+      queue: [
+        {
+          actionId: "a1",
+          sessionId: "s",
+          reasons: [],
+          queuedAt: "2026-12-05T10:00:00Z",
+          action: { op: "send", target: "mail to Sam", profile: "ops" },
+        },
+      ],
+      runs: [
+        run("r1", "running"),
+        run("r2", "failed", { reason: "boom" }),
+        run("r3", "failed", { updatedAt: "2026-12-01T00:00:00Z" }),
+        run("r5", "failed", { label: "watch", reason: "no claude" }),
+        run("r6", "failed", {
+          label: "watch",
+          reason: "no claude",
+          startedAt: "2026-12-05T11:55:00Z",
+        }),
+        run("r4", "done"),
+      ],
+    },
+    now,
+  );
+  const lines = text.split("\n");
+  assert.equal(lines[0], "Open tasks (3):");
+  assert.equal(
+    lines[1],
+    "- T-3 [active] (demo) Task T-3 — next: Wire the digest",
+  );
+  assert.match(lines[2], /^- T-4 \[in-qa\]/);
+  assert.match(lines[3], /^- T-1 \[todo\]/);
+  assert.doesNotMatch(text, /T-2/);
+  assert.match(
+    text,
+    /Waiting for his approval \(1\):\n- send mail to Sam for ops, queued 2 h ago/,
+  );
+  assert.match(
+    text,
+    /Running now \(1\):\n- Run r1 for ops, started 30 min ago/,
+  );
+  assert.match(
+    text,
+    /failed in the last day \(3\):\n- Run r2 .*\(boom\)\n- watch for ops, failed 2 times, last started 5 min ago \(no claude\)/,
+  );
+  assert.doesNotMatch(text, /r3|r4|queued to start|paused for approval/);
+
+  const many = formatWorkDigest(
+    {
+      tasks: Array.from({ length: 25 }, (_, i) => task(`T-${i}`, "todo", i)),
+      queue: [],
+      runs: [],
+    },
+    now,
+  );
+  assert.match(many, /^Open tasks \(25\):/);
+  assert.match(many, /- …and 10 more/);
+  assert.match(many, /Waiting for his approval \(0\):\n- nothing/);
+  assert.match(many, /Running now \(0\):\n- nothing$/);
 });
 
 test("api: POST /webhook keeps the gateway's own tokens and is absent without one", async () => {

@@ -190,6 +190,20 @@
     return (out || `${plain.slice(0, SPOKEN_MAX - 1)}…`).trim();
   }
 
+  // What is left to say of `say` once the streamed sentences in `spoken` were said (T-347 S7v D
+  // part 2): the end that they did not cover, or nothing when the reply does not begin with them
+  // (better a gap than saying it twice).
+  function unspoken(say, spoken) {
+    const flat = (t) =>
+      String(t ?? "")
+        .replace(/\s+/g, " ")
+        .trim();
+    const all = flat(say);
+    const done = flat(spoken);
+    if (!done) return all;
+    return all.startsWith(done) ? all.slice(done.length).trim() : "";
+  }
+
   // A spoken yes waits this long; after that "yes" is just a word again.
   const PENDING_MS = 60_000;
 
@@ -225,6 +239,7 @@
     goodbye,
     riskyAction,
     spoken,
+    unspoken,
     PENDING_MS,
     LINES,
     lineIn,
