@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.10.1
+
+- refactor(companion): the app's windows share `packages/ui` instead of copying it: one table of approval risk signals and one set of queue actions for the dashboard, the approval card and the eye; the hub reads the queue and running runs once for every window instead of each window reading them again; and every app page takes its colours and themes from `home.css` tokens, so paper and contrast reach the settings, card and eye too (#402)
+
 ## 3.10.0
 
 - feat(companion): talk knows your work: every `/talk` turn carries a short read-only snapshot of open tasks, the approval queue and running, queued and recently failed runs (repeats grouped with a count), so questions like "what am I working on?" or "is anything failing?" are answered in the turn itself, without an agent run (#400)
