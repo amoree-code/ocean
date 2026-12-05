@@ -585,11 +585,24 @@ fn detect(st: &Mutex<whisper_rs::WhisperState>, audio: &[f32]) -> Result<&'stati
     Ok(if code == "en" { "en" } else { "ar" })
 }
 
-/// What the recognizer is told to expect: the name, so the wake check hears it as a name and not
-/// as "of" or "اول" (seen on the Small pack, 2026-12-04).
-const NAME_PROMPT: &str = "Ocean, Ya Ocean, Hey Ocean.";
+/// How a pass is limited. `Full` is a whole request; `Quick` is the wake check, which needs only
+/// the first words of a few seconds of audio.
+#[derive(Clone, Copy, PartialEq)]
+enum Pass {
+    Full,
+    Quick,
+}
 
-fn transcribe_with(st: &Mutex<whisper_rs::WhisperState>, audio: &[f32], lang: Option<&str>, prompt: Option<&str>) -> Result<(String, String), String> {
+/// Encoder frames for `samples` of 16 kHz audio (50 a second; 1500 is the model's 30 s window),
+/// with a margin: the encoder otherwise runs the full 30 s for a 3 s clip. Measured on the wake
+/// check (T-347 E, 2026-12-05, Small pack, M1 Pro): 309 ms a check down to about 100, and the
+/// bare name heard 20/20 instead of 5/20, since the padding of silence made it write "." instead.
+/// Margins of 16 and 128 frames scored the same; 64 is kept.
+fn audio_ctx(samples: usize) -> i32 {
+    (samples * 50 / RATE as usize + 64).min(1500) as i32
+}
+
+fn transcribe_with(st: &Mutex<whisper_rs::WhisperState>, audio: &[f32], lang: Option<&str>, pass: Pass) -> Result<(String, String), String> {
     let mut st = st.lock().unwrap_or_else(|e| e.into_inner());
     // Greedy: beam search measured slower here (S7v, 2026-12-04).
     let mut params = whisper_rs::FullParams::new(whisper_rs::SamplingStrategy::Greedy { best_of: 1 });
@@ -601,8 +614,13 @@ fn transcribe_with(st: &Mutex<whisper_rs::WhisperState>, audio: &[f32], lang: Op
     params.set_print_realtime(false);
     params.set_print_special(false);
     params.set_print_timestamps(false);
-    if let Some(prompt) = prompt {
-        params.set_initial_prompt(prompt);
+    // No prompt: a "Hey Ocean" prompt made the check drop the name at the start of a line
+    // ("Ocean, what's on my list?" came out without it), and no-prompt scored 20/20 (E,
+    // 2026-12-05). The first words are enough to find the name; 12 tokens also stop a repeat loop.
+    if pass == Pass::Quick {
+        params.set_audio_ctx(audio_ctx(audio.len()));
+        params.set_single_segment(true);
+        params.set_max_tokens(12);
     }
     st.full(params, audio).map_err(|e| e.to_string())?;
     let text: String = st
@@ -644,18 +662,18 @@ pub fn transcribe(voice: &Voice, dir: &Path, values: &Map<String, Value>, audio:
         None => r.english.or(r.arabic),
     }
     .ok_or("no voice pack installed")?;
-    let (text, language) = transcribe_with(&*model(voice, dir, id)?, audio, lang, None)?;
+    let (text, language) = transcribe_with(&*model(voice, dir, id)?, audio, lang, Pass::Full)?;
     Ok(Transcript { text, language, pack: id, ms: started.elapsed().as_millis() })
 }
 
 /// A fast look at what was said, for the wake word: the Small pack when installed (else the
-/// first English one), language left to detect. Returns the text only.
+/// first English one), heard as English. Returns the text only.
 pub fn quick_text(voice: &Voice, dir: &Path, audio: &[f32]) -> Result<String, String> {
     let have = installed(dir);
     let id = ["small", "turbo"].into_iter().find(|id| have.contains(id)).ok_or("no voice pack installed")?;
     // English only: the name is an English word, and left to guess from three seconds the pack
     // wrote Korean and Hindi for an Arabic sentence (2026-12-04). "يا أوشن" comes out "Ya Ocean".
-    Ok(transcribe_with(&*model(voice, dir, id)?, audio, Some("en"), Some(NAME_PROMPT))?.0)
+    Ok(transcribe_with(&*model(voice, dir, id)?, audio, Some("en"), Pass::Quick)?.0)
 }
 
 /// `transcribe`, holding the microphone's busy flag so the talk keys wait their turn.
@@ -706,12 +724,40 @@ pub fn finish(app: &AppHandle, dir: PathBuf, values: Map<String, Value>, then: i
     });
 }
 
+/// 16-bit PCM WAV (as the benchmark records) to f32 samples and the rate.
+#[cfg(test)]
+pub(crate) fn read_wav(path: &Path) -> (Vec<f32>, u32, usize) {
+    let b = std::fs::read(path).unwrap();
+    let mut i = 12;
+    let (mut rate, mut ch, mut data) = (0, 1, vec![]);
+    while i + 8 <= b.len() {
+        let id = &b[i..i + 4];
+        let n = u32::from_le_bytes(b[i + 4..i + 8].try_into().unwrap()) as usize;
+        let body = &b[i + 8..(i + 8 + n).min(b.len())];
+        if id == b"fmt " {
+            ch = u16::from_le_bytes([body[2], body[3]]) as usize;
+            rate = u32::from_le_bytes(body[4..8].try_into().unwrap());
+        } else if id == b"data" {
+            data = body.chunks(2).map(|c| i16::from_le_bytes([c[0], c[1]]) as f32 / 32768.0).collect();
+        }
+        i += 8 + n + (n & 1);
+    }
+    (data, rate, ch)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
 
     fn values(pairs: &[(&str, &str)]) -> Map<String, Value> {
         pairs.iter().map(|(k, v)| (k.to_string(), json!(v))).collect()
+    }
+
+    #[test]
+    fn the_wake_check_encodes_only_the_clip() {
+        assert_eq!(audio_ctx(RATE as usize * 3), 150 + 64);
+        assert_eq!(audio_ctx(0), 64);
+        assert_eq!(audio_ctx(RATE as usize * 60), 1500);
     }
 
     #[test]
@@ -797,26 +843,6 @@ mod tests {
         }
         assert!(PACKS.iter().all(|p| p.url.is_some()), "every pack downloads");
         assert!(pack("dialect").is_some_and(|p| !p.english));
-    }
-
-    /// 16-bit PCM WAV (as the benchmark records) to f32 samples and the rate.
-    fn read_wav(path: &Path) -> (Vec<f32>, u32, usize) {
-        let b = std::fs::read(path).unwrap();
-        let mut i = 12;
-        let (mut rate, mut ch, mut data) = (0, 1, vec![]);
-        while i + 8 <= b.len() {
-            let id = &b[i..i + 4];
-            let n = u32::from_le_bytes(b[i + 4..i + 8].try_into().unwrap()) as usize;
-            let body = &b[i + 8..(i + 8 + n).min(b.len())];
-            if id == b"fmt " {
-                ch = u16::from_le_bytes([body[2], body[3]]) as usize;
-                rate = u32::from_le_bytes(body[4..8].try_into().unwrap());
-            } else if id == b"data" {
-                data = body.chunks(2).map(|c| i16::from_le_bytes([c[0], c[1]]) as f32 / 32768.0).collect();
-            }
-            i += 8 + n + (n & 1);
-        }
-        (data, rate, ch)
     }
 
     /// Real speech through the same path as the talk keys. Needs the models and recordings on

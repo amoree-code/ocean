@@ -93,7 +93,9 @@ pub fn after_name(text: &str) -> Option<String> {
         Some(w) if is_name(w) => fillers,
         _ => return None,
     };
-    let rest = words[at + 1..].join(" ");
+    // The name said or heard twice ("Ocean. Ocean.") is still just the name.
+    let after = words[at + 1..].iter().take_while(|w| is_name(w)).count();
+    let rest = words[at + 1 + after..].join(" ");
     // The comma after the name goes; the rest keeps its own punctuation.
     Some(rest.trim_start_matches(|c: char| c.is_whitespace() || ",.:;!?،؟-".contains(c)).trim_end().to_string())
 }
@@ -613,6 +615,12 @@ mod tests {
     }
 
     #[test]
+    fn a_repeated_name_is_still_the_name_alone() {
+        assert_eq!(after_name("Ocean. Ocean. Ocean.").as_deref(), Some(""));
+        assert_eq!(after_name("Ocean, ocean, what is due").as_deref(), Some("what is due"));
+    }
+
+    #[test]
     fn distance_counts_edits() {
         assert_eq!(distance("ocean", "ocean"), 0);
         assert_eq!(distance("ocean", "oceon"), 1);
@@ -694,5 +702,59 @@ mod tests {
         }
         let (_, len) = cut.expect("cut at the limit");
         assert!(len >= (16_000.0 * MAX_SEGMENT_SECONDS) as usize);
+    }
+
+    /// The wake check on real recordings, through the same segmenter, quick check and name match
+    /// as the app. `name-*.wav` should each wake it once; `room*.wav` (talk without the name)
+    /// should never. Needs the packs and recordings on this Mac, so it is ignored by default:
+    /// OCEAN_VOICE_PACKS=<dir> OCEAN_VOICE_CLIPS=<dir> cargo test --release --lib wake_real -- --ignored --nocapture
+    #[test]
+    #[ignore]
+    fn wake_real() {
+        let packs = std::path::PathBuf::from(std::env::var("OCEAN_VOICE_PACKS").unwrap());
+        let clips = std::path::PathBuf::from(std::env::var("OCEAN_VOICE_CLIPS").unwrap());
+        let v = voice::Voice::default();
+        let mut paths: Vec<_> = std::fs::read_dir(&clips).unwrap().filter_map(|e| e.ok()).map(|e| e.path()).filter(|p| p.extension().is_some_and(|x| x == "wav")).collect();
+        paths.sort();
+        let (mut names, mut woke, mut room_sec, mut false_wakes, mut checks, mut check_ms) = (0, 0, 0.0_f32, 0, 0, 0_u128);
+        for path in paths {
+            let id = path.file_stem().unwrap().to_string_lossy().to_string();
+            let (raw, rate, ch) = voice::read_wav(&path);
+            let mut audio = voice::resample(&voice::downmix(&raw, ch), rate, voice::RATE);
+            audio.extend(std::iter::repeat_n(0.0, voice::RATE as usize)); // a second of quiet ends the last utterance
+            let mut seg = Segmenter::new(voice::RATE);
+            let (mut heard, mut hit, mut dropped) = (vec![], false, 0);
+            for frame in audio.chunks(voice::RATE as usize * FRAME_MS / 1000) {
+                let utterance = seg.feed(frame);
+                if seg.dropped.take().is_some() {
+                    dropped += 1;
+                }
+                let Some(u) = utterance else { continue };
+                if voice::peak(&u) < 0.01 {
+                    continue;
+                }
+                let head = &u[..u.len().min(voice::RATE as usize * CHECK_SECONDS)];
+                let started = Instant::now();
+                let text = voice::quick_text(&v, &packs, head).unwrap_or_default();
+                check_ms += started.elapsed().as_millis();
+                checks += 1;
+                let named = after_name(&text).is_some();
+                hit |= named;
+                heard.push(format!("{}{text}", if named { "* " } else { "" }));
+            }
+            if id.starts_with("room") {
+                room_sec += audio.len() as f32 / voice::RATE as f32 - 1.0;
+                false_wakes += heard.iter().filter(|h| h.starts_with("* ")).count();
+                for h in heard.iter().filter(|h| h.starts_with("* ")) {
+                    println!("{id} | false wake | {h}");
+                }
+                println!("{id} | {} utterances, {dropped} too short", heard.len());
+            } else {
+                names += 1;
+                woke += hit as usize;
+                println!("{id} | {} | {} | {dropped} too short", if hit { "woke" } else { "MISSED" }, heard.join(" / "));
+            }
+        }
+        println!("summary | name {woke}/{names} | false wakes {false_wakes} in {:.1} min of room talk | {checks} checks, {:.0} ms each", room_sec / 60.0, check_ms as f64 / checks.max(1) as f64);
     }
 }
