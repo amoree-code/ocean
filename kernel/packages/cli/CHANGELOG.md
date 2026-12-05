@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.10.0
+
+- feat(companion): talk knows your work: every `/talk` turn carries a short read-only snapshot of open tasks, the approval queue and running, queued and recently failed runs (repeats grouped with a count), so questions like "what am I working on?" or "is anything failing?" are answered in the turn itself, without an agent run (#400)
+- perf(companion): spoken answers come about three times faster: `/talk` keeps a spare Claude Code process warm between turns (claimed by the next turn, dropped after 10 quiet minutes, a cold start when there is none) and takes the answer as soon as the model gives it instead of waiting for Claude Code's turn summary; a talk turn goes from about 5 s to about 1 s (about 2 s with the work snapshot) (#400)
+- feat(companion): the eye starts speaking an answer at its first sentence: `POST /talk` with `stream: true` answers NDJSON (a line per sentence of `say` as the model writes it, then the reply), the app says each sentence as it arrives in one turn of speech, and the eye says only what the stream did not cover; without `stream` the answer is unchanged (#400)
+
 ## 3.9.0
 
 - feat(companion): hold Control+Option+V to talk: speech becomes text on the Mac with whisper.cpp (Arabic to the Iraqi dialect pack, English to Turbo, language detected per clip) and opens in the summon bar without sending anything; Settings > Voice to choose packs, download them in the background (a stopped download continues where it stopped), and test the microphone (#398)
