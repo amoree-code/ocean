@@ -7,6 +7,15 @@
 //   node packages/companion/scripts/voice-bench.mjs report
 //   node packages/companion/scripts/voice-bench.mjs clean      deletes the recordings
 //
+// Hearing as the app hears (T-347 S7v E): the app's own Rust path (packs, greedy decoding, the
+// wake segmenter and name match), on a set of recordings named with --set (default "recordings"):
+//   node packages/companion/scripts/voice-bench.mjs record --set clean           one take per line
+//   node packages/companion/scripts/voice-bench.mjs record --set clean --wake    the name, 20 takes
+//   node packages/companion/scripts/voice-bench.mjs room --set clean [--minutes 5]   talk, no name
+//   node packages/companion/scripts/voice-bench.mjs app --set clean      word error per kind
+//   node packages/companion/scripts/voice-bench.mjs wake --set clean     name caught, false wakes
+// Packs: $OCEAN_VOICE_PACKS or the app's own voice-packs folder.
+//
 // Needs whisper-cli and ffmpeg (Homebrew) and the macOS `say` command. The terminal running
 // `record` needs microphone permission. Recordings stay in the data folder (outside the repo) so
 // the models can be re-run; `clean` removes them. The app itself never writes audio to a file.
@@ -41,7 +50,19 @@ const data =
 const modelsDir =
   process.env.OCEAN_WHISPER_MODELS ||
   join(homedir(), ".local/share/whisper-models");
-const recDir = join(data, "recordings");
+const setAt = process.argv.indexOf("--set");
+const setName =
+  setAt > 0 && process.argv[setAt + 1] ? process.argv[setAt + 1] : "recordings";
+const recDir = join(data, setName);
+// The wake takes and the room talk sit apart, so `app` does not transcribe them as sentences.
+const wakeDir = join(recDir, "wake");
+const appPacks =
+  process.env.OCEAN_VOICE_PACKS ||
+  join(
+    homedir(),
+    "Library/Application Support/iq.starsphere.ocean.companion/voice-packs",
+  );
+const tauriDir = join(here, "../src-tauri");
 const resDir = join(data, "results");
 const set = JSON.parse(
   readFileSync(join(here, "voice-bench-sentences.json"), "utf8"),
@@ -94,21 +115,29 @@ function peakDb(file) {
 
 async function record() {
   need("ffmpeg");
-  mkdirSync(recDir, { recursive: true });
+  const wake = args.includes("--wake");
+  const dir = wake ? wakeDir : recDir;
+  const list = wake ? set.wake : set.sentences;
+  mkdirSync(dir, { recursive: true });
   const device = opt("device", "0");
   const only = opt("only", "").split(",").filter(Boolean);
   const redo = args.includes("--redo");
   const lines = createInterface({ input: process.stdin });
   const ask = (q) => new Promise((resolve) => lines.question(q, resolve));
-  const todo = set.sentences.filter(
+  const todo = list.filter(
     (s) =>
       (only.length ? only.includes(s.id) : true) &&
-      (redo || only.length || !existsSync(join(recDir, `${s.id}.wav`))),
+      (redo || only.length || !existsSync(join(dir, `${s.id}.wav`))),
   );
   console.log(
     `${todo.length} to record, microphone device ${device} (list: ffmpeg -f avfoundation -list_devices true -i "")\n`,
   );
-  if (args.includes("--auto")) {
+  if (args.includes("--auto") && !wake) {
+    // A fixed window caught a cut-off take plus the full line in most of the first set (E,
+    // 2026-12-05): the keyboard mode below gives cleaner clips.
+    console.log(
+      "Note: --auto records a fixed window; say each line once, after the beep.\n",
+    );
     // Hands-free: the Mac says the sentence number and beeps, records a fixed time, beeps again.
     // The reader follows the numbered list on paper or another screen; no keyboard needed.
     lines.close();
@@ -153,13 +182,18 @@ async function record() {
     console.log(`\nDone. Recordings in ${recDir}. Next: voice-bench.mjs stt`);
     return;
   }
+  console.log(
+    wake
+      ? "Say the name the way you would call Ocean, from where you usually sit. Once per take.\n"
+      : "Say each line once, the way you would say it to Ocean. If you trip, press r and redo.\n",
+  );
   for (const [i, s] of todo.entries()) {
-    const file = join(recDir, `${s.id}.wav`);
+    const file = join(dir, `${s.id}.wav`);
     for (;;) {
       console.log(
         `\n[${i + 1}/${todo.length}] ${s.id} (${s.kind})\n\n    ${s.text}\n`,
       );
-      await ask("Enter to start recording");
+      await ask("Enter, then speak");
       const ff = spawn(
         "ffmpeg",
         [
@@ -194,7 +228,129 @@ async function record() {
     }
   }
   lines.close();
-  console.log(`\nDone. Recordings in ${recDir}. Next: voice-bench.mjs stt`);
+  const next = wake ? `room --set ${setName}` : `app --set ${setName}`;
+  console.log(`\nDone. Recordings in ${dir}. Next: voice-bench.mjs ${next}`);
+}
+
+// Room talk without the name (a video, a call, people nearby), for false wakes and the cost of
+// checking background speech.
+function room() {
+  need("ffmpeg");
+  mkdirSync(wakeDir, { recursive: true });
+  const minutes = Number(opt("minutes", "5"));
+  const file = join(wakeDir, "room.wav");
+  console.log(
+    `Recording ${minutes} min of room talk to ${file}.\nPlay a video or talk as usual, but do not say the name. Ctrl+C stops early.`,
+  );
+  spawnSync(
+    "ffmpeg",
+    [
+      "-loglevel",
+      "error",
+      "-y",
+      "-f",
+      "avfoundation",
+      "-i",
+      `:${opt("device", "0")}`,
+      "-t",
+      String(minutes * 60),
+      "-ar",
+      "16000",
+      "-ac",
+      "1",
+      file,
+    ],
+    { stdio: "inherit" },
+  );
+  console.log(
+    `\nSaved ${audioSeconds(file).toFixed(0)} s. Next: voice-bench.mjs wake --set ${setName}`,
+  );
+}
+
+// Runs one of the app's ignored real-recording tests and returns its "a | b | c" lines.
+function cargoLines(test, clips) {
+  need("cargo");
+  console.log(
+    `Running the app's ${test} on ${clips} (builds once in release; takes a while)…`,
+  );
+  const r = spawnSync(
+    "cargo",
+    ["test", "--release", "--lib", test, "--", "--ignored", "--nocapture"],
+    {
+      cwd: tauriDir,
+      encoding: "utf8",
+      maxBuffer: 64 * 1024 * 1024,
+      env: {
+        ...process.env,
+        OCEAN_VOICE_PACKS: appPacks,
+        OCEAN_VOICE_CLIPS: clips,
+      },
+    },
+  );
+  if (r.status !== 0) {
+    console.error(r.stderr.split("\n").slice(-30).join("\n"));
+    process.exit(1);
+  }
+  return r.stdout.split("\n").filter((l) => l.includes(" | "));
+}
+
+// Word error per kind, transcribed the way the app does (routed pack, greedy, its language rule).
+function app() {
+  const rows = [];
+  for (const line of cargoLines("real_speech", recDir)) {
+    const [id, , language, pack, ms, ...rest] = line.split(" | ");
+    const s = set.sentences.find((x) => x.id === id);
+    if (!s) continue;
+    const text = rest.join(" | ");
+    const row = {
+      model: "app",
+      id,
+      kind: s.kind,
+      reference: s.text,
+      text,
+      language,
+      pack,
+      langOk: languageOk(s.kind, language),
+      workMs: Number.parseInt(ms, 10),
+      audioSec: audioSeconds(join(recDir, `${id}.wav`)),
+      ...score(s.text, text),
+    };
+    rows.push(row);
+    console.log(
+      `  ${id}  ${pct(row.words ? row.wordEdits / row.words : 0).padStart(7)}  ${String(row.workMs).padStart(5)} ms  ${pack.padEnd(7)} ${text}`,
+    );
+  }
+  if (!rows.length) {
+    console.error(
+      `No recordings in ${recDir}. Run: voice-bench.mjs record --set ${setName}`,
+    );
+    process.exit(1);
+  }
+  console.log("");
+  for (const g of summarize(rows)) {
+    console.log(
+      `  ${g.kind.padEnd(7)} ${String(g.n).padStart(2)} clips  words ${pct(g.wer).padStart(7)}  letters ${pct(g.cer).padStart(7)}  ${Math.round(g.msPerClip)} ms/clip`,
+    );
+  }
+  mkdirSync(resDir, { recursive: true });
+  writeFileSync(
+    join(resDir, `app-${setName}.json`),
+    JSON.stringify({ set: setName, rows }, null, 2),
+  );
+  console.log(`\nSaved in ${join(resDir, `app-${setName}.json`)}`);
+}
+
+// The wake word as the app hears it: each name take should wake it once, room talk never.
+function wakeCheck() {
+  if (!existsSync(wakeDir)) {
+    console.error(
+      `No wake recordings in ${wakeDir}. Run: voice-bench.mjs record --set ${setName} --wake`,
+    );
+    process.exit(1);
+  }
+  const lines = cargoLines("wake_real", wakeDir);
+  for (const l of lines) console.log(`  ${l}`);
+  writeFileSync(join(data, `wake-${setName}.txt`), `${lines.join("\n")}\n`);
 }
 
 function stt() {
@@ -363,6 +519,9 @@ function report() {
 }
 
 if (command === "record") await record();
+else if (command === "room") room();
+else if (command === "app") app();
+else if (command === "wake") wakeCheck();
 else if (command === "stt") stt();
 else if (command === "tts") tts();
 else if (command === "report") report();
@@ -371,6 +530,6 @@ else if (command === "clean") {
   console.log(`Deleted ${recDir}`);
 } else {
   console.log(
-    "usage: voice-bench.mjs record | stt | tts | report | clean   (see the top of the file)",
+    "usage: voice-bench.mjs record | room | app | wake | stt | tts | report | clean   (see the top of the file)",
   );
 }

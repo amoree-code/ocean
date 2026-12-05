@@ -81,5 +81,36 @@
       "lang": "en",
       "text": "The run failed. Want to see why?"
     }
+  ],
+  "wakeNote": "Say the name once per take, the way you call Ocean; vary distance and loudness a little between takes.",
+  "wake": [
+    { "id": "name-01", "kind": "name", "text": "أوشن" },
+    { "id": "name-02", "kind": "name", "text": "أوشن" },
+    { "id": "name-03", "kind": "name", "text": "أوشن" },
+    { "id": "name-04", "kind": "name", "text": "أوشن" },
+    { "id": "name-05", "kind": "name", "text": "أوشن" },
+    { "id": "name-06", "kind": "name", "text": "أوشن" },
+    { "id": "name-07", "kind": "name", "text": "يا أوشن" },
+    { "id": "name-08", "kind": "name", "text": "يا أوشن" },
+    { "id": "name-09", "kind": "name", "text": "يا أوشن" },
+    { "id": "name-10", "kind": "name", "text": "يا أوشن" },
+    { "id": "name-11", "kind": "name", "text": "Ocean" },
+    { "id": "name-12", "kind": "name", "text": "Ocean" },
+    { "id": "name-13", "kind": "name", "text": "Ocean" },
+    { "id": "name-14", "kind": "name", "text": "Ocean" },
+    { "id": "name-15", "kind": "name", "text": "Hey Ocean" },
+    { "id": "name-16", "kind": "name", "text": "Hey Ocean" },
+    { "id": "name-17", "kind": "name+line", "text": "أوشن، شنو عندي اليوم؟" },
+    { "id": "name-18", "kind": "name+line", "text": "أوشن، شنو عندي اليوم؟" },
+    {
+      "id": "name-19",
+      "kind": "name+line",
+      "text": "Ocean, what's on my list?"
+    },
+    {
+      "id": "name-20",
+      "kind": "name+line",
+      "text": "Ocean, what's on my list?"
+    }
   ]
 }
