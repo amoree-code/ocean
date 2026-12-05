@@ -1,5 +1,5 @@
-/* Settings dialog. Colours come from --p-* (resolved from the dashboard theme), so every theme and
-   every colour override reaches it. No network, no images: plain CSS. */
+/* Settings dialog. Colours are the shared tokens (tokens.css, from packages/ui/src/home.css) on the
+   page root, where settings-ui.js also sets the theme and the colour overrides. No network, no images: plain CSS. */
 #settings[hidden] {
   display: none;
 }
@@ -17,7 +17,7 @@
     13px / 1.45 -apple-system,
     system-ui,
     sans-serif;
-  color: var(--p-paper, #e9e6df);
+  color: var(--color-paper);
   animation: settings-fade 140ms ease-out;
 }
 @keyframes settings-fade {
@@ -40,8 +40,8 @@
   max-height: calc(100% - 48px);
   display: flex;
   flex-direction: column;
-  background: var(--p-panel, #151515);
-  border: 1px solid var(--p-line, #444);
+  background: var(--color-panel);
+  border: 1px solid var(--color-line);
   border-radius: 12px;
   box-shadow:
     0 24px 70px rgba(0, 0, 0, 0.55),
@@ -64,8 +64,8 @@
   color: inherit;
   box-sizing: border-box;
   min-height: 30px;
-  background: var(--p-raised, #1c1c1b);
-  border: 1px solid var(--p-line, #444);
+  background: var(--color-raised);
+  border: 1px solid var(--color-line);
   border-radius: 8px;
   padding: 5px 12px;
   box-shadow:
@@ -119,7 +119,7 @@
 #onboarding select:hover,
 #onboarding input[type="text"]:hover,
 #onboarding input[type="search"]:hover {
-  border-color: var(--p-dim, #aaa);
+  border-color: var(--color-dim);
 }
 #settings button,
 #onboarding button {
@@ -128,31 +128,31 @@
 }
 #settings button.primary,
 #onboarding button.primary {
-  background: var(--p-paper, #e9e6df);
-  color: var(--p-ink, #0d0d0d);
-  border-color: var(--p-paper, #e9e6df);
+  background: var(--color-paper);
+  color: var(--color-ink);
+  border-color: var(--color-paper);
 }
 #settings button.primary:hover,
 #onboarding button.primary:hover {
-  background: color-mix(in srgb, var(--p-paper, #e9e6df) 88%, transparent);
+  background: color-mix(in srgb, var(--color-paper) 88%, transparent);
 }
 #settings button.danger,
 #onboarding button.danger {
-  color: var(--p-red, #e5484d);
-  border-color: color-mix(in srgb, var(--p-red, #e5484d) 55%, transparent);
+  color: var(--color-signal-red);
+  border-color: color-mix(in srgb, var(--color-signal-red) 55%, transparent);
   background: transparent;
 }
 #settings button.danger:hover,
 #onboarding button.danger:hover {
-  background: color-mix(in srgb, var(--p-red, #e5484d) 14%, transparent);
-  border-color: var(--p-red, #e5484d);
+  background: color-mix(in srgb, var(--color-signal-red) 14%, transparent);
+  border-color: var(--color-signal-red);
 }
 #settings button.link,
 #onboarding button.link {
   border: 0;
   background: none;
   padding: 0;
-  color: var(--p-dim, #aaa);
+  color: var(--color-dim);
   text-decoration: underline;
   font-size: 11px;
   font-weight: 400;
@@ -166,16 +166,16 @@
   padding: 3px 10px;
   border-color: transparent;
   background: transparent;
-  color: var(--p-dim, #aaa);
+  color: var(--color-dim);
 }
 #settings button.x:hover,
 #onboarding button.x:hover {
-  background: var(--p-hover, rgba(255, 255, 255, 0.1));
-  color: var(--p-paper, #fff);
+  background: var(--color-hover);
+  color: var(--color-paper);
 }
 #settings :focus-visible,
 #onboarding :focus-visible {
-  outline: 2px solid var(--p-paper, #fff);
+  outline: 2px solid var(--color-paper);
   outline-offset: 2px;
 }
 
@@ -185,7 +185,7 @@
   align-items: center;
   gap: 14px;
   padding: 12px 16px;
-  border-block-end: 1px solid var(--p-line, #444);
+  border-block-end: 1px solid var(--color-line);
 }
 #settings .title {
   font-size: 15px;
@@ -206,7 +206,7 @@
   width: 9px;
   height: 9px;
   margin-block-start: -6px;
-  border: 1.5px solid var(--p-dim, #aaa);
+  border: 1.5px solid var(--color-dim);
   border-radius: 50%;
   pointer-events: none;
 }
@@ -218,7 +218,7 @@
   width: 5px;
   height: 1.5px;
   margin-block-start: 4px;
-  background: var(--p-dim, #aaa);
+  background: var(--color-dim);
   transform: rotate(45deg);
   pointer-events: none;
 }
@@ -242,8 +242,8 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
-  background: color-mix(in srgb, var(--p-ink, #0d0d0d) 55%, transparent);
-  border-inline-end: 1px solid var(--p-line, #444);
+  background: color-mix(in srgb, var(--color-ink) 55%, transparent);
+  border-inline-end: 1px solid var(--color-line);
 }
 #settings nav button {
   position: relative;
@@ -253,19 +253,19 @@
   align-items: center;
   border: 0;
   background: transparent;
-  color: var(--p-dim, #aaa);
+  color: var(--color-dim);
   padding: 8px 12px;
   border-radius: 7px;
   font-weight: 550;
   cursor: pointer;
 }
 #settings nav button:hover {
-  background: var(--p-hover, rgba(255, 255, 255, 0.08));
-  color: var(--p-paper, #fff);
+  background: var(--color-hover);
+  color: var(--color-paper);
 }
 #settings nav button.on {
-  background: var(--p-hover, rgba(255, 255, 255, 0.12));
-  color: var(--p-paper, #fff);
+  background: var(--color-hover);
+  color: var(--color-paper);
 }
 #settings nav button.on::before {
   content: "";
@@ -274,7 +274,7 @@
   inset-block: 8px;
   width: 3px;
   border-radius: 2px;
-  background: var(--p-paper, #fff);
+  background: var(--color-paper);
 }
 #settings .pane {
   flex: 1;
@@ -292,12 +292,12 @@
   font-weight: 650;
   letter-spacing: 0.09em;
   text-transform: uppercase;
-  color: var(--p-dim, #aaa);
+  color: var(--color-dim);
 }
 #settings .card {
-  border: 1px solid var(--p-line, #444);
+  border: 1px solid var(--color-line);
   border-radius: 10px;
-  background: color-mix(in srgb, var(--p-raised, #1c1c1b) 60%, transparent);
+  background: color-mix(in srgb, var(--color-raised) 60%, transparent);
   overflow: hidden;
 }
 #settings .row {
@@ -306,7 +306,7 @@
   align-items: center;
   gap: 28px;
   padding: 13px 16px;
-  border-block-end: 1px solid var(--p-line, #444);
+  border-block-end: 1px solid var(--color-line);
 }
 #settings .row:last-child {
   border-block-end: 0;
@@ -328,7 +328,7 @@
 }
 #settings .desc,
 #settings .hint {
-  color: var(--p-dim, #aaa);
+  color: var(--color-dim);
   font-size: 12px;
   margin-block-start: 1px;
 }
@@ -344,7 +344,7 @@
   display: inline-block;
 }
 #settings .dot.on {
-  background: var(--p-ok, #6fbf8b);
+  background: var(--color-status-ok);
 }
 
 /* switch: a real checkbox drawn as a pill */
@@ -357,7 +357,7 @@
   height: 22px;
   margin: 0;
   border-radius: 999px;
-  background: var(--p-line, #555);
+  background: var(--color-line);
   position: relative;
   cursor: pointer;
   transition: background 140ms;
@@ -371,16 +371,16 @@
   width: 16px;
   height: 16px;
   border-radius: 50%;
-  background: var(--p-paper, #fff);
+  background: var(--color-paper);
   transition: transform 140ms;
 }
 #settings input.switch:checked,
 #onboarding input.switch:checked {
-  background: var(--p-ok, #6fbf8b);
+  background: var(--color-status-ok);
 }
 #settings input.switch:checked::after,
 #onboarding input.switch:checked::after {
-  background: var(--p-ink, #0d0d0d);
+  background: var(--color-ink);
   transform: translateX(16px);
 }
 [dir="rtl"] #settings input.switch:checked::after,
@@ -390,7 +390,7 @@
 
 #settings input[type="range"],
 #onboarding input[type="range"] {
-  accent-color: var(--p-paper, #e9e6df);
+  accent-color: var(--color-paper);
   width: 200px;
 }
 #settings .range,
@@ -404,7 +404,7 @@
   min-width: 44px;
   text-align: end;
   font-variant-numeric: tabular-nums;
-  color: var(--p-dim, #aaa);
+  color: var(--color-dim);
 }
 #settings .stack {
   display: flex;
@@ -432,7 +432,7 @@
   width: 36px;
   height: 26px;
   padding: 0;
-  border: 1px solid var(--p-line, #444);
+  border: 1px solid var(--color-line);
   border-radius: 6px;
   background: none;
 }
@@ -448,15 +448,15 @@
 }
 #settings .pair span {
   flex: 1;
-  color: var(--p-dim, #aaa);
+  color: var(--color-dim);
 }
 #settings .pair em {
   font-style: normal;
   min-width: 56px;
-  color: var(--p-ok, #6fbf8b);
+  color: var(--color-status-ok);
 }
 #settings .pair.bad em {
-  color: var(--p-warn, #e0a43a);
+  color: var(--color-status-warn);
 }
 #settings .snip {
   display: flex;
@@ -471,9 +471,9 @@
   gap: 12px;
   align-items: center;
   padding: 10px 14px;
-  border: 1px solid var(--p-warn, #e0a43a);
+  border: 1px solid var(--color-status-warn);
   border-radius: 8px;
-  background: color-mix(in srgb, var(--p-warn, #e0a43a) 10%, transparent);
+  background: color-mix(in srgb, var(--color-status-warn) 10%, transparent);
 }
 #settings .notice {
   margin-block: 14px 0;
@@ -483,7 +483,7 @@
   display: none;
 }
 #settings footer:has(.bar:not(:empty)) {
-  background: color-mix(in srgb, var(--p-warn, #e0a43a) 9%, transparent);
+  background: color-mix(in srgb, var(--color-status-warn) 9%, transparent);
 }
 #settings .bar:empty {
   display: none;
@@ -507,7 +507,7 @@
   align-items: center;
   gap: 12px;
   padding: 12px 16px;
-  border-block-start: 1px solid var(--p-line, #444);
+  border-block-start: 1px solid var(--color-line);
 }
 #settings .status {
   flex: 1;
@@ -515,7 +515,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  color: var(--p-dim, #aaa);
+  color: var(--color-dim);
   font-size: 12px;
 }
 [data-reduce-motion] #settings,
@@ -554,18 +554,18 @@
 #settings button.keycap {
   min-width: 72px;
   padding: 4px 10px;
-  border: 1px solid var(--p-line, #444);
+  border: 1px solid var(--color-line);
   border-block-end-width: 2px;
   border-radius: 6px;
-  background: var(--p-raised, #222);
+  background: var(--color-raised);
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 13px;
   direction: ltr;
   unicode-bidi: isolate;
 }
 #settings button.keycap.rec {
-  border-color: var(--p-warn, #d9a441);
-  color: var(--p-warn, #d9a441);
+  border-color: var(--color-status-warn);
+  color: var(--color-status-warn);
   animation: keycap-rec 1.2s ease-in-out infinite;
 }
 @keyframes keycap-rec {
@@ -574,7 +574,7 @@
   }
 }
 #settings .keynote {
-  color: var(--p-dim, #aaa);
+  color: var(--color-dim);
   font-size: 12px;
   max-width: 260px;
   text-align: end;
@@ -583,14 +583,14 @@
   display: none;
 }
 #settings .keynote.bad {
-  color: var(--p-warn, #d9a441);
+  color: var(--color-status-warn);
 }
 #settings .keynote.conflict {
   display: flex;
   flex-direction: column;
   gap: 6px;
   padding: 8px 10px;
-  border: 1px solid var(--p-warn, #d9a441);
+  border: 1px solid var(--color-status-warn);
   border-radius: 8px;
   color: inherit;
 }
@@ -622,7 +622,7 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  color: var(--p-dim, #aaa);
+  color: var(--color-dim);
   font-size: 12px;
   cursor: pointer;
   white-space: nowrap;
@@ -635,9 +635,9 @@
   flex: none;
   padding: 2px;
   gap: 2px;
-  border: 1px solid var(--p-line, #444);
+  border: 1px solid var(--color-line);
   border-radius: 9px;
-  background: color-mix(in srgb, var(--p-raised, #1c1c1b) 60%, transparent);
+  background: color-mix(in srgb, var(--color-raised) 60%, transparent);
 }
 #settings .seg button,
 #onboarding .seg button {
@@ -647,19 +647,19 @@
   border-radius: 7px;
   background: transparent;
   box-shadow: none;
-  color: var(--p-dim, #aaa);
+  color: var(--color-dim);
   font-weight: 500;
   white-space: nowrap;
 }
 #settings .seg button:hover,
 #onboarding .seg button:hover {
-  color: var(--p-paper, #e9e6df);
-  background: var(--p-hover, rgba(255, 255, 255, 0.06));
+  color: var(--color-paper);
+  background: var(--color-hover);
 }
 #settings .seg button.on,
 #onboarding .seg button.on {
-  background: var(--p-paper, #e9e6df);
-  color: var(--p-ink, #0d0d0d);
+  background: var(--color-paper);
+  color: var(--color-ink);
   font-weight: 600;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
 }
@@ -674,13 +674,13 @@
 /* destructive confirm */
 #settings button.danger.solid,
 #onboarding button.danger.solid {
-  background: var(--p-red, #e5484d);
-  border-color: var(--p-red, #e5484d);
+  background: var(--color-signal-red);
+  border-color: var(--color-signal-red);
   color: #fff;
 }
 #settings button.danger.solid:hover,
 #onboarding button.danger.solid:hover {
-  background: color-mix(in srgb, var(--p-red, #e5484d) 85%, #000);
+  background: color-mix(in srgb, var(--color-signal-red) 85%, #000);
 }
 
 /* font picker */
@@ -697,9 +697,9 @@
   box-sizing: border-box;
   overflow: auto;
   padding: 4px;
-  border: 1px solid var(--p-line, #444);
+  border: 1px solid var(--color-line);
   border-radius: 10px;
-  background: var(--p-panel, #151515);
+  background: var(--color-panel);
   box-shadow:
     0 14px 40px rgba(0, 0, 0, 0.5),
     0 2px 6px rgba(0, 0, 0, 0.35);
@@ -718,26 +718,26 @@
 }
 #settings .fp-item:hover,
 #settings .fp-item.on {
-  background: var(--p-hover, rgba(255, 255, 255, 0.08));
+  background: var(--color-hover);
 }
 #settings .fp-item.dflt {
-  color: var(--p-dim, #aaa);
+  color: var(--color-dim);
   font-size: 12.5px;
-  border-block-end: 1px solid var(--p-line, #444);
+  border-block-end: 1px solid var(--color-line);
   border-radius: 6px 6px 0 0;
   margin-block-end: 4px;
 }
 #settings .fp-none {
   padding: 8px 10px;
-  color: var(--p-dim, #aaa);
+  color: var(--color-dim);
   font-size: 12px;
 }
 /* a softer focus ring for text fields */
 #settings input[type="text"]:focus-visible,
 #settings input[type="search"]:focus-visible {
-  outline: 2px solid color-mix(in srgb, var(--p-paper, #fff) 35%, transparent);
+  outline: 2px solid color-mix(in srgb, var(--color-paper) 35%, transparent);
   outline-offset: 1px;
-  border-color: var(--p-dim, #aaa);
+  border-color: var(--color-dim);
 }
 
 /* Settings > Voice packs (S7v) */

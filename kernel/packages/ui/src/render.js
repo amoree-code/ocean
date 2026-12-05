@@ -486,18 +486,7 @@ function renderUpper(m, rawLayout, edit, userTpls) {
     ? need
         .map((q) => {
           const a = q.action || {};
-          const tags = [
-            [a.reversible ? "REVERSIBLE" : "IRREVERSIBLE", !a.reversible],
-            [a.money ? "MONEY" : "NO MONEY", !!a.money],
-            [
-              a.newRecipient ? "NEW RECIPIENT" : "KNOWN RECIPIENT",
-              !!a.newRecipient,
-            ],
-            [
-              `CONF ${(a.confidence ?? 0).toFixed(2)}`,
-              (a.confidence ?? 1) < 0.7,
-            ],
-          ];
+          const tags = OceanRisk.signals(q).map((x) => [x.label, x.bad]);
           return `<div class="qcard"><div class="qh"><span class="mono red">▲ NEEDS YOU</span><span class="mono dim">${esc((a.profile || "").toUpperCase())} · ${ago(q.queuedAt, now)}</span></div>
 <div class="qt">${esc(a.op)} → ${esc(a.target)}</div>
 <div class="why">${tags.map((w) => `<span class="tag ${w[1] ? "r" : ""}">${w[1] ? "✗" : "✓"} ${w[0]}</span>`).join("")}</div>

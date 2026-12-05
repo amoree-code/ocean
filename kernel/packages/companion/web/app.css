@@ -2,7 +2,7 @@ html,
 body {
   margin: 0;
   height: 100%;
-  background: #0d0d0d;
+  background: var(--color-ink);
 }
 body {
   display: flex;
@@ -18,9 +18,14 @@ body {
     13px -apple-system,
     system-ui,
     sans-serif;
-  color: #f5d98b;
-  background: #2a2312;
-  border-bottom: 1px solid #4a3d1a;
+  color: var(--color-status-warn);
+  background: color-mix(
+    in srgb,
+    var(--color-status-warn) 12%,
+    var(--color-ink)
+  );
+  border-bottom: 1px solid
+    color-mix(in srgb, var(--color-status-warn) 30%, var(--color-ink));
 }
 #banner[hidden] {
   display: none;

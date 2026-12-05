@@ -1,47 +1,10 @@
-/* The summon bar and the approval card. Same token names and values as the shared UI
-   (packages/ui tokens), set on the page root because these windows have no shadow host. */
+/* The summon bar, the approval card and the eye. The colour tokens and themes come from
+   tokens.css (built from packages/ui/src/home.css); only what these windows add is here. */
 :root {
-  --color-ink: #0d0d0d;
-  --color-panel: #151515;
-  --color-raised: #1c1c1b;
-  --color-paper: #e9e6df;
-  --color-dim: #a29f97;
-  --color-faint: #3a3936;
-  --color-line: rgba(233, 230, 223, 0.22);
-  --color-signal-red: #e5484d;
-  --color-signal-red-wash: rgba(229, 72, 77, 0.18);
-  --color-status-ok: #6fbf8b;
-  --color-hover: rgba(233, 230, 223, 0.1);
   --font-body: "Inter", system-ui, -apple-system, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
   --font-arabic: "IBM Plex Sans Arabic", "Geeza Pro", system-ui, sans-serif;
   --hold-ms: 1000ms;
-}
-:root[data-theme="paper"] {
-  --color-ink: #f2f0ea;
-  --color-panel: #fbfaf7;
-  --color-raised: #e8e5dd;
-  --color-paper: #1b1b1a;
-  --color-dim: #5a5750;
-  --color-faint: #cfccc3;
-  --color-line: rgba(27, 27, 26, 0.28);
-  --color-signal-red: #b3262e;
-  --color-signal-red-wash: rgba(179, 38, 46, 0.12);
-  --color-status-ok: #1d6f40;
-  --color-hover: rgba(27, 27, 26, 0.09);
-}
-:root[data-theme="contrast"] {
-  --color-ink: #000;
-  --color-panel: #000;
-  --color-raised: #141414;
-  --color-paper: #fff;
-  --color-dim: #d4d4d4;
-  --color-faint: #8a8a8a;
-  --color-line: rgba(255, 255, 255, 0.75);
-  --color-signal-red: #ff6b70;
-  --color-signal-red-wash: rgba(255, 107, 112, 0.25);
-  --color-status-ok: #63f09a;
-  --color-hover: rgba(255, 255, 255, 0.2);
 }
 
 html,
