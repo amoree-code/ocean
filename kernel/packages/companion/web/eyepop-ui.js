@@ -31,15 +31,14 @@
     return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
   };
 
+  // The queue and the runs come from the hub, which reads them once for every window.
   async function load() {
-    const [queue, runs, spend] = await Promise.all([
-      U.request("/queue", "GET"),
-      U.request("/runs?state=running&limit=5", "GET"),
+    const [lists, hub, spend] = await Promise.all([
+      invoke("hub_lists"),
+      invoke("hub_state"),
       mode === "peek" ? U.request("/cost?days=1&by=day", "GET") : null,
     ]);
-    reachable = !!queue.ok;
-    items = queue.ok ? (queue.json?.items ?? []) : [];
-    running = runs.ok ? (runs.json?.runs ?? []) : null;
+    ({ reachable, items, running } = A.fromHub(lists, hub));
     if (spend) cost = spend.ok ? P.costToday(spend.json, todayKey()) : null;
     render();
   }
@@ -48,15 +47,13 @@
     if (busy) return;
     busy = true;
     render();
-    const id = encodeURIComponent(A.describe(item).id);
-    const reply = await U.request(`/queue/${id}/${op}`, "POST", {});
+    const done = await A.decide(U.request, item, op);
+    const said = A.decideNote(done);
     busy = false;
-    note = reply.ok
-      ? op === "approve"
-        ? T("Approved")
-        : T("Rejected")
-      : T("Failed: {0}", reply.json?.error || reply.status || T("no answer"));
-    await load();
+    note = T(said.text, said.arg ?? T("no answer"));
+    // Gone at once; the hub's next list confirms it.
+    if (done.ok) items = A.without(items, item);
+    render();
   }
 
   const review = (item) =>
@@ -388,13 +385,9 @@
   U.start()
     .then(async () => {
       await U.listen("eyepop", (event) => open(event.payload));
-      await U.listen("ocean-event", (event) => {
-        if (
-          mode !== "bubble" &&
-          mode !== "talk" &&
-          ["queue", "run"].includes(event.payload?.type)
-        )
-          load();
+      // The hub read the queue or the runs again.
+      await U.listen("hub-lists", () => {
+        if (mode !== "bubble" && mode !== "talk") load();
       });
       const waiting = await invoke("window_payload", { label: "eyepop" });
       open(waiting || { mode: "peek", payload: null });

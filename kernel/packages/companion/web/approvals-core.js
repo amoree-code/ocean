@@ -32,16 +32,16 @@
     return "none";
   }
 
-  // The same signals the dashboard's NEEDS YOU card marks in red.
-  function risks(item) {
-    const a = item?.action ?? {};
-    const out = [];
-    if (!a.reversible) out.push("Cannot be undone");
-    if (a.money) out.push("Moves money");
-    if (a.newRecipient) out.push("New recipient");
-    if ((a.confidence ?? 1) < 0.7) out.push("Low confidence");
-    return out;
-  }
+  // The same signals the dashboard's NEEDS YOU card marks in red, from the shared table in
+  // packages/ui/src/risk.js (dist/risk.js in the app, ui.js in the dashboard window).
+  // Under Node, loading the file sets globalThis.OceanRisk (packages/ui is an ES module scope).
+  if (!globalThis.OceanRisk && typeof require === "function")
+    require("../../ui/src/risk.js");
+  if (!globalThis.OceanActions && typeof require === "function")
+    require("../../ui/src/actions.js");
+  const R = globalThis.OceanRisk;
+  const Actions = globalThis.OceanActions;
+  const risks = (item) => R.risks(item);
 
   const risky = (item) => risks(item).length > 0;
 
@@ -75,6 +75,45 @@
       profile: a.profile || "",
       risks: risks(item),
     };
+  }
+
+  // The hub's lists (Rust HubLists, the one reader of /queue and /runs) and its state -> what
+  // the card and the eye popover show. Old lists are not trusted once the link is down.
+  function fromHub(lists, state) {
+    const live = state?.connection === "live";
+    const queue = Array.isArray(lists?.queue) ? lists.queue : null;
+    return {
+      reachable: live && queue !== null,
+      items: live && queue ? queue : [],
+      running: live && Array.isArray(lists?.running) ? lists.running : null,
+    };
+  }
+
+  // The items left once `item` is gone (approved or rejected here, before the hub reads again).
+  const without = (items, item) =>
+    (items ?? []).filter((i) => itemId(i) !== itemId(item));
+
+  // New queue items to announce, from the hub's queue list. The first list the window sees only
+  // marks what was already waiting, so items there at launch do not pop up. `memo` is
+  // { seen: Set, primed: false } and is updated.
+  function arrivals(memo, queue) {
+    if (!Array.isArray(queue)) return [];
+    const added = fresh(memo.seen, queue);
+    if (memo.primed) return added;
+    memo.primed = true;
+    return [];
+  }
+
+  // Approve or reject a queue item through the shared action (packages/ui/src/actions.js), the
+  // same call the dashboard's buttons make. -> { ok, op, error }
+  const decide = (request, item, op) => Actions.run(request, op, itemId(item));
+
+  // What the card and the eye popover say after decide(): { text, arg } for T(text, arg).
+  // A failure with no answer from the API has arg null; the caller shows its own "no answer".
+  function decideNote(result) {
+    if (result?.ok)
+      return { text: result.op === "approve" ? "Approved" : "Rejected" };
+    return { text: "Failed: {0}", arg: result?.error ?? null };
   }
 
   // A POST /ask reply -> what the summon bar shows next.
@@ -117,6 +156,11 @@
     needsConfirm,
     fresh,
     describe,
+    decide,
+    decideNote,
+    fromHub,
+    without,
+    arrivals,
     askStep,
     cleanPrompt,
     PROMPT_MAX,

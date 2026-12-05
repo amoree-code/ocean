@@ -102,7 +102,7 @@ globalThis.OceanSettingsUI = function createSettingsUI({
     appliedVars = Object.keys(vars);
     for (const [name, value] of Object.entries(vars))
       host.style.setProperty(name, value);
-    paintPanelColours();
+    paintPanelColours(vars);
     applyMotion();
     applySnippets();
     for (const m of core.mounts) m.last = "";
@@ -124,28 +124,17 @@ globalThis.OceanSettingsUI = function createSettingsUI({
     mount.shadow.append(style);
   }
 
-  // The panel sits outside the dashboard's shadow root: hand it the resolved colours.
-  function paintPanelColours() {
-    const targets = [panel, document.getElementById("onboarding")].filter(
-      Boolean,
-    );
-    if (!targets.length) return;
-    const cs = getComputedStyle(host);
-    const map = {
-      "--p-ink": "--color-ink",
-      "--p-panel": "--color-panel",
-      "--p-raised": "--color-raised",
-      "--p-paper": "--color-paper",
-      "--p-dim": "--color-dim",
-      "--p-line": "--color-line",
-      "--p-red": "--color-signal-red",
-      "--p-ok": "--color-status-ok",
-      "--p-warn": "--color-status-warn",
-      "--p-hover": "--color-hover",
-    };
-    for (const node of targets)
-      for (const [mine, theirs] of Object.entries(map))
-        node.style.setProperty(mine, cs.getPropertyValue(theirs));
+  // The panels sit outside the dashboard's shadow root and read the shared tokens from the page
+  // root (tokens.css): give the root the dashboard's theme, and the same overrides as the host.
+  let rootVars = [];
+  function paintPanelColours(vars) {
+    const root = document.documentElement;
+    root.dataset.theme = host.getAttribute("data-theme") || "dark";
+    if (!vars) return;
+    for (const name of rootVars) root.style.removeProperty(name);
+    rootVars = Object.keys(vars);
+    for (const [name, value] of Object.entries(vars))
+      root.style.setProperty(name, value);
   }
 
   // ---------- storing ----------

@@ -3,7 +3,8 @@
 //   node packages/companion/scripts/prepare.mjs            build dist/ (needed before cargo)
 //   node packages/companion/scripts/prepare.mjs --build    also run `cargo build --features custom-protocol`
 //
-// The shared UI comes from packages/ui/build.mjs (dist/ui.js and dist/ui.css). Nothing here
+// The shared UI comes from packages/ui/build.mjs (dist/ui.js, dist/ui.css, dist/tokens.css, dist/risk.js and
+// dist/actions.js). Nothing here
 // reads or writes the API token: the Rust side holds it.
 import { spawnSync } from "node:child_process";
 import {
@@ -35,7 +36,7 @@ rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
 for (const file of readdirSync(join(here, "web")))
   copyFileSync(join(here, "web", file), join(out, file));
-for (const file of ["ui.js", "ui.css"])
+for (const file of ["ui.js", "ui.css", "tokens.css", "risk.js", "actions.js"])
   copyFileSync(join(ui, "dist", file), join(out, file));
 // The floating eye draws the default (ticks, DEVOPS) eye from the shared avatar set. As a
 // script, because the page's CSP allows no fetch of its own files and an <img> cannot animate.

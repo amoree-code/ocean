@@ -108,6 +108,12 @@ fn hub_state(hub: State<'_, Arc<Hub>>) -> HubState {
     hub.snapshot()
 }
 
+/// The last queue items and running runs the hub read (`HubLists`), for a window just opened.
+#[tauri::command]
+fn hub_lists(hub: State<'_, Arc<Hub>>) -> hub::HubLists {
+    hub.lists()
+}
+
 #[tauri::command]
 fn store_load(app: AppHandle) -> Option<Value> {
     store::load(&app.path().app_data_dir().ok()?)
@@ -600,6 +606,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             api,
             hub_state,
+            hub_lists,
             connection_probe,
             fonts_list,
             autostart_state,

@@ -79,16 +79,9 @@ const showBanner = (state) => {
   // launch are on the dashboard and do not pop up.
   const A = globalThis.OceanApprovals;
   const I18N = globalThis.OceanI18n;
-  const seen = new Set();
-  const readQueue = async () => {
-    const reply = await request("/queue", "GET");
-    return reply.ok ? (reply.json?.items ?? []) : null;
-  };
-  A.fresh(seen, (await readQueue()) ?? []);
-  const announce = async () => {
-    const items = await readQueue();
-    if (!items) return;
-    const added = A.fresh(seen, items);
+  // The queue comes from the hub (hub-lists), which reads it once for every window.
+  const memo = { seen: new Set(), primed: false };
+  const announce = async (added) => {
     if (!added.length) return;
     const get = (id) =>
       globalThis.OceanSettings.settingValue(settingsUI.values, id);
@@ -105,10 +98,14 @@ const showBanner = (state) => {
       }).catch((e) => log(`banner: ${e}`));
   };
 
+  await listen("hub-lists", (event) =>
+    announce(A.arrivals(memo, event.payload?.queue)),
+  );
+  A.arrivals(memo, (await invoke("hub_lists"))?.queue);
+
   // Server events arrive in bursts; one refresh per quiet second is enough.
   let pending;
-  await listen("ocean-event", (event) => {
-    if (event.payload?.type === "queue") announce();
+  await listen("ocean-event", () => {
     clearTimeout(pending);
     pending = setTimeout(() => core.refreshAll(), 1000);
   });

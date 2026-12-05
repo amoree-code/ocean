@@ -45,6 +45,12 @@ export function uiStrings() {
   }))
     add(r);
   add(A.askStep({ ok: false, status: 0 }).message);
+  for (const r of [
+    { ok: true, op: "approve" },
+    { ok: true, op: "reject" },
+    { ok: false, op: "approve", error: null },
+  ])
+    add(A.decideNote(r).text);
   // The eye's states and bubbles, shown through T(variable).
   const P = require("../web/presence-core.js");
   for (const label of Object.values(P.LABELS)) add(label);

@@ -32,6 +32,34 @@ pub struct HubState {
     pub running: Option<usize>,
 }
 
+/// The last queue items and running runs the hub read, for every window: the eye popover, the
+/// approval card and the new-item alerts use these instead of reading the API again. `None`
+/// until a read has worked.
+#[derive(Clone, Debug, Default, PartialEq, Serialize)]
+pub struct HubLists {
+    /// `items` of `GET /queue`.
+    pub queue: Option<Value>,
+    /// `runs` of `GET /runs?state=running`.
+    pub running: Option<Value>,
+}
+
+impl HubLists {
+    /// Keep the `key` array of a good reply in `slot`. True when it changed.
+    fn keep(slot: &mut Option<Value>, reply: &ApiResult, key: &str) -> bool {
+        if !reply.ok {
+            return false;
+        }
+        let Some(list) = reply.json.get(key).filter(|v| v.is_array()) else {
+            return false;
+        };
+        if slot.as_ref() == Some(list) {
+            return false;
+        }
+        *slot = Some(list.clone());
+        true
+    }
+}
+
 /// What the first-run Connection step shows. Never carries the token, only whether there is one.
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -58,6 +86,7 @@ impl ApiResult {
 pub struct Hub {
     token: Mutex<Option<String>>,
     state: Mutex<HubState>,
+    lists: Mutex<HubLists>,
     call: ureq::Agent,
     /// `POST /ask` waits for the whole run; the service stops it at 15 minutes.
     ask: ureq::Agent,
@@ -98,6 +127,7 @@ impl Hub {
                 paused: None,
                 running: None,
             }),
+            lists: Mutex::new(HubLists::default()),
             // No kept-alive connections: the service closes an idle one after a few seconds, and
             // a POST sent on it failed as "not reachable" (ureq does not resend a POST). A fresh
             // local connection costs nothing.
@@ -121,6 +151,27 @@ impl Hub {
 
     pub fn snapshot(&self) -> HubState {
         lock(&self.state).clone()
+    }
+
+    pub fn lists(&self) -> HubLists {
+        lock(&self.lists).clone()
+    }
+
+    /// Keep a list from a reply; when it changed, send every window the lists.
+    fn keep_list(&self, app: &AppHandle, reply: &ApiResult, queue: bool) {
+        let next = {
+            let mut lists = lock(&self.lists);
+            let changed = if queue {
+                HubLists::keep(&mut lists.queue, reply, "items")
+            } else {
+                HubLists::keep(&mut lists.running, reply, "runs")
+            };
+            if !changed {
+                return;
+            }
+            lists.clone()
+        };
+        let _ = app.emit("hub-lists", &next);
     }
 
     /// Change the state; when it differs, tell every window and the tray.
@@ -243,6 +294,7 @@ impl Hub {
         if !reply.ok {
             return;
         }
+        self.keep_list(app, &reply, true);
         let count = reply.json["items"].as_array().map(Vec::len);
         self.update(app, |state| state.needs_you = count);
     }
@@ -259,6 +311,7 @@ impl Hub {
     fn refresh_running(&self, app: &AppHandle) {
         let reply = self.request("/runs?state=running&limit=500", "GET", None);
         if reply.ok {
+            self.keep_list(app, &reply, false);
             let count = reply.json["runs"].as_array().map(Vec::len);
             self.update(app, |state| state.running = count);
         }
@@ -431,8 +484,25 @@ fn read_stream(app: &AppHandle, hub: &Hub, response: ureq::Response) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::{ApiResult, is_ask, read_talk, valid_method, valid_path};
-    use serde_json::json;
+    use super::{ApiResult, HubLists, is_ask, read_talk, valid_method, valid_path};
+    use serde_json::{Value, json};
+
+    #[test]
+    fn the_hub_keeps_a_good_list_and_says_when_it_changed() {
+        let good = |json: Value| ApiResult { ok: true, status: 200, json };
+        let mut slot = None;
+        assert!(HubLists::keep(&mut slot, &good(json!({ "items": [{ "actionId": "a" }] })), "items"));
+        assert_eq!(slot, Some(json!([{ "actionId": "a" }])));
+        // The same list again is no change; a failed read or a reply without the list keeps it.
+        assert!(!HubLists::keep(&mut slot, &good(json!({ "items": [{ "actionId": "a" }] })), "items"));
+        assert!(!HubLists::keep(&mut slot, &ApiResult::failed(0), "items"));
+        assert!(!HubLists::keep(&mut slot, &good(json!({ "error": "x" })), "items"));
+        assert!(!HubLists::keep(&mut slot, &good(json!({ "items": "no" })), "items"));
+        assert_eq!(slot, Some(json!([{ "actionId": "a" }])));
+        // An emptied queue is a change.
+        assert!(HubLists::keep(&mut slot, &good(json!({ "items": [] })), "items"));
+        assert_eq!(slot, Some(json!([])));
+    }
 
     #[test]
     fn only_post_ask_gets_the_long_timeout() {

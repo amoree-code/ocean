@@ -16,16 +16,24 @@
 
   const hide = () => U.hide("card");
 
+  // The queue comes from the hub, which reads it once for every window.
   async function load() {
-    const reply = await U.request("/queue", "GET");
-    if (!reply.ok) {
+    const view = A.fromHub(
+      await U.invoke("hub_lists"),
+      await U.invoke("hub_state"),
+    );
+    if (!view.reachable) {
       note = T("Ocean is not reachable");
       render();
       return;
     }
+    show(view.items);
+  }
+
+  function show(next) {
     const keep = wanted ?? (items[index] && A.describe(items[index]).id);
     wanted = null;
-    items = reply.json?.items ?? [];
+    items = next;
     const at = items.findIndex((i) => A.describe(i).id === keep);
     index = at >= 0 ? at : Math.min(index, Math.max(0, items.length - 1));
     if (!items.length) {
@@ -39,15 +47,13 @@
     const item = items[index];
     if (!item || busy) return;
     busy = true;
-    const id = encodeURIComponent(A.describe(item).id);
-    const reply = await U.request(`/queue/${id}/${op}`, "POST", {});
+    const done = await A.decide(U.request, item, op);
+    const said = A.decideNote(done);
     busy = false;
-    note = reply.ok
-      ? op === "approve"
-        ? T("Approved")
-        : T("Rejected")
-      : T("Failed: {0}", reply.json?.error || reply.status || T("no answer"));
-    await load();
+    note = T(said.text, said.arg ?? T("no answer"));
+    // Gone at once; the hub's next list confirms it.
+    if (done.ok) show(A.without(items, item));
+    else render();
   }
 
   // Approve that has to be held: pointer or keyboard (Space / Enter) down starts the timer, up
@@ -186,9 +192,7 @@
     .then(async () => {
       await load();
       // The queue changed somewhere (dashboard, CLI, another client): show what is left.
-      await U.listen("ocean-event", (event) => {
-        if (event.payload?.type === "queue") load();
-      });
+      await U.listen("hub-lists", () => load());
       // Shown again by the shortcut or a new item: read the queue fresh.
       window.addEventListener("focus", load);
       await U.listen("card-refresh", (event) => {

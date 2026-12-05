@@ -599,29 +599,18 @@ class OceanCore {
     if (m.edit) return;
     const t = e.target.closest?.("[data-act],[data-open]");
     if (!t) return;
-    const call = async (path, label) => {
-      const r = await this.api(path, "POST", {});
-      this.io.notify(
-        r.ok
-          ? label + ": done"
-          : label + " failed (" + (r.json?.error || r.status || "no API") + ")",
-      );
-      this.refreshAll();
-    };
-    const id = encodeURIComponent(t.dataset.id || "");
-    switch (t.dataset.act || "open") {
-      case "open":
-        return this.io.openLink(t.dataset.open);
-      case "approve":
-        return call("/queue/" + id + "/approve", "Approve");
-      case "reject":
-        return call("/queue/" + id + "/reject", "Reject");
-      case "undo":
-        return call("/actions/" + id + "/undo", "Undo");
-      case "accept":
-        return call("/rules/" + id + "/accept", "Keep rule");
-      case "dismiss":
-        return call("/rules/" + id + "/dismiss", "Drop rule");
-    }
+    const op = t.dataset.act || "open";
+    if (op === "open") return this.io.openLink(t.dataset.open);
+    if (!OceanActions.OPS[op]) return;
+    const r = await OceanActions.run(
+      (path, method, body) => this.api(path, method, body),
+      op,
+      t.dataset.id || "",
+    );
+    const label = OceanActions.label(op);
+    this.io.notify(
+      r.ok ? `${label}: done` : `${label} failed (${r.error || "no API"})`,
+    );
+    this.refreshAll();
   }
 }
