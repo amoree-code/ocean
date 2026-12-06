@@ -170,3 +170,97 @@ test("unspoken: only the end that the streamed sentences did not say", () => {
   // A reply that does not begin with what was said: nothing is said twice.
   assert.equal(K.unspoken("Something else.", "One."), "");
 });
+
+test("the AI switch lists what can answer and moves to the next one, wrapping round", () => {
+  const listing = (selected, availability) => ({
+    ok: true,
+    json: {
+      providers: ["claude", "codex", "deepseek"].map((id, i) => ({
+        id,
+        available: availability[i],
+        selected: id === selected,
+      })),
+    },
+  });
+  const view = K.providerView(listing("claude", [true, true, true]));
+  assert.deepEqual(
+    view.usable.map((p) => p.name),
+    ["Claude", "Codex", "DeepSeek"],
+  );
+  assert.equal(view.current.id, "claude");
+  assert.equal(K.nextProvider(view).id, "codex");
+  const last = K.providerView(listing("deepseek", [true, true, true]));
+  assert.equal(K.nextProvider(last).id, "claude");
+  // An unavailable provider is skipped, and one alone has nothing to switch to.
+  const skip = K.providerView(listing("claude", [true, false, true]));
+  assert.equal(K.nextProvider(skip).id, "deepseek");
+  const alone = K.providerView(listing("claude", [true, false, false]));
+  assert.equal(K.nextProvider(alone), null);
+  // The one in use is no longer usable: the first usable takes over.
+  const gone = K.providerView(listing("claude", [false, true, true]));
+  assert.equal(gone.current, null);
+  assert.equal(K.nextProvider(gone).id, "codex");
+  assert.equal(K.providerView({ ok: false, json: null }), null);
+  assert.equal(K.providerView({ ok: true, json: { providers: "x" } }), null);
+  assert.equal(K.nextProvider(null), null);
+});
+
+test("a typed task command gives its title, a question or a bare mention does not", () => {
+  const yes = {
+    "create task Fix the login bug": "Fix the login bug",
+    "  Create a new task: Fix the login bug  ": "Fix the login bug",
+    "please add a task called 'Write the docs'": "Write the docs",
+    "new task - ship v2": "ship v2",
+    "make me a task to renew the domain": "renew the domain",
+    "سوي تاسك اصلح الدخول": "اصلح الدخول",
+    "سوّي لي تاسك جديد بعنوان تحديث الموقع": "تحديث الموقع",
+    "اعمل مهمة: ارسل التقرير": "ارسل التقرير",
+  };
+  for (const [text, title] of Object.entries(yes))
+    assert.equal(K.taskIntent(text), title, text);
+  for (const text of [
+    "",
+    "create task",
+    "how do I create a task?",
+    "what is my next task",
+    "I should create a task for that sometime",
+    "شلون اسوي تاسك؟",
+    `create task ${"x".repeat(201)}`,
+    "create task a\nb",
+    null,
+  ])
+    assert.equal(K.taskIntent(text), null, String(text));
+});
+
+test("a task reply becomes a confirm card, a result or an error", () => {
+  assert.deepEqual(
+    K.taskStep({
+      ok: false,
+      status: 428,
+      json: { project: "ocean", title: "T", nextId: "T-9" },
+    }),
+    { kind: "taskconfirm", project: "ocean", title: "T", nextId: "T-9" },
+  );
+  assert.deepEqual(
+    K.taskStep({
+      ok: true,
+      status: 200,
+      json: { id: "T-9", project: "ocean", title: "T" },
+    }),
+    { kind: "taskdone", id: "T-9", project: "ocean", title: "T" },
+  );
+  assert.equal(
+    K.taskStep({ ok: false, status: 0 }).message,
+    "Ocean is not reachable",
+  );
+  assert.equal(K.taskStep(null).message, "Ocean is not reachable");
+  assert.equal(
+    K.taskStep({ ok: false, status: 404, json: { error: "No project x" } })
+      .message,
+    "No project x",
+  );
+  assert.equal(
+    K.taskStep({ ok: false, status: 500, json: null }).message,
+    "HTTP 500",
+  );
+});

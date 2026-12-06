@@ -149,7 +149,9 @@ globalThis.OceanSettingsUI = function createSettingsUI({
   }
 
   // ---------- storing ----------
-  async function setValue(id, raw) {
+  const hooks = {}; // onUserChange(id): set by the page that shares settings with Obsidian
+  // `remote` marks a value that came from the shared copy: it is not sent back.
+  async function setValue(id, raw, { remote = false } = {}) {
     const def = S.byId[id];
     const clean = S.coerce(def, raw);
     if (clean === undefined) return;
@@ -161,6 +163,7 @@ globalThis.OceanSettingsUI = function createSettingsUI({
     if (isDefault) delete values[id];
     else values[id] = clean;
     applyLayers();
+    if (id === "ai.enabled") refreshAi();
     let saved = true;
     try {
       await invoke("settings_set", { id, value: isDefault ? null : clean });
@@ -175,6 +178,7 @@ globalThis.OceanSettingsUI = function createSettingsUI({
     }
     if (id === "general.language") syncLanguage();
     else refreshRow(id);
+    if (saved && !remote) hooks.onUserChange?.(id);
     return saved;
   }
   const reset = (id) => setValue(id, S.byId[id].default);
@@ -353,6 +357,8 @@ globalThis.OceanSettingsUI = function createSettingsUI({
         return snippetsEditor(def, v);
       case "voicepacks":
         return voicePacks();
+      case "aiprovider":
+        return aiProviders();
       case "shortcut":
         return shortcutControl(def, v);
       default:
@@ -853,6 +859,153 @@ globalThis.OceanSettingsUI = function createSettingsUI({
     );
   }
 
+  // ---------- AI provider (T-348 S1) ----------
+  // The Ocean service owns the choice and any key; the app lists, chooses and tests.
+  let ai = null; // { selected, providers } from the service, or { error: true }
+  let aiNote = "";
+  let aiBusy = false;
+  const AI_NAMES = {
+    claude: "Claude",
+    codex: "Codex",
+    deepseek: "DeepSeek",
+    openrouter: "OpenRouter",
+  };
+  const aiTyped = {}; // the model text typed per provider, kept across redraws
+
+  async function aiCall(path, method, body) {
+    try {
+      return await invoke("api", { path, method, body: body ?? null });
+    } catch {
+      return { ok: false, status: 0, json: null };
+    }
+  }
+
+  async function loadAi() {
+    const reply = await aiCall("/talk/providers", "GET");
+    ai = reply.ok && reply.json?.providers ? reply.json : { error: true };
+  }
+
+  function refreshAi() {
+    if (open) refreshRow("ai.provider");
+  }
+
+  function aiProviders() {
+    if (!ai) {
+      loadAi().then(refreshAi);
+      return el("p", { className: "hint", textContent: T("Loading…") });
+    }
+    if (ai.error) {
+      const retry = el("button", { textContent: T("Try again") });
+      retry.onclick = () => {
+        ai = null;
+        refreshAi();
+      };
+      return el(
+        "div",
+        { className: "stack" },
+        el("p", {
+          className: "hint",
+          textContent: T("Could not reach Ocean."),
+        }),
+        el("div", { className: "btns" }, retry),
+      );
+    }
+    const rows = ai.providers.map((p) => {
+      const name = AI_NAMES[p.id] || p.id;
+      const how = p.needs
+        ? T("Uses the key {0} set for Ocean", p.needs)
+        : T("Uses its own sign-in");
+      const model = el("input", {
+        type: "text",
+        value: aiTyped[p.id] ?? p.model ?? "",
+        placeholder: T("Model (optional)"),
+        maxLength: 80,
+        dir: "ltr",
+        disabled: !p.available,
+      });
+      model.setAttribute("aria-label", `${name}: ${T("Model (optional)")}`);
+      model.oninput = () => {
+        aiTyped[p.id] = model.value;
+      };
+      const use = el("button", {
+        textContent: p.selected ? T("Save model") : T("Use this"),
+        disabled: !p.available || aiBusy,
+      });
+      use.onclick = async () => {
+        aiBusy = true;
+        aiNote = "";
+        refreshAi();
+        const typed = (aiTyped[p.id] ?? p.model ?? "").trim();
+        const reply = await aiCall("/talk/provider", "POST", {
+          provider: p.id,
+          ...(typed ? { model: typed } : {}),
+        });
+        aiBusy = false;
+        if (reply.ok && reply.json?.providers) {
+          ai = reply.json;
+          aiNote = T("Now answering with {0}.", name);
+        } else {
+          aiNote = T("Could not change the provider.");
+        }
+        refreshAi();
+      };
+      const status = p.selected
+        ? el("span", { className: "ok", textContent: T("In use") })
+        : !p.available
+          ? el("span", { className: "dim", textContent: T("Not available") })
+          : "";
+      return el(
+        "div",
+        { className: "pack" },
+        el(
+          "div",
+          { className: "grow" },
+          el("div", {}, el("b", { textContent: name })),
+          el("div", { className: "desc", textContent: how }),
+          model,
+        ),
+        el("div", { className: "btns" }, status, use),
+      );
+    });
+    const on = get("ai.enabled") !== false;
+    const chosen =
+      AI_NAMES[ai.selected?.provider] || ai.selected?.provider || "";
+    const chip = el("div", {
+      className: on ? "ok" : "dim",
+      textContent: on ? T("Connected to {0}", chosen) : T("AI is off"),
+    });
+    chip.setAttribute("aria-live", "polite");
+    const test = el("button", {
+      textContent: aiBusy ? T("Testing…") : T("Test the chosen provider"),
+      disabled: aiBusy || !on,
+    });
+    test.onclick = async () => {
+      aiBusy = true;
+      aiNote = "";
+      refreshAi();
+      const reply = await aiCall("/talk/provider/test", "POST");
+      aiBusy = false;
+      if (reply.ok && reply.json?.ok)
+        aiNote = T("It answered in {0} ms.", reply.json.ms);
+      else
+        aiNote = T(
+          "No answer: {0}",
+          reply.json?.reason || reply.json?.error || "?",
+        );
+      refreshAi();
+    };
+    const note = el("p", { className: "hint", textContent: aiNote });
+    note.setAttribute("aria-live", "polite");
+    return el(
+      "div",
+      { className: "stack" },
+      chip,
+      ...rows,
+      note,
+      el("div", { className: "btns" }, test),
+    );
+  }
+
   async function loadSnippets() {
     try {
       snippetNames = await invoke("snippets_list");
@@ -1001,7 +1154,8 @@ globalThis.OceanSettingsUI = function createSettingsUI({
     const wide =
       def.type === "tokens" ||
       def.type === "snippets" ||
-      def.type === "voicepacks";
+      def.type === "voicepacks" ||
+      def.type === "aiprovider";
     const undo = el("button", {
       className: "link",
       textContent: T("reset"),
@@ -1315,6 +1469,9 @@ globalThis.OceanSettingsUI = function createSettingsUI({
     },
     // What the onboarding flow needs: store, render controls, translate, follow the language.
     setValue,
+    onUserChange: (fn) => {
+      hooks.onUserChange = fn;
+    },
     setMany,
     control,
     T,

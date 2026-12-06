@@ -364,6 +364,39 @@
     "Packs are downloaded only when you press Download; the size and source are shown first. Delete frees the space.":
       "الحزم ما تنزل إلا من تضغط تنزيل، والحجم والمصدر يبينون قبل. الحذف يفضّي المساحة.",
     "Voice packs": "حزم الصوت",
+    AI: "الذكاء الاصطناعي",
+    "Who answers": "منو يجاوب",
+    Connection: "الاتصال",
+    "Connect to AI": "اربط الذكاء الاصطناعي",
+    "Off stops Ocean from using any model: talking, typed requests and agent runs. Approving and rejecting what already waits still works.":
+      "الإيقاف يمنع أوشن من استخدام أي موديل: المحادثة والطلبات المكتوبة وتشغيل الوكلاء. الموافقة والرفض على الي ينتظر يبقون يشتغلون.",
+    "Connected to {0}": "متصل بـ {0}",
+    "AI is off": "الذكاء الاصطناعي مطفي",
+    "AI is off. Talk and agents will not run.":
+      "الذكاء الاصطناعي مطفي. المحادثة والوكلاء ما راح يشتغلون.",
+    "AI provider": "مزوّد الذكاء الاصطناعي",
+    "Switch the AI that answers": "بدّل الذكاء الاصطناعي الي يجاوب",
+    CREATE: "أنشئ",
+    "Create task {0} in {1}?": "أنشئ التاسك {0} بمشروع {1}؟",
+    "Created {0}: {1}": "انشأ {0}: {1}",
+    "The model that answers when you talk to Ocean. Ocean keeps any key on its own side; this app never sees one.":
+      "الموديل الي يجاوبك من تحچي ويا أوشن. أوشن يحتفظ بأي مفتاح عنده، والتطبيق ما يشوف ولا مفتاح.",
+    "Loading…": "جاري التحميل…",
+    "Try again": "جرّب مرة ثانية",
+    "Could not reach Ocean.": "ما گدرت أوصل لأوشن.",
+    "Uses the key {0} set for Ocean": "يستخدم المفتاح {0} المضبوط لأوشن",
+    "Uses its own sign-in": "يستخدم تسجيل دخوله هو",
+    "Model (optional)": "الموديل (اختياري)",
+    "Save model": "احفظ الموديل",
+    "Use this": "استخدم هذا",
+    "In use": "مستخدم هسه",
+    "Not available": "مو متوفر",
+    "Now answering with {0}.": "هسه يجاوب {0}.",
+    "Could not change the provider.": "ما گدرت أغيّر المزوّد.",
+    "Testing…": "جاري الفحص…",
+    "Test the chosen provider": "افحص المزوّد المختار",
+    "It answered in {0} ms.": "جاوب بـ {0} ميلي ثانية.",
+    "No answer: {0}": "ما جاوب: {0}",
     "Hold to talk": "اضغط واحچي",
     "Hold the keys and speak, let go to stop. What you said opens in the summon bar to check before it is sent. Needs The eye listens on.":
       "دوس المفاتيح واحچي، وشيل إيدك حتى توگف. الحچي يطلع بشريط الطلب حتى تراجعه قبل لا ينرسل. لازم يكون الاستماع شغّال.",
@@ -403,7 +436,8 @@
     "Ocean could not reach the model. Sign in to Claude Code.":
       "Ocean ما گدر يوصل للنموذج. سجّل دخول بكلود كود.",
     "The answer took too long.": "الجواب تأخر هواية.",
-    "Claude Code is not installed.": "كلود كود مو منصّب.",
+    "The chosen AI provider is not available.":
+      "مزوّد الذكاء الاصطناعي المختار مو متوفر.",
     "This Ocean is too old to talk. Update it and restart the service.":
       "هذا Ocean قديم ما يحچي. حدّثه وأعد تشغيل الخدمة.",
     "No answer came back.": "ما رجع جواب.",

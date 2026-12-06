@@ -5,6 +5,7 @@ use crate::{discovery, keychain, log, sse::SseParser, tray};
 use serde::Serialize;
 use serde_json::{Value, json};
 use std::io::{BufRead, BufReader};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::Duration;
 use tauri::{AppHandle, Emitter};
@@ -81,6 +82,12 @@ impl ApiResult {
     fn failed(status: u16) -> Self {
         Self { ok: false, status, json: Value::Null }
     }
+
+    /// What a call that needs the model gets while the owner has AI switched off (T-348 S2).
+    /// 409 with `off: true`, so the pages tell it from a paused service (423) or a dead one (0).
+    fn ai_off() -> Self {
+        Self { ok: false, status: 409, json: serde_json::json!({ "off": true, "error": "AI is off" }) }
+    }
 }
 
 pub struct Hub {
@@ -91,6 +98,39 @@ pub struct Hub {
     /// `POST /ask` waits for the whole run; the service stops it at 15 minutes.
     ask: ureq::Agent,
     stream: ureq::Agent,
+    /// The owner's AI switch (`ai.enabled`). While it is off no call that waits for a model is
+    /// sent: `/ask`, `/talk` and the provider test. Everything else (queue, approvals) still works.
+    ai_off: AtomicBool,
+}
+
+/// The providers the service can use for talk (T-348 S1). The eye's menu offers only these, so a
+/// menu id can never name anything else.
+const PROVIDERS: [(&str, &str); 4] =
+    [("claude", "Claude"), ("codex", "Codex"), ("deepseek", "DeepSeek"), ("openrouter", "OpenRouter")];
+
+pub fn known_provider(id: &str) -> bool {
+    PROVIDERS.iter().any(|(known, _)| *known == id)
+}
+
+/// What the eye's menu lists from `GET /talk/providers`: the providers that can answer now, as
+/// (id, name, in use).
+pub fn menu_providers(listing: &Value) -> Vec<(String, String, bool)> {
+    let Some(list) = listing.get("providers").and_then(Value::as_array) else {
+        return Vec::new();
+    };
+    list.iter()
+        .filter(|p| p["available"] == true)
+        .filter_map(|p| {
+            let id = p["id"].as_str()?;
+            let (_, name) = PROVIDERS.iter().find(|(known, _)| *known == id)?;
+            Some((id.to_string(), (*name).to_string(), p["selected"] == true))
+        })
+        .collect()
+}
+
+/// `ai.enabled` from the settings map; on unless the owner turned it off.
+pub fn ai_enabled(values: &serde_json::Map<String, Value>) -> bool {
+    values.get("ai.enabled").and_then(Value::as_bool).unwrap_or(true)
 }
 
 fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -105,10 +145,10 @@ pub fn valid_path(path: &str) -> bool {
         && !path.chars().any(|c| c.is_control() || c.is_whitespace() || c == '\\')
 }
 
-/// Calls that wait for a model (`/ask` runs an agent, `/talk` one spoken turn): the long timeout.
+/// Calls that wait for a model (`/ask` runs an agent, `/talk` one spoken turn, `/talk/provider/test` a trial one): the long timeout.
 fn is_ask(path: &str, method: &str) -> bool {
     let route = path.split('?').next().unwrap_or(path);
-    method == "POST" && (route == "/ask" || route == "/talk")
+    method == "POST" && (route == "/ask" || route == "/talk" || route == "/talk/provider/test")
 }
 
 pub fn valid_method(method: &str) -> bool {
@@ -146,6 +186,7 @@ impl Hub {
                 .timeout_connect(Duration::from_secs(3))
                 .timeout_read(Duration::from_secs(70))
                 .build(),
+            ai_off: AtomicBool::new(false),
         }
     }
 
@@ -220,9 +261,20 @@ impl Hub {
     }
 
     /// One API call. A 401 re-reads the keychain once (the token may have been rotated).
+    pub fn set_ai_enabled(&self, on: bool) {
+        self.ai_off.store(!on, Ordering::Relaxed);
+    }
+
+    fn ai_blocked(&self) -> bool {
+        self.ai_off.load(Ordering::Relaxed)
+    }
+
     pub fn request(&self, path: &str, method: &str, body: Option<Value>) -> ApiResult {
         if !valid_path(path) || !valid_method(method) {
             return ApiResult::failed(400);
+        }
+        if is_ask(path, method) && self.ai_blocked() {
+            return ApiResult::ai_off();
         }
         for attempt in 0..2 {
             let Some(token) = self.token() else {
@@ -250,6 +302,9 @@ impl Hub {
     /// An older service that ignores `stream` answers plain JSON, which works the same.
     pub fn talk(&self, body: Value, mut on_sentence: impl FnMut(&str)) -> ApiResult {
         let mut body = body;
+        if self.ai_blocked() {
+            return ApiResult::ai_off();
+        }
         let Some(fields) = body.as_object_mut() else {
             return ApiResult::failed(400);
         };
@@ -484,7 +539,10 @@ fn read_stream(app: &AppHandle, hub: &Hub, response: ureq::Response) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::{ApiResult, HubLists, is_ask, read_talk, valid_method, valid_path};
+    use super::{
+        ApiResult, Hub, HubLists, ai_enabled, is_ask, known_provider, menu_providers, read_talk, valid_method,
+        valid_path,
+    };
     use serde_json::{Value, json};
 
     #[test]
@@ -511,6 +569,8 @@ mod tests {
         assert!(!is_ask("/asking", "POST"));
         assert!(is_ask("/talk", "POST"));
         assert!(!is_ask("/talking", "POST"));
+        assert!(is_ask("/talk/provider/test", "POST"));
+        assert!(!is_ask("/talk/providers", "GET"));
     }
 
     #[test]
@@ -547,5 +607,53 @@ mod tests {
     fn methods_are_a_fixed_set() {
         assert!(valid_method("GET") && valid_method("DELETE"));
         assert!(!valid_method("get") && !valid_method("CONNECT"));
+    }
+
+    #[test]
+    fn ai_switch_blocks_only_the_calls_that_need_a_model() {
+        let hub = Hub::new();
+        hub.set_ai_enabled(false);
+        for (path, method) in [("/ask", "POST"), ("/talk", "POST"), ("/talk/provider/test", "POST")] {
+            let reply = hub.request(path, method, None);
+            assert!(!reply.ok);
+            assert_eq!(reply.status, 409);
+            assert_eq!(reply.json["off"], true);
+        }
+        let talk = hub.talk(json!({ "text": "hi" }), |_| {});
+        assert_eq!(talk.status, 409);
+        assert!(hub.ai_blocked());
+        hub.set_ai_enabled(true);
+        assert!(!hub.ai_blocked());
+    }
+
+    #[test]
+    fn the_eye_menu_lists_only_known_providers_that_can_answer() {
+        let listing = json!({ "providers": [
+            { "id": "claude", "available": true, "selected": true },
+            { "id": "codex", "available": false, "selected": false },
+            { "id": "deepseek", "available": true, "selected": false },
+            { "id": "evil", "available": true, "selected": false },
+        ]});
+        assert_eq!(
+            menu_providers(&listing),
+            vec![
+                ("claude".to_string(), "Claude".to_string(), true),
+                ("deepseek".to_string(), "DeepSeek".to_string(), false),
+            ]
+        );
+        assert!(menu_providers(&json!({})).is_empty());
+        assert!(known_provider("openrouter"));
+        assert!(!known_provider("evil"));
+        assert!(!known_provider(""));
+    }
+
+    #[test]
+    fn ai_is_on_unless_the_setting_says_off() {
+        let mut values = serde_json::Map::new();
+        assert!(ai_enabled(&values));
+        values.insert("ai.enabled".into(), json!(false));
+        assert!(!ai_enabled(&values));
+        values.insert("ai.enabled".into(), json!("no"));
+        assert!(ai_enabled(&values));
     }
 }

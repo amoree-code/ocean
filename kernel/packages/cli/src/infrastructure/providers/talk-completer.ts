@@ -1,11 +1,20 @@
 import { mkdir } from "node:fs/promises";
 import type { TokenUsage } from "@ocean/brain/memory/extraction-log.js";
 import type { FailureReason } from "@ocean/brain/memory/extraction-retry.js";
+import type { HeadlessResult } from "@ocean/core/domain/process-events.js";
 import { oceanEnv, oceanPath, SYSTEM_DIR } from "@ocean/core/shared/paths.js";
 import { bareClaudeOptions } from "./claude-sdk.js";
+import { runCompletion } from "./openai-compatible.js";
 import { resolveOriginalExecutable } from "./provider-registry.js";
-import { identityEnv } from "./session-facts-completer.js";
+import { runProvider } from "./providers.js";
+import {
+  failureReason,
+  finalText,
+  identityEnv,
+  tokenUsage,
+} from "./session-facts-completer.js";
 import { type TalkEngine, warmTalkEngine } from "./talk-engine.js";
+import { readTalkChoice, type TalkChoice } from "./talk-provider.js";
 
 // Talking with the companion (T-347 S7v talk): one short spoken turn. A bare model call, the
 // same isolation as fact capture: no tools, no MCP, no settings or hooks, one turn, no
@@ -197,10 +206,78 @@ export function sayStream(onSentence: (sentence: string) => void): {
   };
 }
 
-export function talkCompleter(engine?: TalkEngine): Talk {
+const DEEPSEEK_MODEL = "deepseek-chat";
+
+export type TalkDeps = {
+  choice?: () => Promise<TalkChoice>;
+  runProvider?: typeof runProvider;
+  runCompletion?: typeof runCompletion;
+};
+
+// A turn on a provider other than the warm Claude process (T-348 S1): one call, no streaming, so
+// the whole answer is cut into sentences when it arrives. Same bare prompt, same JSON reply.
+async function otherTurn(
+  choice: TalkChoice,
+  input: Parameters<Talk>[0],
+  deps: TalkDeps,
+): Promise<TalkReply> {
+  const prompt = talkPrompt(input.history, input.text, input.digest);
+  let result: HeadlessResult;
+  if (choice.provider === "codex") {
+    const cwd = oceanPath(SYSTEM_DIR, "state", "talk");
+    await mkdir(cwd, { recursive: true, mode: 0o700 });
+    result = await (deps.runProvider ?? runProvider)({
+      provider: "codex",
+      prompt,
+      cwd,
+      readOnly: true,
+      bare: { systemPrompt: TALK_SYSTEM_PROMPT },
+      ...(choice.model ? { model: choice.model } : {}),
+      timeoutMs: TIMEOUT_MS,
+      env: identityEnv(),
+    });
+  } else if (
+    choice.provider === "deepseek" ||
+    choice.provider === "openrouter"
+  ) {
+    const model =
+      choice.model ??
+      (choice.provider === "deepseek" ? DEEPSEEK_MODEL : undefined);
+    // OpenRouter has no model of ours to fall back on: the owner picks one.
+    if (!model) return { ok: false, reason: "unavailable" };
+    result = await (deps.runCompletion ?? runCompletion)({
+      provider: choice.provider,
+      model,
+      prompt: `${TALK_SYSTEM_PROMPT}\n\n${prompt}`,
+      timeoutMs: TIMEOUT_MS,
+    });
+  } else {
+    return { ok: false, reason: "unavailable" };
+  }
+  const answer = result.exitCode === 0 ? finalText(result.events) : null;
+  if (answer === null)
+    return {
+      ok: false,
+      reason: failureReason(result.exitCode, result.events, result.stderr),
+    };
+  if (input.onSay) {
+    const sentences = sayStream(input.onSay);
+    sentences.push(answer);
+    sentences.end();
+  }
+  const parsed = parseTalk(answer);
+  if (!parsed) return { ok: false, reason: "no-answer" };
+  const usage = tokenUsage(result.events);
+  return { ok: true, ...parsed, ...(usage ? { usage } : {}) };
+}
+
+export function talkCompleter(engine?: TalkEngine, deps: TalkDeps = {}): Talk {
   // Built on the first turn, so the service starts no model process until talk is used.
   let warm = engine;
-  return async ({ text, history, digest, onSay }) => {
+  const claudeTurn = async (
+    { text, history, digest, onSay }: Parameters<Talk>[0],
+    model: string,
+  ): Promise<TalkReply> => {
     let executable: string;
     try {
       executable = resolveOriginalExecutable("claude");
@@ -220,7 +297,7 @@ export function talkCompleter(engine?: TalkEngine): Talk {
     const answer = await warm.turn({
       prompt: talkPrompt(history, text, digest),
       cwd,
-      model: oceanEnv("TALK_MODEL") ?? DEFAULT_MODEL,
+      model,
       timeoutMs: TIMEOUT_MS,
       ...(sentences ? { onText: sentences.push } : {}),
     });
@@ -234,5 +311,13 @@ export function talkCompleter(engine?: TalkEngine): Talk {
       ...parsed,
       ...(answer.usage ? { usage: answer.usage } : {}),
     };
+  };
+  return async (input) => {
+    const choice = await (deps.choice ?? readTalkChoice)();
+    if (choice.provider !== "claude") return otherTurn(choice, input, deps);
+    return claudeTurn(
+      input,
+      choice.model ?? oceanEnv("TALK_MODEL") ?? DEFAULT_MODEL,
+    );
   };
 }

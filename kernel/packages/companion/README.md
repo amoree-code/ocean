@@ -21,7 +21,25 @@ cargo build --features custom-protocol                 # the app binary: target/
 ```
 
 `prepare.mjs --build` runs the last step for you. `cargo run` without `custom-protocol` expects
-a dev server and is not used here. The binary is not a `.app` bundle; bundling is a later step.
+a dev server and is not used here.
+
+### The app (with its icon)
+
+A bare binary has no icon: macOS shows a generic one in the Dock. `bundle.mjs` wraps the binary
+into `Ocean.app` (the icon from `src-tauri/assets/icon.icns`, an Info.plist with the bundle id
+and the microphone reason, an ad hoc signature). It needs no Tauri CLI and installs nothing.
+
+```sh
+node packages/companion/scripts/prepare.mjs            # dist/ first, every time the front end changes
+cd packages/companion/src-tauri
+cargo build --release --features custom-protocol       # target/release/ocean-companion
+node ../scripts/bundle.mjs                             # target/bundle/Ocean.app
+open target/bundle/Ocean.app
+```
+
+`bundle.mjs --debug` wraps the debug binary instead and `--out <folder>` puts the app elsewhere.
+To keep it, drag `Ocean.app` to `~/Applications` (or `/Applications`). The signature is ad hoc, so
+macOS may ask once to confirm it and to allow the microphone.
 
 ## What S3 includes
 
