@@ -7,6 +7,8 @@ with `!` (`feat!: …`). Each push to `main` releases what is under Unreleased (
 
 ## Unreleased
 
+- fix(companion): Settings → Appearance shows the active theme's colours after the THEME chip changes it; in paper the swatches showed the dark values, because Settings read the colours before the dashboard's theme had changed (#403)
+
 ## 3.10.1 (2026-12-05)
 
 - refactor(companion): the app's windows share `packages/ui` instead of copying it: one table of approval risk signals and one set of queue actions for the dashboard, the approval card and the eye; the hub reads the queue and running runs once for every window instead of each window reading them again; and every app page takes its colours and themes from `home.css` tokens, so paper and contrast reach the settings, card and eye too (#402)
