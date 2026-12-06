@@ -46,6 +46,7 @@ const shared = [
   `const EYE = ${JSON.stringify(eyes)};`,
   read("src/risk.js"),
   read("src/actions.js"),
+  read("src/shared-settings.js"),
   read("src/render.js"),
   read("src/core.js"),
 ];

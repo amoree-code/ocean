@@ -1470,3 +1470,10 @@ th.n {
 .tchip:hover {
   background: var(--color-hover);
 }
+
+:host([data-motion="reduce"]) *,
+:host([data-motion="reduce"]) *::before,
+:host([data-motion="reduce"]) *::after {
+  animation: none !important;
+  transition: none !important;
+}

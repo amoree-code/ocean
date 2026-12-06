@@ -30,7 +30,7 @@
   const REASONS = {
     auth: "Ocean could not reach the model. Sign in to Claude Code.",
     timeout: "The answer took too long.",
-    unavailable: "Claude Code is not installed.",
+    unavailable: "The chosen AI provider is not available.",
   };
 
   // Lines the eye says itself in a session.
@@ -55,6 +55,7 @@
     NO_ANSWER,
     "Ocean is not reachable",
     "Ocean is paused",
+    "AI is off",
   ];
 
   // { kind: "answer", say, action } or { kind: "error", message }.
@@ -69,6 +70,8 @@
       };
     if (!reply || reply.status === 0)
       return { kind: "error", message: "Ocean is not reachable" };
+    if (reply.status === 409 && json.off === true)
+      return { kind: "error", message: "AI is off" };
     if (reply.status === 423)
       return { kind: "error", message: "Ocean is paused" };
     if (reply.status === 404)
@@ -223,7 +226,85 @@
   // fallback for a line without letters.
   const lang = (text) => (/[؀-ۿ]/.test(String(text)) ? "ar" : "en");
 
+  // ---- typed task creation (T-348 S4). "create task <title>" in the summon bar is a command, not
+  // a question: it is read here on the Mac, never by a model, and creates nothing until the
+  // owner confirms the card the service describes (`POST /tasks` answers 428 first).
+  const TASK_EN =
+    /^\s*(?:please\s+)?(?:create|add|make|open|new)\s+(?:me\s+)?(?:a\s+)?(?:new\s+)?task\b\s*(?:called|named|titled|for|to|about|[:-])?\s*(.+)$/is;
+  const TASK_AR =
+    /^\s*(?:سو\u0651?ي|اعمل|اضف|أضف|انشئ|أنشئ|افتح)\s+(?:لي\s+)?(?:تاسك|مهمة|مهمه)\s*(?:جديد(?:ة|ه)?)?\s*(?:اسمه|اسمها|عن|بعنوان|[:-])?\s*(.+)$/isu;
+
+  // The title when the line asks for a new task, else null. A question about tasks, a missing
+  // title, or a title that is not one short line is not a command.
+  function taskIntent(text) {
+    const line = String(text ?? "").trim();
+    if (!line || /[?؟]\s*$/u.test(line)) return null;
+    const found = TASK_EN.exec(line) ?? TASK_AR.exec(line);
+    const title = found?.[1]
+      ?.trim()
+      .replace(/^["'“”«»]+|["'“”«»]+$/gu, "")
+      .trim();
+    return title && title.length <= 200 && !/[\r\n]/.test(title) ? title : null;
+  }
+
+  // What a `POST /tasks` reply means for the screen.
+  function taskStep(reply) {
+    const json = reply?.json ?? {};
+    if (reply?.status === 428)
+      return {
+        kind: "taskconfirm",
+        project: String(json.project ?? ""),
+        title: String(json.title ?? ""),
+        nextId: String(json.nextId ?? ""),
+      };
+    if (reply?.ok && typeof json.id === "string")
+      return {
+        kind: "taskdone",
+        id: json.id,
+        project: String(json.project ?? ""),
+        title: String(json.title ?? ""),
+      };
+    if (!reply || reply.status === 0)
+      return { kind: "error", message: "Ocean is not reachable" };
+    return { kind: "error", message: json.error || `HTTP ${reply.status}` };
+  }
+
+  // ---- which AI answers (T-348 S3). The service owns the choice; these only read its listing.
+  const PROVIDER_NAMES = {
+    claude: "Claude",
+    codex: "Codex",
+    deepseek: "DeepSeek",
+    openrouter: "OpenRouter",
+  };
+
+  // The providers that can answer now and the one in use, from `GET /talk/providers`; null when
+  // the reply is not a listing.
+  function providerView(reply) {
+    const list = reply?.ok ? reply.json?.providers : null;
+    if (!Array.isArray(list)) return null;
+    const usable = list
+      .filter((p) => p && typeof p.id === "string" && p.available === true)
+      .map((p) => ({
+        id: p.id,
+        name: PROVIDER_NAMES[p.id] || p.id,
+        selected: p.selected === true,
+      }));
+    return { usable, current: usable.find((p) => p.selected) ?? null };
+  }
+
+  // The provider after the one in use, wrapping round; null when there is nothing to switch to.
+  function nextProvider(view) {
+    if (!view || view.usable.length < 2) return null;
+    const at = view.usable.findIndex((p) => p.selected);
+    return view.usable[(at + 1) % view.usable.length];
+  }
+
   const api = {
+    taskIntent,
+    taskStep,
+    PROVIDER_NAMES,
+    providerView,
+    nextProvider,
     HISTORY_MAX,
     IDLE_MS,
     REASONS,

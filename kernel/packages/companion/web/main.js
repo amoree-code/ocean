@@ -15,9 +15,18 @@ const BANNERS = {
   offline: "The Ocean service is not reachable. Retrying.",
 };
 
+// The AI switch (T-348 S2): the dashboard says so while AI is off, unless a connection problem
+// needs the banner more.
+let aiOn = true;
+let lastState = { connection: "live" };
 const showBanner = (state) => {
+  lastState = state ?? lastState;
   const banner = document.getElementById("banner");
-  const text = BANNERS[state.connection];
+  const text =
+    BANNERS[lastState.connection] ??
+    (aiOn
+      ? null
+      : globalThis.OceanI18n.T("AI is off. Talk and agents will not run."));
   banner.textContent = text ?? "";
   banner.hidden = !text;
 };
@@ -72,8 +81,35 @@ const showBanner = (state) => {
   await core.refresh(mount);
   setInterval(() => core.refreshAll(), REFRESH_MS);
 
+  // Theme, letters, reduced motion and the AI switch are shared with the Obsidian plugin through
+  // the service (T-348 S6): read at start, on focus and on a timer; send what the owner changes.
+  const sync = globalThis.OceanSettingsSync.create({
+    shared: globalThis.OceanSharedSettings,
+    request,
+    values: () => settingsUI.values,
+    // null means the other face reset it: back to this registry's default.
+    apply: (id, value) =>
+      settingsUI.setValue(
+        id,
+        value === null ? globalThis.OceanSettings.byId[id].default : value,
+        { remote: true },
+      ),
+    log,
+  });
+  settingsUI.onUserChange((id) => {
+    if (globalThis.OceanSharedSettings.IDS.includes(id)) sync.pushChanges();
+  });
+  sync.pull();
+  setInterval(() => sync.pull(), sync.POLL_MS);
+  window.addEventListener("focus", () => sync.pull());
+
+  aiOn = settingsUI.values?.["ai.enabled"] !== false;
   showBanner(await invoke("hub_state"));
   await listen("hub-state", (event) => showBanner(event.payload));
+  await listen("settings-changed", (event) => {
+    aiOn = event.payload?.values?.["ai.enabled"] !== false;
+    showBanner();
+  });
 
   // New approvals (S6): the card, a banner or nothing, by setting. Items already waiting at
   // launch are on the dashboard and do not pop up.

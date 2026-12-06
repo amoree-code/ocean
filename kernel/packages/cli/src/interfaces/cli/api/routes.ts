@@ -1,10 +1,15 @@
 import { randomUUID } from "node:crypto";
+import path from "node:path";
 import type { RuntimeEvent } from "@ocean/core/domain/process-events.js";
 import {
   profileCatalog,
   sessionProfile,
 } from "@ocean/core/profiles/session-profile.js";
-import { oceanRoot } from "@ocean/core/shared/paths.js";
+import {
+  oceanPath,
+  oceanRoot,
+  WORKSPACE_PROJECT_ID,
+} from "@ocean/core/shared/paths.js";
 import type { EventHub } from "@ocean/services/api/events.js";
 import type { ApiRoute } from "@ocean/services/api/server.js";
 import {
@@ -43,6 +48,11 @@ import {
   openSessionStoreReadOnly,
 } from "@ocean/work/sessions/session-store.js";
 import { listTasksForFolder } from "@ocean/work/tasks/list-tasks.js";
+import {
+  newTask,
+  previewTask,
+  validTaskTitle,
+} from "@ocean/work/tasks/new-task.js";
 import { workspaceOverview } from "@ocean/work/tasks/overview.js";
 import {
   createGatewayHandler,
@@ -68,6 +78,20 @@ import {
   type TalkTurn,
   talkCompleter,
 } from "../../../infrastructure/providers/talk-completer.js";
+import {
+  describeTalkProviders,
+  isTalkProvider,
+  providerAvailable,
+  validModel,
+  writeTalkChoice,
+} from "../../../infrastructure/providers/talk-provider.js";
+import {
+  readSharedSettings,
+  refuseChange,
+  SHARED_SETTINGS,
+  type SharedChange,
+  writeSharedSettings,
+} from "../../../infrastructure/settings/shared-settings.js";
 import { costReport } from "../cost-command.js";
 import { readSavedHealth } from "../health/health-report.js";
 import { fireTrigger, retryInBackground } from "../workflows-runtime.js";
@@ -328,6 +352,117 @@ async function talk(body: unknown, run: Talk, digest: WorkDigest) {
   return ok({ say: reply.say, action: reply.action, risky: reply.risky });
 }
 
+// Create a task from the app's typed request (T-348 S4). Nothing is written until the caller
+// repeats the request with `confirmed: true`: the first answer (428) says what would be created,
+// the way /ask asks for approval, so a typed line alone never creates anything.
+async function createTask(body: unknown) {
+  const input = (body ?? {}) as {
+    title?: unknown;
+    project?: unknown;
+    confirmed?: unknown;
+  };
+  const title = typeof input.title === "string" ? input.title : undefined;
+  if (!validTaskTitle(title))
+    return bad(400, "title is a single line of at most 200 characters");
+  const project =
+    typeof input.project === "string" && input.project.trim()
+      ? input.project.trim()
+      : WORKSPACE_PROJECT_ID;
+  if (!/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/.test(project))
+    return bad(400, "project is not a valid project id");
+  try {
+    if (input.confirmed !== true) {
+      const preview = await previewTask(project, title);
+      return {
+        status: 428,
+        body: {
+          error: "Confirm to create this task",
+          project,
+          title: title.trim(),
+          nextId: preview.id,
+        },
+      };
+    }
+    const created = await newTask(project, title);
+    return ok({
+      id: created.id,
+      project,
+      title: title.trim(),
+      file: path.relative(oceanPath(), created.file),
+    });
+  } catch (error) {
+    return bad(
+      404,
+      error instanceof Error ? error.message : "Could not create the task",
+    );
+  }
+}
+
+// The settings the app and the Obsidian plugin share (T-348 S6). A face reads them with their
+// revision and writes changes; the whole request is refused when any change is not allowed.
+async function sharedSettingsReply() {
+  return { ...(await readSharedSettings()), ids: Object.keys(SHARED_SETTINGS) };
+}
+
+async function changeSharedSettings(
+  body: unknown,
+  publish: (rev: number) => void,
+) {
+  const input = (body ?? {}) as {
+    changes?: unknown;
+    id?: unknown;
+    value?: unknown;
+  };
+  const list: unknown[] = Array.isArray(input.changes)
+    ? input.changes
+    : input.id !== undefined
+      ? [{ id: input.id, value: input.value }]
+      : [];
+  if (!list.length || list.length > 20)
+    return bad(400, "send 1 to 20 changes: { changes: [{ id, value }] }");
+  const changes: SharedChange[] = [];
+  for (const entry of list) {
+    const change = entry as { id?: unknown; value?: unknown };
+    if (typeof change?.id !== "string" || change.value === undefined)
+      return bad(400, "each change is { id, value } (value null resets)");
+    const refusal = refuseChange({ id: change.id, value: change.value });
+    if (refusal) return bad(400, refusal);
+    changes.push({ id: change.id, value: change.value });
+  }
+  const before = (await readSharedSettings()).rev;
+  const state = await writeSharedSettings(changes);
+  if (state.rev !== before) publish(state.rev);
+  return ok({ ...state, ids: Object.keys(SHARED_SETTINGS) });
+}
+
+// Choose which provider answers talk (T-348 S1). Only a provider that is usable now can be
+// chosen, so a choice never leaves talk without an answer. The body never carries a key.
+async function chooseTalkProvider(body: unknown) {
+  const input = (body ?? {}) as { provider?: unknown; model?: unknown };
+  if (!isTalkProvider(input.provider)) return bad(400, "Unknown talk provider");
+  if (input.model !== undefined && !validModel(input.model))
+    return bad(400, "model is not a valid model name");
+  if (!providerAvailable(input.provider))
+    return bad(409, "That provider is not available on this machine");
+  await writeTalkChoice({
+    provider: input.provider,
+    ...(input.model ? { model: input.model } : {}),
+  });
+  return ok(await describeTalkProviders());
+}
+
+// A one-line turn on the chosen provider, to show the owner it answers.
+async function testTalkProvider(run: Talk) {
+  if (isPaused()) return bad(423, "Ocean is paused");
+  const started = Date.now();
+  const reply = await run({ text: "Reply with one short word.", history: [] });
+  return ok({
+    ok: reply.ok,
+    ...(reply.ok ? {} : { reason: reply.reason }),
+    ms: Date.now() - started,
+  });
+}
+
 async function* talkLines(
   run: Talk,
   turn: Omit<Parameters<Talk>[0], "onSay">,
@@ -472,6 +607,12 @@ export function apiRoutes(options: {
           );
         }
       },
+    },
+    {
+      method: "POST",
+      path: "/tasks",
+      scope: "act",
+      handler: ({ body }) => createTask(body),
     },
     {
       // Every project's tasks (no goal text), the project count and a year of note activity:
@@ -718,6 +859,39 @@ export function apiRoutes(options: {
       path: "/talk",
       scope: "act",
       handler: ({ body }) => talk(body, talkWith, digestWith),
+    },
+    {
+      method: "GET",
+      path: "/settings",
+      scope: "read",
+      handler: async () => ok(await sharedSettingsReply()),
+    },
+    {
+      method: "POST",
+      path: "/settings",
+      scope: "act",
+      handler: ({ body }) =>
+        changeSharedSettings(body, (rev) =>
+          options.events.publish({ type: "settings", data: { rev } }),
+        ),
+    },
+    {
+      method: "GET",
+      path: "/talk/providers",
+      scope: "read",
+      handler: async () => ok(await describeTalkProviders()),
+    },
+    {
+      method: "POST",
+      path: "/talk/provider",
+      scope: "act",
+      handler: ({ body }) => chooseTalkProvider(body),
+    },
+    {
+      method: "POST",
+      path: "/talk/provider/test",
+      scope: "act",
+      handler: () => testTalkProvider(talkWith),
     },
   ];
   // The webhook gateway keeps its own tokens and its profile scopes: `own` auth.

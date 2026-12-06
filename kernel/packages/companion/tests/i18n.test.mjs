@@ -45,6 +45,7 @@ export function uiStrings() {
   }))
     add(r);
   add(A.askStep({ ok: false, status: 0 }).message);
+  add(A.askStep({ ok: false, status: 409, json: { off: true } }).message);
   for (const r of [
     { ok: true, op: "approve" },
     { ok: true, op: "reject" },

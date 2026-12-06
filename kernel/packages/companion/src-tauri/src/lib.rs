@@ -131,6 +131,8 @@ fn data_dir(app: &AppHandle) -> Result<std::path::PathBuf, String> {
 /// Settings that Rust itself must act on. The web registry owns everything else.
 fn apply_settings(app: &AppHandle, values: &serde_json::Map<String, Value>) {
     wake::sync(app, values);
+    // The AI switch (T-348 S2): the hub stops sending model calls while it is off.
+    app.state::<Arc<Hub>>().set_ai_enabled(hub::ai_enabled(values));
     #[cfg(target_os = "macos")]
     {
         let dock = values.get("general.dockIcon").and_then(Value::as_bool).unwrap_or(true);
@@ -335,30 +337,42 @@ async fn summon_open(app: AppHandle, text: String) {
 /// The eye's right-click menu. Built each time so Pause reads the current state.
 #[tauri::command]
 async fn eye_menu(app: AppHandle) -> Result<(), String> {
-    use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
+    use tauri::menu::{CheckMenuItem, IsMenuItem, Menu, MenuItem, PredefinedMenuItem, Submenu};
     let Some(window) = app.get_webview_window(presence::EYE) else {
         return Ok(());
     };
-    let paused = app.state::<Arc<Hub>>().snapshot().paused == Some(true);
+    let hub = app.state::<Arc<Hub>>().inner().clone();
+    let paused = hub.snapshot().paused == Some(true);
+    // The AI that answers (T-348 S3): the providers that can answer now, read from the service.
+    // Without a listing, or with only one choice, the menu simply has no such entry.
+    let providers = tauri::async_runtime::spawn_blocking(move || {
+        let listing = hub.request("/talk/providers", "GET", None);
+        if listing.ok { hub::menu_providers(&listing.json) } else { Vec::new() }
+    })
+    .await
+    .map_err(|e| e.to_string())?;
     let item = |id: &str, text: &str| MenuItem::with_id(&app, id, text, true, None::<&str>);
     let e = |e: tauri::Error| e.to_string();
-    let menu = Menu::with_items(
-        &app,
-        &[
-            &item("eye-open", "Open dashboard").map_err(e)?,
-            &item("eye-hide", "Hide for 1 hour").map_err(e)?,
-            &if paused {
-                item("eye-resume", "Resume Ocean")
-            } else {
-                item("eye-pause", "Pause Ocean")
-            }
-            .map_err(e)?,
-            &PredefinedMenuItem::separator(&app).map_err(e)?,
-            &item("eye-settings", "Settings…").map_err(e)?,
-            &item("eye-quit", "Quit Ocean").map_err(e)?,
-        ],
-    )
-    .map_err(e)?;
+    let menu = Menu::new(&app).map_err(e)?;
+    menu.append(&item("eye-open", "Open dashboard").map_err(e)?).map_err(e)?;
+    menu.append(&item("eye-hide", "Hide for 1 hour").map_err(e)?).map_err(e)?;
+    let pause = if paused { item("eye-resume", "Resume Ocean") } else { item("eye-pause", "Pause Ocean") };
+    menu.append(&pause.map_err(e)?).map_err(e)?;
+    if providers.len() > 1 {
+        let checks = providers
+            .iter()
+            .map(|(id, name, selected)| {
+                CheckMenuItem::with_id(&app, format!("eye-ai-{id}"), name, true, *selected, None::<&str>)
+            })
+            .collect::<Result<Vec<_>, _>>()
+            .map_err(e)?;
+        let refs: Vec<&dyn IsMenuItem<tauri::Wry>> =
+            checks.iter().map(|c| c as &dyn IsMenuItem<tauri::Wry>).collect();
+        menu.append(&Submenu::with_items(&app, "AI that answers", true, &refs).map_err(e)?).map_err(e)?;
+    }
+    menu.append(&PredefinedMenuItem::separator(&app).map_err(e)?).map_err(e)?;
+    menu.append(&item("eye-settings", "Settings…").map_err(e)?).map_err(e)?;
+    menu.append(&item("eye-quit", "Quit Ocean").map_err(e)?).map_err(e)?;
     window.popup_menu(&menu).map_err(e)
 }
 
@@ -379,6 +393,19 @@ fn eye_menu_event(app: &AppHandle, id: &str) {
             let _ = app.emit("open-settings", ());
         }
         "eye-quit" => app.exit(0),
+        // A provider picked in the AI submenu: only a known id goes to the service.
+        other if other.starts_with("eye-ai-") => {
+            let Some(provider) = other.strip_prefix("eye-ai-").filter(|p| hub::known_provider(p)) else {
+                return;
+            };
+            let app = app.clone();
+            let provider = provider.to_string();
+            std::thread::spawn(move || {
+                let body = serde_json::json!({ "provider": provider });
+                let reply = app.state::<Arc<Hub>>().request("/talk/provider", "POST", Some(body));
+                log::line(&format!("eye menu: AI {} {}", provider, if reply.ok { "ok" } else { "failed" }));
+            });
+        }
         _ => {}
     }
 }

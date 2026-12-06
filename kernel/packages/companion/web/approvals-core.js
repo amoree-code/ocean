@@ -137,6 +137,8 @@
       };
     if (!reply || reply.status === 0)
       return { kind: "error", message: "Ocean is not reachable" };
+    if (reply.status === 409 && json.off === true)
+      return { kind: "error", message: "AI is off" };
     return { kind: "error", message: json.error || `HTTP ${reply.status}` };
   }
 

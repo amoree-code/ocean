@@ -14,6 +14,7 @@
     { id: "presence", label: "The eye" },
     { id: "approvals", label: "Approvals" },
     { id: "voice", label: "Voice" },
+    { id: "ai", label: "AI" },
   ];
 
   // Semantic colour tokens a user may override (all opaque hex). `css` is the variable name the
@@ -596,6 +597,50 @@
       description:
         "Packs are downloaded only when you press Download; the size and source are shown first. Delete frees the space.",
       keywords: ["download", "pack", "model", "delete", "whisper", "test"],
+    },
+    // The AI switch (T-348 S2). Off: the app sends no call that needs a model (talk, agents, the
+    // provider test). The queue, approvals and everything else keep working.
+    {
+      id: "ai.enabled",
+      category: "ai",
+      section: "Connection",
+      type: "toggle",
+      default: true,
+      label: "Connect to AI",
+      description:
+        "Off stops Ocean from using any model: talking, typed requests and agent runs. Approving and rejecting what already waits still works.",
+      keywords: [
+        "ai",
+        "connect",
+        "enable",
+        "disable",
+        "off",
+        "switch",
+        "model",
+      ],
+    },
+    // Which model answers when you talk to Ocean (T-348 S1). The choice and the keys live with
+    // the Ocean service; this entry only shows and sets it, so it stores nothing here.
+    {
+      id: "ai.provider",
+      category: "ai",
+      section: "Who answers",
+      type: "aiprovider",
+      default: null,
+      local: true,
+      label: "AI provider",
+      description:
+        "The model that answers when you talk to Ocean. Ocean keeps any key on its own side; this app never sees one.",
+      keywords: [
+        "ai",
+        "provider",
+        "model",
+        "claude",
+        "codex",
+        "deepseek",
+        "openrouter",
+        "connect",
+      ],
     },
     // First-run state. Local to this Mac: never exported, never replaced by an import or a reset.
     hide({

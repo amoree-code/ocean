@@ -8,12 +8,42 @@
   const { el, T } = U;
   const conv = K.conversation();
 
-  // idle | sending | answer | confirm | running | done | error
+  // idle | sending | answer | confirm | running | done | taskconfirm | taskdone | error
   let state = { kind: "idle" };
   let prompt = "";
   let input;
 
   const hide = () => U.hide("summon");
+  // A card waiting for the owner's yes: Esc cancels it and a click elsewhere keeps the bar open.
+  const waiting = () =>
+    state.kind === "confirm" || state.kind === "taskconfirm";
+
+  // The AI that answers (T-348 S3): one button on the bar that moves to the next provider that
+  // can answer. The service keeps the choice; the bar only shows it and asks to change it.
+  let view = null;
+  let switching = false;
+
+  async function loadProviders() {
+    view = K.providerView(
+      await U.request("/talk/providers", "GET").catch(() => null),
+    );
+    render();
+  }
+
+  async function nextAI() {
+    const next = K.nextProvider(view);
+    if (!next || switching) return;
+    switching = true;
+    render();
+    const reply = await U.request("/talk/provider", "POST", {
+      provider: next.id,
+    }).catch(() => null);
+    switching = false;
+    // A refused change leaves the old choice; read the listing again either way.
+    view = K.providerView(reply) ?? view;
+    if (!reply?.ok) await loadProviders();
+    else render();
+  }
 
   function render() {
     document.body.replaceChildren();
@@ -21,6 +51,7 @@
       "div",
       { className: "row" },
       el("span", { className: "mono dim grow", textContent: T("ASK OCEAN") }),
+      aiButton(),
       el("button", {
         className: "icon",
         textContent: "✕",
@@ -44,7 +75,21 @@
       }
     });
     document.body.append(head, input, status());
-    if (!input.disabled && state.kind !== "confirm") input.focus();
+    if (!input.disabled && !waiting()) input.focus();
+  }
+
+  function aiButton() {
+    if (!view?.current) return "";
+    const name = view.current.name;
+    const button = el("button", {
+      className: "mono",
+      textContent: name,
+      title: T("Switch the AI that answers"),
+      disabled: switching || !K.nextProvider(view),
+      onclick: nextAI,
+    });
+    button.setAttribute("aria-label", `${T("AI provider")}: ${name}`);
+    return button;
   }
 
   function status() {
@@ -86,6 +131,49 @@
         queueMicrotask(() => run.focus());
         break;
       }
+      case "taskconfirm": {
+        const create = el("button", {
+          className: "primary",
+          textContent: T("CREATE"),
+          onclick: createTask,
+        });
+        box.append(
+          el("div", {
+            textContent: T(
+              "Create task {0} in {1}?",
+              state.nextId || "?",
+              state.project || "?",
+            ),
+          }),
+          el("div", {
+            className: "dim",
+            textContent: state.title,
+            dir: "auto",
+          }),
+          el(
+            "div",
+            { className: "row", style: "margin-top:10px" },
+            create,
+            el("button", {
+              textContent: T("CANCEL"),
+              onclick: () => {
+                state = { kind: "idle" };
+                render();
+              },
+            }),
+          ),
+        );
+        queueMicrotask(() => create.focus());
+        break;
+      }
+      case "taskdone":
+        box.append(
+          el("div", {
+            className: "ok",
+            textContent: T("Created {0}: {1}", state.id, state.title),
+          }),
+        );
+        break;
       case "answer": {
         box.append(
           el("div", {
@@ -144,9 +232,33 @@
     return box;
   }
 
+  // "create task ...": ask the service what it would create, then wait for the owner's yes.
+  async function previewTask(title) {
+    state = { kind: "sending" };
+    render();
+    state = K.taskStep(await U.request("/tasks", "POST", { title }));
+    render();
+  }
+
+  async function createTask() {
+    if (state.kind !== "taskconfirm") return;
+    const { title, project } = state;
+    state = { kind: "sending" };
+    render();
+    state = K.taskStep(
+      await U.request("/tasks", "POST", { title, project, confirmed: true }),
+    );
+    if (state.kind === "taskdone") prompt = "";
+    render();
+  }
+
   async function talk() {
+    if (state.kind === "sending" || state.kind === "running") return;
+    // A task command is not a question for the model, so it works with AI switched off too.
+    const title = K.taskIntent(prompt);
+    if (title) return previewTask(title);
     const body = K.request(conv, prompt);
-    if (!body || state.kind === "sending" || state.kind === "running") return;
+    if (!body) return;
     state = { kind: "sending" };
     render();
     const step = K.replyStep(await U.request("/talk", "POST", body));
@@ -185,16 +297,20 @@
   window.addEventListener("keydown", (e) => {
     if (e.key !== "Escape") return;
     e.preventDefault();
-    if (state.kind === "confirm") {
+    if (waiting()) {
       state = { kind: "idle" };
       render();
     } else hide();
   });
   // A click on another app closes the bar, like Spotlight. A run keeps going.
   window.addEventListener("blur", () => {
-    if (state.kind !== "confirm") hide();
+    if (!waiting()) hide();
   });
-  window.addEventListener("focus", () => input?.focus());
+  window.addEventListener("focus", () => {
+    input?.focus();
+    // The eye's menu may have changed the AI since the bar was last open.
+    loadProviders();
+  });
 
   // The eye's panel opens the bar with the question already typed. Nothing is sent.
   function prefill(value) {
@@ -210,6 +326,7 @@
   U.start()
     .then(async () => {
       render();
+      loadProviders();
       await U.listen("summon-prefill", (event) => prefill(event.payload));
       prefill(await U.invoke("window_payload", { label: "summon" }));
     })

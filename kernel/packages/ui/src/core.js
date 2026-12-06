@@ -166,6 +166,9 @@ class OceanCore {
   }
   applyTheme(m) {
     const t = this.themeOf();
+    if (this.data.shared?.["appearance.reduceMotion"] === true)
+      m.host.setAttribute("data-motion", "reduce");
+    else m.host.removeAttribute("data-motion");
     m.host.setAttribute(
       "data-theme",
       t === "auto" ? (this.io.isLight?.() ? "paper" : "dark") : t,
@@ -173,6 +176,14 @@ class OceanCore {
   }
   applyThemeAll() {
     for (const m of this.mounts) this.applyTheme(m);
+  }
+  // After a shared setting changed from outside (the settings tab, the app): restyle and redraw.
+  restyle() {
+    for (const m of this.mounts) {
+      this.applyTheme(m);
+      m.last = "";
+    }
+    this.refreshAll();
   }
   async cycleTheme() {
     const order = ["auto", "dark", "paper", "contrast"];

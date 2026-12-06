@@ -9,6 +9,8 @@ const {
   requestUrl,
   Notice,
   MarkdownRenderChild,
+  PluginSettingTab,
+  Setting,
 } = require("obsidian");
 const { execFileSync } = require("node:child_process");
 const { readFileSync } = require("node:fs");
@@ -17,6 +19,7 @@ const { join } = require("node:path");
 const DEFAULT_PORT = 4747;
 const VIEW = "ocean-home-view";
 const HOME = "Home.md";
+const SHARED_MS = 15000;
 
 module.exports = class OceanHome extends Plugin {
   async onload() {
@@ -24,7 +27,10 @@ module.exports = class OceanHome extends Plugin {
     this.core = new OceanCore(
       {
         request: (path, method, body) => this.request(path, method, body),
-        save: (data) => this.saveData(data),
+        save: async (data) => {
+          await this.saveData(data);
+          this.pushShared();
+        },
         notify: (text) => new Notice(text),
         openLink: (target) =>
           this.app.workspace.openLinkText(target, "", false),
@@ -36,6 +42,7 @@ module.exports = class OceanHome extends Plugin {
       },
       this.data,
     );
+    this.addSettingTab(new OceanHomeSettings(this.app, this));
     this.registerView(VIEW, (leaf) => new OceanHomeView(leaf, this));
     this.registerMarkdownCodeBlockProcessor("ocean-home", (src, el, ctx) =>
       this.mountBlock(el, ctx),
@@ -86,6 +93,12 @@ module.exports = class OceanHome extends Plugin {
     this.registerInterval(
       window.setInterval(() => this.core.refreshAll(), REFRESH_MS),
     );
+    // Settings shared with the Companion app (T-348 S6): read once the workspace is up, then
+    // look for a newer copy every SHARED_MS.
+    this.app.workspace.onLayoutReady(() => this.syncShared(true));
+    this.registerInterval(
+      window.setInterval(() => this.syncShared(false), SHARED_MS),
+    );
     const st = document.head.createEl("style", {
       text: ".ocean-home-page .markdown-preview-sizer{max-width:none!important;width:100%!important;padding:0!important;margin:0!important}.ocean-home-page .markdown-preview-view{padding:0!important}.ocean-home-page .markdown-preview-section>div{margin:0!important}.ocean-home-page .cm-sizer{max-width:none!important;width:100%!important;padding:0!important}.ocean-home-page .cm-content{max-width:none!important;width:100%!important;margin:0!important;padding:0!important}.ocean-home-page .cm-contentContainer{max-width:none!important;width:100%!important}.ocean-home-page .cm-embed-block{padding:0!important;border:0!important}.ocean-home-page .inline-title,.ocean-home-page .metadata-container,.ocean-home-page .mod-header{display:none!important}",
     });
@@ -94,6 +107,52 @@ module.exports = class OceanHome extends Plugin {
 
   onunload() {
     this.app.workspace.detachLeavesOfType(VIEW);
+  }
+
+  // ---- settings shared with the app ----------------------------------------
+  // The service keeps one copy (GET/POST /settings); `known` is what both sides last agreed on.
+  // A read applies what differs; a local change sends only what differs from `known`.
+  async syncShared(first) {
+    if (this.syncing) return;
+    this.syncing = true;
+    try {
+      const remote = OceanSharedSettings.remoteOf(
+        await this.request("/settings"),
+      );
+      if (!remote || (!first && remote.rev === this.sharedRev)) return;
+      this.sharedRev = remote.rev;
+      const { pull, push } = OceanSharedSettings.plan({
+        local: OceanSharedSettings.fromData(this.data),
+        remote: remote.values,
+        first,
+      });
+      this.known = remote.values;
+      const ids = Object.keys(pull);
+      for (const id of ids)
+        OceanSharedSettings.intoData(this.data, id, pull[id]);
+      if (ids.length) {
+        await this.saveData(this.data);
+        this.core.restyle();
+      }
+      if (Object.keys(push).length) await this.pushShared();
+    } finally {
+      this.syncing = false;
+    }
+  }
+
+  async pushShared() {
+    if (!this.known) return;
+    const S = OceanSharedSettings;
+    const local = S.fromData(this.data);
+    const changes = S.IDS.filter(
+      (id) => JSON.stringify(local[id]) !== JSON.stringify(this.known[id]),
+    ).map((id) => ({ id, value: id in local ? local[id] : null }));
+    if (!changes.length) return;
+    const r = await this.request("/settings", "POST", { changes });
+    if (r.ok && typeof r.json?.rev === "number") {
+      this.known = local;
+      this.sharedRev = r.json.rev;
+    }
   }
 
   // ---- Home.md as a native view ------------------------------------------
@@ -304,5 +363,64 @@ class OceanHomeView extends ItemView {
   }
   async onClose() {
     if (this.m) this.plugin.core.destroyMount(this.m);
+  }
+}
+
+// Settings > Ocean Home: the options the Companion app shares (OceanSharedSettings).
+class OceanHomeSettings extends PluginSettingTab {
+  constructor(app, plugin) {
+    super(app, plugin);
+    this.plugin = plugin;
+  }
+  display() {
+    const { containerEl } = this;
+    const S = OceanSharedSettings;
+    const core = this.plugin.core;
+    const get = (id) => S.fromData(this.plugin.data)[id] ?? S.DEFAULTS[id];
+    const set = async (id, value) => {
+      S.intoData(this.plugin.data, id, value);
+      await core.save();
+      core.restyle();
+    };
+    containerEl.empty();
+    containerEl.createEl("p", {
+      text: "These options are shared with the Ocean app: a change here shows there, and the other way round.",
+      cls: "setting-item-description",
+    });
+    new Setting(containerEl)
+      .setName("Theme")
+      .setDesc("Auto follows Obsidian's light or dark mode.")
+      .addDropdown((d) => {
+        for (const c of S.CHOICES["appearance.theme"]) d.addOption(c, c);
+        d.setValue(get("appearance.theme")).onChange((v) =>
+          set("appearance.theme", v),
+        );
+      });
+    new Setting(containerEl)
+      .setName("Labels")
+      .setDesc("Capitals or sentence case. Your own text is never changed.")
+      .addDropdown((d) => {
+        d.addOption("upper", "Capitals");
+        d.addOption("sentence", "Sentence case");
+        d.setValue(get("appearance.letterCase")).onChange((v) =>
+          set("appearance.letterCase", v),
+        );
+      });
+    new Setting(containerEl)
+      .setName("Reduce motion")
+      .setDesc("Turn off animations and transitions.")
+      .addToggle((t) =>
+        t
+          .setValue(get("appearance.reduceMotion"))
+          .onChange((v) => set("appearance.reduceMotion", v)),
+      );
+    new Setting(containerEl)
+      .setName("Connect to AI")
+      .setDesc(
+        "Lets the Ocean app talk to an AI. Off stops its talk and approval questions. It does not change anything inside Obsidian.",
+      )
+      .addToggle((t) =>
+        t.setValue(get("ai.enabled")).onChange((v) => set("ai.enabled", v)),
+      );
   }
 }
