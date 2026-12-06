@@ -7,6 +7,8 @@ with `!` (`feat!: …`). Each push to `main` releases what is under Unreleased (
 
 ## Unreleased
 
+## 3.10.2 (2026-12-06)
+
 - fix(companion): Settings → Appearance shows the active theme's colours after the THEME chip changes it; in paper the swatches showed the dark values, because Settings read the colours before the dashboard's theme had changed (#403)
 
 ## 3.10.1 (2026-12-05)
