@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.11.0
+
+- feat(companion): the app gets an AI on/off switch and a choice of talk provider (claude, codex, deepseek, openrouter) from Settings, the summon bar and the eye menu; the summon bar creates a task from "create task <title>" after a confirm card (`POST /tasks`); `scripts/bundle.mjs` builds `Ocean.app` with its icon; theme, letter case, reduced motion and the AI switch are shared with the Obsidian plugin through the service (`GET/POST /settings`, new Settings tab in Ocean Home) (#404)
+
 ## 3.10.2
 
 - fix(companion): Settings → Appearance shows the active theme's colours after the THEME chip changes it; in paper the swatches showed the dark values, because Settings read the colours before the dashboard's theme had changed (#403)
