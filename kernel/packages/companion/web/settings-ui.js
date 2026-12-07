@@ -372,6 +372,8 @@ globalThis.OceanSettingsUI = function createSettingsUI({
         return aiTools.connectors();
       case "aiskills":
         return aiTools.skills();
+      case "memory":
+        return aiTools.memory();
       case "aiprovider":
         return aiProviders();
       case "shortcut":
@@ -1173,7 +1175,8 @@ globalThis.OceanSettingsUI = function createSettingsUI({
       def.type === "aiprovider" ||
       def.type === "aiclients" ||
       def.type === "aiconnectors" ||
-      def.type === "aiskills";
+      def.type === "aiskills" ||
+      def.type === "memory";
     const undo = el("button", {
       className: "link",
       textContent: T("reset"),

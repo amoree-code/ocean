@@ -1,4 +1,4 @@
-import { mkdir, readdir, readFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, stat } from "node:fs/promises";
 import path from "node:path";
 import { MemoryContractError } from "@ocean/core/domain/mcp/memory-contract.js";
 import { containsKnownSecret } from "@ocean/core/domain/redaction.js";
@@ -96,6 +96,41 @@ function title(content: string): string {
     /^#\s+(.+)$/m.exec(content)?.[1] ??
     ""
   );
+}
+
+export type MemoryListing = {
+  path: string;
+  title: string;
+  updated: string;
+};
+
+// Every permanent record, newest first: what the owner can read, edit and forget (T-352).
+// Indexes, notes and linked files are left out, as for a write.
+export async function listMemoryRecords(): Promise<MemoryListing[]> {
+  const roots = [
+    oceanPath(PERSONAL_DIR),
+    ...listProjectDirs().map(({ dir }) => oceanPath(dir, "memory")),
+  ];
+  const records: MemoryListing[] = [];
+  for (const root of roots)
+    for (const file of await markdownFiles(root)) {
+      const relative = path
+        .relative(oceanPath(), file)
+        .split(path.sep)
+        .join("/");
+      try {
+        permanentRecord(relative);
+      } catch {
+        continue;
+      }
+      records.push({
+        path: relative,
+        title:
+          title(await readFile(file, "utf8")) || path.basename(file, ".md"),
+        updated: (await stat(file)).mtime.toISOString(),
+      });
+    }
+  return records.sort((a, b) => b.updated.localeCompare(a.updated));
 }
 
 // A new record whose file name or title matches an existing one is probably the same fact:

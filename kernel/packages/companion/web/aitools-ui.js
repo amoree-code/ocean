@@ -26,7 +26,12 @@ globalThis.OceanAiTools = function createAiTools({
   }
 
   const redraw = () => {
-    for (const id of ["tools.clients", "tools.connectors", "tools.skills"])
+    for (const id of [
+      "tools.clients",
+      "tools.connectors",
+      "tools.skills",
+      "memory.records",
+    ])
       refresh(id);
   };
 
@@ -480,5 +485,178 @@ globalThis.OceanAiTools = function createAiTools({
     );
   }
 
-  return { clients, connectors, skills };
+  // ---- Memory (T-352): read, correct or forget what Ocean remembers ----
+  const SHOWN = 40;
+  // The service refuses a request body over 16 000 bytes.
+  const EDIT_MAX = 14_000;
+  let record = null; // { path, sha256, content, draft, forgetting }
+  let find = "";
+  let gone = null; // { id, path } of the last forgotten record, for Undo
+  let memoryNote = "";
+
+  const recordUrl = (path) => `/memory/record?path=${encodeURIComponent(path)}`;
+
+  function memoryCall(path, body, done) {
+    busy = true;
+    memoryNote = "";
+    redraw();
+    call(path, "POST", body).then((reply) => {
+      busy = false;
+      if (reply.ok) done(reply.json);
+      else memoryNote = T("Could not change it: {0}", failed(reply));
+      forget("/memory");
+      redraw();
+    });
+  }
+
+  function openRecord(path) {
+    busy = true;
+    memoryNote = "";
+    redraw();
+    call(recordUrl(path)).then((reply) => {
+      busy = false;
+      record = reply.ok
+        ? { ...reply.json, draft: reply.json.content, forgetting: false }
+        : null;
+      if (!reply.ok) memoryNote = T("Could not change it: {0}", failed(reply));
+      redraw();
+    });
+  }
+
+  function editor() {
+    const tooLarge = new TextEncoder().encode(record.draft).length > EDIT_MAX;
+    const close = () => {
+      record = null;
+      redraw();
+    };
+    return el(
+      "div",
+      { className: "stack" },
+      el("b", { dir: "ltr", textContent: record.path }),
+      el("textarea", {
+        value: record.draft,
+        rows: 14,
+        dir: "auto",
+        readOnly: tooLarge,
+        oninput: (event) => {
+          record.draft = event.target.value;
+        },
+      }),
+      tooLarge ? hint(T("Too large to edit here.")) : "",
+      el(
+        "div",
+        { className: "btns" },
+        tooLarge
+          ? ""
+          : button(T("Save"), () =>
+              memoryCall(
+                "/memory/record",
+                {
+                  path: record.path,
+                  content: record.draft,
+                  expectedHash: record.sha256,
+                },
+                () => {
+                  record = null;
+                  memoryNote = T("Saved.");
+                },
+              ),
+            ),
+        button(record.forgetting ? T("Yes, forget it") : T("Forget"), () => {
+          if (!record.forgetting) {
+            record.forgetting = true;
+            redraw();
+            return;
+          }
+          const { path, sha256 } = record;
+          memoryCall(
+            "/memory/forget",
+            { path, expectedHash: sha256, confirmed: true },
+            (reply) => {
+              gone = { id: reply.auditId, path };
+              record = null;
+            },
+          );
+        }),
+        button(T("Close"), close),
+      ),
+    );
+  }
+
+  function memory() {
+    const list = read("/memory");
+    const wait = waiting(list);
+    if (wait) return wait;
+    const rows = el("div", { className: "stack" });
+    const fill = () => {
+      const needle = find.trim().toLowerCase();
+      const found = list.records.filter((r) =>
+        `${r.title} ${r.path}`.toLowerCase().includes(needle),
+      );
+      rows.replaceChildren(
+        ...found.slice(0, SHOWN).map((r) =>
+          el(
+            "div",
+            { className: "pack" },
+            el(
+              "div",
+              { className: "grow" },
+              el("b", { dir: "auto", textContent: r.title }),
+              desc(r.path),
+            ),
+            el(
+              "div",
+              { className: "btns" },
+              button(T("Open"), () => openRecord(r.path)),
+            ),
+          ),
+        ),
+        found.length > SHOWN
+          ? hint(T("{0} more: search to narrow.", found.length - SHOWN))
+          : "",
+        found.length ? "" : hint(T("Nothing found.")),
+      );
+    };
+    fill();
+    return el(
+      "div",
+      { className: "stack" },
+      gone
+        ? el(
+            "div",
+            { className: "pack" },
+            el(
+              "div",
+              { className: "grow" },
+              desc(T("Forgotten: {0}", gone.path)),
+            ),
+            el(
+              "div",
+              { className: "btns" },
+              button(T("Undo"), () =>
+                memoryCall("/memory/restore", { id: gone.id }, () => {
+                  gone = null;
+                  memoryNote = T("Undone.");
+                }),
+              ),
+            ),
+          )
+        : "",
+      memoryNote ? hint(memoryNote) : "",
+      record
+        ? editor()
+        : el("input", {
+            type: "search",
+            value: find,
+            placeholder: T("Search memory"),
+            oninput: (event) => {
+              find = event.target.value;
+              fill();
+            },
+          }),
+      record ? "" : rows,
+    );
+  }
+
+  return { clients, connectors, skills, memory };
 };

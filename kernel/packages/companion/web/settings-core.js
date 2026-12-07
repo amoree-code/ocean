@@ -16,6 +16,7 @@
     { id: "voice", label: "Voice" },
     { id: "ai", label: "AI" },
     { id: "tools", label: "AI tools" },
+    { id: "memory", label: "Memory" },
   ];
 
   // Semantic colour tokens a user may override (all opaque hex). `css` is the variable name the
@@ -727,6 +728,19 @@
       description:
         "Lessons Ocean noticed wait here for your yes or no. Skills show which profiles use them.",
       keywords: ["skill", "lesson", "review", "profile"],
+    },
+    // What Ocean remembers (T-352). The records live in the Ocean service's workspace.
+    {
+      id: "memory.records",
+      category: "memory",
+      section: "Memory",
+      type: "memory",
+      default: null,
+      local: true,
+      label: "What Ocean remembers",
+      description:
+        "Read, correct or forget a record. A forgotten one can be put back.",
+      keywords: ["memory", "remember", "forget", "record", "fact"],
     },
     // First-run state. Local to this Mac: never exported, never replaced by an import or a reset.
     hide({
