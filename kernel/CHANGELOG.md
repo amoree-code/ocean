@@ -7,6 +7,7 @@ with `!` (`feat!: …`). Each push to `main` releases what is under Unreleased (
 
 ## Unreleased
 
+- feat(companion): an optional desktop widget (Small, Medium or Large) sits behind your windows on every Space and shows what needs you, what is running and what is next; off by default, switched on in Settings (#408)
 ## 3.12.0 (2026-12-07)
 
 - feat(companion): Settings gets an AI tools page: connect or disconnect Ocean in each AI client (the changes to its files are shown first, with undo), see connectors and MCP servers, and accept or reject lessons; the local API gets the routes behind it (`/clients`, `/connectors`, `/mcp`, `/skills`) (#407)
