@@ -30,6 +30,7 @@ import {
   readClientStatus,
   undoClientBatch,
 } from "../../../application/clients/connect.js";
+import { planDesktopWatcher } from "../../../application/clients/desktop-watcher.js";
 import { removeOceanHooks } from "../../../application/clients/hooks.js";
 import { CLIENT_ADAPTERS } from "../../../application/clients/registry.js";
 import {
@@ -63,6 +64,7 @@ async function listClients(env: () => ClientEnv, injected: boolean) {
   const report = await readClientStatus(7, injected ? at : undefined);
   const plans = await planClients(at);
   const gateway = readGatewayClients();
+  const watchers = await planDesktopWatcher({ env: at });
   // Clients holding anything of Ocean's, current or not: what a disconnect would remove.
   const dry = { env: at, dryRun: true };
   const wired = new Set(
@@ -87,6 +89,9 @@ async function listClients(env: () => ClientEnv, injected: boolean) {
         file: plan?.file ?? null,
         gateway: gateway.has(row.client),
         wired: wired.has(row.client),
+        // The chat watcher's state, null when the client has none.
+        watcher:
+          watchers.find((item) => item.client === row.client)?.status ?? null,
       };
     }),
   };

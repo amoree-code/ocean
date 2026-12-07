@@ -18,6 +18,8 @@ const json = (value) => `${JSON.stringify(value, null, 2)}\n`;
 
 async function setup() {
   const home = await mkdtemp(path.join(os.tmpdir(), "ocean-aitools-"));
+  // Server rules, connectors, MCP servers and lessons live under the Ocean root: keep it here.
+  process.env.OCEAN_ROOT = path.join(home, "ocean");
   const config = path.join(home, ".claude.json");
   await writeFile(config, json({ mcpServers: { other: { command: "x" } } }));
   await mkdir(path.join(home, ".claude"), { recursive: true });
@@ -36,7 +38,9 @@ async function setup() {
     events: createEventHub(),
     tokens: "t",
     limits: { read: 100, act: 100 },
-    routes: aiToolsRoutes({ clientEnv: () => env }),
+    routes: aiToolsRoutes({
+      clientEnv: () => env,
+    }),
   });
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   const call = async (route, body) => {

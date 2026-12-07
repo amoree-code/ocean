@@ -8,7 +8,7 @@
     unsupported: "Not supported",
   };
 
-  // `row` is one client from GET /clients. A hook or plugin that is not fully in place is a
+  // `row` is one client from GET /clients. A hook, plugin or chat watcher that is not fully in place is a
   // repair, even when the MCP entry itself is current.
   function clientState(row) {
     if (row.tier !== "supported") return "unsupported";
@@ -16,7 +16,10 @@
     const triggerBroken =
       (row.trigger === "hook" || row.trigger === "plugin") &&
       row.triggered !== "yes";
-    return row.status !== "current" || triggerBroken ? "repair" : "connected";
+    const watcherBroken = Boolean(row.watcher) && row.watcher !== "current";
+    return row.status !== "current" || triggerBroken || watcherBroken
+      ? "repair"
+      : "connected";
   }
 
   const api = { LABELS, clientState };
