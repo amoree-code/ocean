@@ -115,6 +115,12 @@
     "Floating eye": "عين عايمة",
     "Floating eye with bubbles": "عين عايمة مع فقاعات",
     "Eye size": "حجم العين",
+    "Desktop widget": "ويدجت سطح المكتب",
+    "A small panel on the desktop, behind your windows, with what needs you, what is running and what is next. Drag it where you want it.":
+      "لوحة صغيرة على سطح المكتب، ورا الشبابيك، تعرض شنو يحتاجك وشنو شغال وشنو الجاي. اسحبها وين ما تريد.",
+    "Widget size": "حجم الويدجت",
+    "Small shows the count. Large lists the next three items.":
+      "الصغير يعرض العدد. الكبير يعرض اول ثلاث عناصر جاية.",
     Small: "صغير",
     Medium: "متوسط",
     Large: "كبير",
