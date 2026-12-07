@@ -17,8 +17,9 @@ test("a fresh install needs onboarding, a completed one does not", () => {
 test("steps resume: a stored step resolves to the first available one at or after it", () => {
   assert.equal(O.resolveStep(undefined), 0);
   assert.equal(O.resolveStep(2), 2);
-  assert.equal(O.resolveStep(4), 7); // voice is not available yet
-  assert.equal(O.resolveStep(6), 7);
+  assert.equal(O.resolveStep(4), 6); // voice is not available yet
+  assert.equal(O.resolveStep(5), 6); // shortcuts is not available yet; AI tools is
+  assert.equal(O.resolveStep(6), 6);
   assert.equal(O.resolveStep(99), 8); // from a newer build: the last step, never past it
   assert.equal(O.resolveStep(-3), 0);
 });
@@ -26,10 +27,12 @@ test("steps resume: a stored step resolves to the first available one at or afte
 test("next and back walk only the available steps and stop at the ends", () => {
   assert.deepEqual(
     O.shown().map((s) => s.id),
-    [0, 1, 2, 3, 7, 8],
+    [0, 1, 2, 3, 6, 7, 8],
   );
-  assert.equal(O.nextStep(3), 7);
-  assert.equal(O.prevStep(7), 3);
+  assert.equal(O.nextStep(3), 6);
+  assert.equal(O.nextStep(6), 7);
+  assert.equal(O.prevStep(7), 6);
+  assert.equal(O.prevStep(6), 3);
   assert.equal(O.prevStep(0), 0);
   assert.equal(O.nextStep(8), 8);
   assert.equal(O.isFirst(0), true);

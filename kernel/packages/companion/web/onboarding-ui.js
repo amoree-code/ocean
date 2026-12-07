@@ -1,6 +1,7 @@
 // First-run flow screens. The pure parts (steps, presets, resume rules) are in onboarding-core.js;
 // every choice is stored the moment it is made through the settings UI, so closing the window at
-// any point resumes at the same step. Nothing here talks to the network.
+// any point resumes at the same step. Nothing here talks to the network except step 6, which
+// asks the Ocean service about AI tools through the app's `api` command.
 (() => {
   const S = globalThis.OceanSettings;
   const O = globalThis.OceanOnboarding;
@@ -309,6 +310,234 @@
       ];
     }
 
+    // ---------- step 6: AI tools ----------
+    // The clients Ocean can connect, all unticked. Ticking one shows what would change in its
+    // files (a read: GET /clients/:id), Connect writes them once with `confirmed`, and each
+    // result has Undo. Nothing is connected unless the user ticks it and presses Connect.
+    const AT = globalThis.OceanAiToolsCore;
+    let tools = null; // null: not loaded; {loading}; {rows}; {error}
+    const ticked = new Set();
+    const previews = {}; // client id -> { changes, left } from the service, or { error }
+    const results = {}; // client id -> { text, ok, batch, undone }
+    const labels = {}; // client id -> its name, kept after it leaves the list
+    let connecting = false;
+
+    async function callApi(path, method = "GET", body = null) {
+      try {
+        return await invoke("api", { path, method, body });
+      } catch {
+        return { ok: false, status: 0, json: null };
+      }
+    }
+
+    async function loadTools() {
+      tools = { loading: true };
+      render();
+      const reply = await callApi("/clients");
+      for (const row of reply.json?.clients ?? [])
+        labels[row.client] = row.label;
+      tools =
+        reply.ok && reply.json?.clients
+          ? { rows: AT.connectable(reply.json.clients) }
+          : { error: true };
+      if (isOpen && O.resolveStep(step) === 6) render();
+    }
+
+    async function toggleTick(id) {
+      if (ticked.has(id)) {
+        ticked.delete(id);
+        return render();
+      }
+      ticked.add(id);
+      render();
+      if (!previews[id]) {
+        const reply = await callApi(`/clients/${id}`);
+        previews[id] =
+          reply.ok && reply.json?.enable ? reply.json.enable : { error: true };
+        if (isOpen && O.resolveStep(step) === 6) render();
+      }
+    }
+
+    async function connectTicked() {
+      connecting = true;
+      render();
+      const ids = [...ticked];
+      for (const [at, id] of ids.entries()) {
+        const done = AT.outcome(
+          await callApi(`/clients/${id}/enable`, "POST", { confirmed: true }),
+        );
+        if (done.retry) {
+          // The service limits changes per minute: the rest were not tried, so they stay ticked.
+          for (const rest of ids.slice(at)) results[rest] = { retry: true };
+          break;
+        }
+        ticked.delete(id);
+        results[id] = done.ok
+          ? {
+              ok: true,
+              batch: done.batch,
+              text:
+                done.left.join(" ") ||
+                T("Connected. Restart that tool to pick it up."),
+            }
+          : { ok: false, text: T("Could not change it: {0}", done.error) };
+      }
+      connecting = false;
+      loadTools();
+    }
+
+    async function undoClient(id) {
+      connecting = true;
+      render();
+      const done = AT.outcome(
+        await callApi("/clients/restore", "POST", { batch: results[id].batch }),
+      );
+      results[id] = done.ok
+        ? { ok: true, undone: true, text: T("Undone.") }
+        : {
+            ok: false,
+            text: T("Could not change it: {0}", done.error || ""),
+          };
+      connecting = false;
+      loadTools();
+    }
+
+    function toolRow(row) {
+      const id = row.client;
+      const on = ticked.has(id);
+      const box = el("input", {
+        type: "checkbox",
+        checked: on,
+        disabled: connecting,
+        id: `ob-tool-${id}`,
+      });
+      box.dataset.key = `tool-${id}`;
+      box.onchange = () => toggleTick(id);
+      const state = AT.clientState(row);
+      const preview = previews[id];
+      return el(
+        "div",
+        { className: "ob-tool" },
+        el(
+          "label",
+          { htmlFor: `ob-tool-${id}` },
+          box,
+          el("b", { textContent: row.label }),
+          el("span", {
+            className: "ob-state",
+            textContent: T(AT.LABELS[state]),
+          }),
+        ),
+        on && !preview
+          ? el("p", { className: "ob-hint", textContent: T("Loading…") })
+          : null,
+        on && preview?.error
+          ? el("p", {
+              className: "ob-hint",
+              textContent: T("Could not reach Ocean."),
+            })
+          : null,
+        on && preview?.changes
+          ? el(
+              "ul",
+              { className: "ob-changes" },
+              preview.changes.length
+                ? preview.changes.map((item) =>
+                    el("li", {
+                      dir: "ltr",
+                      textContent: `${item.file}: ${item.change}`,
+                    }),
+                  )
+                : el("li", {
+                    textContent: T("Nothing in its files needs to change."),
+                  }),
+              (preview.left || []).map((line) =>
+                el("li", { textContent: line }),
+              ),
+            )
+          : null,
+      );
+    }
+
+    function resultRow(id) {
+      const r = results[id];
+      const label = labels[id] || id;
+      const undo =
+        r.ok && !r.undone && r.batch
+          ? el("button", {
+              type: "button",
+              textContent: T("Undo"),
+              disabled: connecting,
+              onclick: () => undoClient(id),
+            })
+          : null;
+      return el(
+        "div",
+        { className: `ob-status ${r.ok ? "ok" : r.retry ? "warn" : "bad"}` },
+        el("b", { className: "ob-name", textContent: label }),
+        el("span", {
+          textContent: r.retry
+            ? T(
+                "Too many changes at once. Wait a minute, then connect the rest.",
+              )
+            : r.text,
+        }),
+        undo,
+      );
+    }
+
+    function stepTools() {
+      const out = [
+        ...heading(
+          T("AI tools"),
+          T(
+            "Connect Ocean to the AI tools you use. Nothing is ticked: pick the ones you want, or skip this step.",
+          ),
+        ),
+      ];
+      if (!tools || tools.loading) {
+        out.push(el("p", { className: "ob-hint", textContent: T("Loading…") }));
+        return out;
+      }
+      if (tools.error) {
+        const again = el("button", {
+          type: "button",
+          textContent: T("Try again"),
+        });
+        again.onclick = () => loadTools();
+        out.push(
+          el("p", {
+            className: "ob-hint",
+            textContent: T("Could not reach Ocean."),
+          }),
+          el("div", { className: "ob-actions" }, again),
+        );
+        return out;
+      }
+      for (const id of Object.keys(results)) out.push(resultRow(id));
+      if (!tools.rows.length)
+        out.push(
+          el("p", {
+            className: "ob-hint",
+            textContent: T("Nothing to connect here."),
+          }),
+        );
+      for (const row of tools.rows)
+        if (!results[row.client]?.ok) out.push(toolRow(row));
+      if (tools.rows.length) {
+        const go = el("button", {
+          type: "button",
+          className: "primary",
+          textContent: T("Connect ticked"),
+          disabled: connecting || !ticked.size,
+        });
+        go.dataset.key = "connect";
+        go.onclick = () => connectTicked();
+        out.push(el("div", { className: "ob-actions" }, go));
+      }
+      return out;
+    }
+
     function stepApprovals() {
       const out = [
         ...heading(
@@ -374,6 +603,7 @@
       1: stepConnection,
       2: stepLook,
       3: stepEye,
+      6: stepTools,
       7: stepApprovals,
       8: stepDone,
     };
@@ -487,6 +717,7 @@
     async function enter(next) {
       step = O.resolveStep(next);
       if (step === 1) runProbe();
+      if (step === 6 && !tools) loadTools();
       if (step === 7) {
         // A preset picked in this run sets the login item here, where the switch and the
         // macOS read-back are on screen, never at the moment the preset is picked.

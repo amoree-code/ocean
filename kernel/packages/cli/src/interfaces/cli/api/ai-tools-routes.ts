@@ -3,12 +3,16 @@ import {
   readLesson,
   setLessonStatus,
 } from "@ocean/brain/memory/lessons.js";
-import { ConnectorHub } from "@ocean/connect/connectors/connector-hub.js";
+import {
+  ConnectorHub,
+  connectorsForProfile,
+} from "@ocean/connect/connectors/connector-hub.js";
 import { marketplacePaths } from "@ocean/connect/install/default-marketplace.js";
 import {
   readGatewayAccess,
   updateGatewayAccess,
 } from "@ocean/connect/mcp/mcp-gateway.js";
+import type { ConnectorEntry } from "@ocean/core/domain/connector-entry.js";
 import { profileCatalog } from "@ocean/core/profiles/session-profile.js";
 import type { ApiRoute } from "@ocean/services/api/server.js";
 import {
@@ -56,6 +60,18 @@ const LESSON_BODY_MAX = 2000;
 
 const field = (body: unknown, name: string) =>
   (body as Record<string, unknown> | null | undefined)?.[name];
+
+// Every profile that uses a connector: the ones the entry lists and the ones whose own
+// `connectors:` names it, once each.
+export function connectorUsers(
+  row: ConnectorEntry,
+  profiles: { name: string; connectors: string[] }[],
+): string[] {
+  const users = new Set(row.profiles);
+  for (const profile of profiles)
+    if (connectorsForProfile([row], profile).length) users.add(profile.name);
+  return [...users].sort();
+}
 
 const known = (id: string) => CLIENT_ADAPTERS.some((item) => item.id === id);
 
@@ -241,6 +257,7 @@ export function aiToolsRoutes(
         const { rows, invalid } = await new ConnectorHub(
           connectorsDir(),
         ).list();
+        const { profiles } = await profileCatalog();
         return ok({
           connectors: rows.map((row) => ({
             id: row.id,
@@ -254,6 +271,7 @@ export function aiToolsRoutes(
             signIn: AUTH_HELP[row.auth.type](row),
             risk: row.risk ?? null,
             profiles: row.profiles,
+            usedBy: connectorUsers(row, profiles),
           })),
           invalid,
         });

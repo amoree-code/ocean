@@ -7,6 +7,8 @@ with `!` (`feat!: …`). Each push to `main` releases what is under Unreleased (
 
 ## Unreleased
 
+- feat(companion): onboarding gets an AI tools step (see what each change does first, connect the ticked ones, undo any), and Settings > AI tools names a connector a profile uses whose keychain sign-in is missing (#409)
+
 ## 3.13.0 (2026-12-07)
 
 - feat(companion): an optional desktop widget (Small, Medium or Large) sits behind your windows on every Space and shows what needs you, what is running and what is next; off by default, switched on in Settings (#408)

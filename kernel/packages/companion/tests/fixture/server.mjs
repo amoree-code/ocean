@@ -75,6 +75,34 @@ const readBody = (req) =>
     });
   });
 
+// What /clients returns, shaped like the real route (GET /clients), for three tools: one off, one
+// that needs repair, one the service cannot connect.
+const fixtureClients = () => [
+  fixtureClient("claude-code", "Claude Code", { wired: false }),
+  fixtureClient("codex", "Codex CLI", { status: "change" }),
+  fixtureClient("aider", "Aider", { tier: "context-file", wired: false }),
+];
+function fixtureClient(client, label, over = {}) {
+  return {
+    client,
+    label,
+    tier: "supported",
+    connected: "yes",
+    trigger: "hook",
+    triggered: "yes",
+    captured: "yes",
+    lastCall: {},
+    recentCalls: 0,
+    notes: [],
+    status: "current",
+    file: `/fixture/${client}.json`,
+    gateway: false,
+    wired: true,
+    watcher: null,
+    ...over,
+  };
+}
+
 export async function startFixture({ items = [], real = realPort() } = {}) {
   const token = randomBytes(16).toString("hex");
   const state = {
@@ -83,6 +111,8 @@ export async function startFixture({ items = [], real = realPort() } = {}) {
     decided: [],
     runs: [],
     paused: false,
+    clients: fixtureClients(),
+    batches: {},
   };
   const streams = new Set();
 
@@ -110,7 +140,45 @@ export async function startFixture({ items = [], real = realPort() } = {}) {
       publish("queue", { id, decision });
       return json(res, 200, { actionId: id, decision });
     }
+    const client = /^(GET|POST) \/clients\/([^/]+)(?:\/(enable))?$/.exec(route);
+    if (client && client[2] !== "restore") {
+      const id = decodeURIComponent(client[2]);
+      const row = state.clients.find((c) => c.client === id);
+      if (!row) return json(res, 404, { error: "No such client" });
+      const preview = {
+        changes: [{ file: row.file, change: "add the Ocean MCP entry" }],
+        left: [],
+      };
+      if (client[1] === "GET" && !client[3])
+        return json(res, 200, { ...row, enable: preview });
+      if (client[1] === "POST" && client[3] === "enable") {
+        if (body?.confirmed !== true)
+          return json(res, 428, {
+            error: "Confirm to change this client",
+            client: id,
+            action: "enable",
+            ...preview,
+          });
+        const before = { ...row };
+        Object.assign(row, { wired: true, status: "current" });
+        const batch = `fixture-batch-${state.requests.length}`;
+        state.batches[batch] = before;
+        return json(res, 200, { batch, results: [], left: [] });
+      }
+    }
     switch (route) {
+      case "POST /clients/restore": {
+        const before = state.batches[body?.batch];
+        if (!before) return json(res, 404, { error: "No such batch" });
+        Object.assign(
+          state.clients.find((c) => c.client === before.client),
+          before,
+        );
+        delete state.batches[body.batch];
+        return json(res, 200, { batch: body.batch, restored: true });
+      }
+      case "GET /clients":
+        return json(res, 200, { clients: state.clients });
       case "GET /events":
         res.writeHead(200, {
           "content-type": "text/event-stream",

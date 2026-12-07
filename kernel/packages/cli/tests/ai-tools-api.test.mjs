@@ -10,7 +10,11 @@ import {
   readClientState,
   repairClients,
 } from "../dist/application/clients/clients.js";
-import { aiToolsRoutes } from "../dist/interfaces/cli/api/ai-tools-routes.js";
+import {
+  aiToolsRoutes,
+  connectorUsers,
+} from "../dist/interfaces/cli/api/ai-tools-routes.js";
+import { connectorsDir } from "../dist/interfaces/cli/connectors-command.js";
 
 // T-349: the AI tools routes, on a synthetic home: no real client config is ever read or written.
 
@@ -179,6 +183,44 @@ test("ai tools: a file Ocean will not rewrite is named, not reported as done", a
       confirmed: true,
     });
     assert.match(on.body.left.join(), /by hand/);
+  } finally {
+    await api.close();
+  }
+});
+
+test("ai tools: a connector's users are the profiles it lists and the ones that name it, once each", () => {
+  const row = { id: "notion", title: "Notion", profiles: ["b"] };
+  const profiles = [
+    { name: "b", connectors: ["notion"] },
+    { name: "a", connectors: ["notion"] },
+    { name: "c", connectors: ["other"] },
+  ];
+  assert.deepEqual(connectorUsers(row, profiles), ["a", "b"]);
+  assert.deepEqual(connectorUsers(row, []), ["b"]);
+});
+
+test("ai tools: /connectors reports who uses a connector and that its keychain secret is missing", async () => {
+  const api = await setup();
+  try {
+    await mkdir(connectorsDir(), { recursive: true });
+    await writeFile(
+      path.join(connectorsDir(), "gapdemo.json"),
+      json({
+        id: "gapdemo",
+        title: "Gap demo",
+        kind: "composio",
+        source: "composio:gapdemo",
+        profiles: ["zeta"],
+        auth: { type: "keychain", service: "ocean-test-no-such-service-0001" },
+      }),
+    );
+    const row = (await api.call("/connectors")).body.connectors.find(
+      (c) => c.id === "gapdemo",
+    );
+    assert.ok(row, "the connector is listed");
+    assert.ok(row.usedBy.includes("zeta"));
+    // Only macOS can check the keychain; elsewhere it is unknown, never "missing".
+    assert.equal(row.signedIn, process.platform === "darwin" ? false : null);
   } finally {
     await api.close();
   }
