@@ -7,6 +7,8 @@ with `!` (`feat!: …`). Each push to `main` releases what is under Unreleased (
 
 ## Unreleased
 
+## 3.15.0 (2026-12-07)
+
 - feat(companion): Home gets a Today panel with the morning plan and evening summary, and Settings > Memory lets you read, edit or forget what Ocean remembers, with undo (#411)
 - feat(companion): when a Composio call fails because an app is not connected, Settings > AI tools offers to connect it (#410)
 
