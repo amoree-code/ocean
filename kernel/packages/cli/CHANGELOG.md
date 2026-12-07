@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.11.1
+
+- fix(ui): the dashboard no longer says "all clear" when the approval queue cannot be read; red text in the dashboard edit bar reaches WCAG AA in the dark theme; adds a story page for the shared dashboard (`node packages/ui/stories.mjs`) and a contrast test for its themes (#406)
+
 ## 3.11.0
 
 - feat(companion): the app gets an AI on/off switch and a choice of talk provider (claude, codex, deepseek, openrouter) from Settings, the summon bar and the eye menu; the summon bar creates a task from "create task <title>" after a confirm card (`POST /tasks`); `scripts/bundle.mjs` builds `Ocean.app` with its icon; theme, letter case, reduced motion and the AI switch are shared with the Obsidian plugin through the service (`GET/POST /settings`, new Settings tab in Ocean Home) (#404)
