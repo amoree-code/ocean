@@ -9,6 +9,16 @@ The Rust side is the hub. It reads the port from `bridge/state/api.json`, holds 
 (from the OS keychain), runs the one `GET /events` connection and keeps the connection state.
 The dashboard webview is thin: it calls the `api` command and never sees the token.
 
+## Download
+
+Each release attaches `Ocean-macos-arm64.zip` (Apple silicon, macOS 12 or newer). Unzip it and
+move `Ocean.app` to Applications. The app talks to the local Ocean service, so Ocean itself
+(`@amoree-code/ocean`) has to be installed and running.
+
+The app is not signed or notarized by Apple, so macOS blocks the first launch. Open it once, then
+go to System Settings > Privacy & Security and press **Open Anyway**. On macOS 14 or older,
+right-click the app and choose Open. A new version may ask again, also for the microphone.
+
 ## Build and run
 
 You need Node and the Rust toolchain (`cargo`).

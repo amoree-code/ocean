@@ -7,6 +7,8 @@ with `!` (`feat!: …`). Each push to `main` releases what is under Unreleased (
 
 ## Unreleased
 
+- feat(companion): each release now attaches the desktop app for Apple silicon Macs (`Ocean-macos-arm64.zip`), not signed by Apple, so the first launch needs Open Anyway in System Settings
+
 ## 3.15.0 (2026-12-07)
 
 - feat(companion): Home gets a Today panel with the morning plan and evening summary, and Settings > Memory lets you read, edit or forget what Ocean remembers, with undo (#411)

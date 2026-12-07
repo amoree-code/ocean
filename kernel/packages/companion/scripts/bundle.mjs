@@ -6,6 +6,7 @@
 //   node packages/companion/scripts/bundle.mjs --debug         bundle the debug binary
 //   node packages/companion/scripts/bundle.mjs --out <folder>  put Ocean.app there
 //                                                              (default src-tauri/target/bundle)
+//   node packages/companion/scripts/bundle.mjs --version 1.2.3 stamp that version (a release)
 //
 // Build first: `node scripts/prepare.mjs` then `cargo build --release --features custom-protocol`
 // in src-tauri (add --debug here for a plain `cargo build`). It does not install the app.
@@ -36,6 +37,12 @@ if (at >= 0 && !args[at + 1]) {
 }
 
 const conf = JSON.parse(readFileSync(join(tauri, "tauri.conf.json"), "utf8"));
+const versionAt = args.indexOf("--version");
+const version = versionAt >= 0 ? args[versionAt + 1] : conf.version;
+if (!version) {
+  console.error("--version needs a value");
+  process.exit(2);
+}
 const executable = "ocean-companion"; // the package name in Cargo.toml
 const binary = join(
   tauri,
@@ -64,7 +71,7 @@ writeFileSync(
   infoPlist({
     name: conf.productName,
     identifier: conf.identifier,
-    version: conf.version,
+    version,
     executable,
     icon: "icon",
     microphone: microphoneText(readFileSync(join(tauri, "Info.plist"), "utf8")),

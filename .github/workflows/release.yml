@@ -106,3 +106,14 @@ jobs:
             >/dev/null 2>&1 && exit 0
           npm publish --registry https://npm.pkg.github.com \
             --userconfig "$RUNNER_TEMP/gpr.npmrc" --ignore-scripts
+
+  # The desktop app for the same version. Apart from `publish`, so a failed build here never
+  # holds back npm.
+  companion:
+    needs: [version, publish]
+    if: needs.version.outputs.version != ''
+    permissions:
+      contents: write
+    uses: ./.github/workflows/companion.yml
+    with:
+      version: ${{ needs.version.outputs.version }}
