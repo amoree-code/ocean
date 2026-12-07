@@ -18,6 +18,7 @@ mod sse;
 mod store;
 mod tray;
 mod watchdog;
+mod widget;
 mod windows;
 
 use hub::{ApiResult, Hub, HubState};
@@ -156,6 +157,7 @@ fn apply_settings(app: &AppHandle, values: &serde_json::Map<String, Value>) {
         let _ = window.set_zoom(percent.clamp(80.0, 150.0) / 100.0);
     }
     presence::apply(app, values);
+    widget::apply(app, values);
 }
 
 /// The system's global-shortcut registry, as the shortcuts module sees it.
@@ -684,6 +686,9 @@ pub fn run() {
             // A drag of the eye: snap and save once it is still.
             WindowEvent::Moved(_) if window.label() == presence::EYE => {
                 presence::moved(window.app_handle());
+            }
+            WindowEvent::Moved(_) if window.label() == widget::WIDGET => {
+                widget::moved(window.app_handle());
             }
             _ => {}
         })

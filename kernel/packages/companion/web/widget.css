@@ -1,0 +1,34 @@
+/* The desktop widget (T-350). It sits behind the apps, so it is a solid panel: no transparency,
+   nothing that needs the pointer except a drag and a double-click. */
+html.widget-page body {
+  border-radius: 12px;
+  gap: 6px;
+  padding: 12px 14px;
+  cursor: grab;
+}
+.widget-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.widget-count {
+  font-size: 28px;
+  line-height: 1;
+  font-weight: 600;
+}
+.widget-state {
+  color: var(--color-dim);
+}
+html.widget-page[data-state="needs-you"] .widget-count,
+html.widget-page[data-state="error"] .widget-count {
+  color: var(--color-red, #ff5a4f);
+}
+html.widget-page[data-state="offline"] .widget-count {
+  color: var(--color-dim);
+}
+.widget-line {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

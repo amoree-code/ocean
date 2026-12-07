@@ -346,6 +346,35 @@
         "Errors always speak. Bubbles also keep the quiet hours set under Approvals.",
       keywords: ["bubble", "rate", "often"],
     },
+    // The desktop widget (T-350): a window behind the apps, on the desktop. Rust acts on both.
+    {
+      id: "widget.enabled",
+      category: "presence",
+      section: "Desktop widget",
+      type: "toggle",
+      default: false,
+      label: "Desktop widget",
+      description:
+        "A small panel on the desktop, behind your windows, with what needs you, what is running and what is next. Drag it where you want it.",
+      keywords: ["widget", "desktop", "panel", "queue"],
+      platform: ["macos"],
+    },
+    {
+      id: "widget.size",
+      category: "presence",
+      section: "Desktop widget",
+      type: "choice",
+      default: "medium",
+      options: [
+        { value: "small", label: "Small" },
+        { value: "medium", label: "Medium" },
+        { value: "large", label: "Large" },
+      ],
+      label: "Widget size",
+      description: "Small shows the count. Large lists the next three items.",
+      keywords: ["widget", "size"],
+      platform: ["macos"],
+    },
     {
       id: "approvals.card",
       category: "approvals",
