@@ -28,6 +28,10 @@
     "Adds a login item so Ocean is in the menu bar after you sign in.":
       "يضيف عنصر تسجيل دخول حتى يكون Ocean بشريط القائمة بعد ما تسجّل الدخول.",
     "Show the Dock icon": "أظهر أيقونة الـ Dock",
+    Updates: "التحديثات",
+    "Check for updates": "دوّر على تحديثات",
+    "Looks for a new version on launch and once a day. Nothing installs until you choose it in the menu bar.":
+      "يدوّر على نسخة جديدة وقت التشغيل ومرة باليوم. ما يتنصّب شي إلا لما تختاره من شريط القوائم.",
     "Off makes Ocean a menu bar only app.":
       "الإطفاء يخلي Ocean تطبيق بشريط القائمة بس.",
     Theme: "السمة",

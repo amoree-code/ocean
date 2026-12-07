@@ -51,3 +51,15 @@ ${entry("LSMinimumSystemVersion", "12.0")}
 </plist>
 `;
 }
+
+// The file the app's updater reads (T-354). `signature` is the text of the `.sig` file.
+export function updateManifest({ version, signature, url, date }) {
+  if (!signature.trim()) throw new Error("the update has no signature");
+  return {
+    version,
+    pub_date: date,
+    platforms: {
+      "darwin-aarch64": { signature: signature.trim(), url },
+    },
+  };
+}

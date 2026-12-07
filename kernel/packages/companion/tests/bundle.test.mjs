@@ -3,7 +3,11 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { infoPlist, microphoneText } from "../scripts/bundle-core.mjs";
+import {
+  infoPlist,
+  microphoneText,
+  updateManifest,
+} from "../scripts/bundle-core.mjs";
 
 const tauri = join(dirname(fileURLToPath(import.meta.url)), "..", "src-tauri");
 const conf = JSON.parse(readFileSync(join(tauri, "tauri.conf.json"), "utf8"));
@@ -61,5 +65,23 @@ test("text is escaped and a plist without the microphone key is refused", () => 
   assert.throws(
     () => microphoneText("<plist></plist>"),
     /NSMicrophoneUsageDescription/,
+  );
+});
+
+test("the update manifest names the Apple silicon archive and refuses no signature", () => {
+  const input = {
+    version: "1.2.3",
+    signature: "abc\n",
+    url: "https://example.test/a.tar.gz",
+    date: "2026-01-01T00:00:00.000Z",
+  };
+  assert.deepEqual(updateManifest(input), {
+    version: "1.2.3",
+    pub_date: input.date,
+    platforms: { "darwin-aarch64": { signature: "abc", url: input.url } },
+  });
+  assert.throws(
+    () => updateManifest({ ...input, signature: " \n" }),
+    /no signature/,
   );
 });

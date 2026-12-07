@@ -118,6 +118,17 @@
       platform: ["macos"],
     },
     {
+      id: "general.checkUpdates",
+      category: "general",
+      section: "Updates",
+      type: "toggle",
+      default: true,
+      label: "Check for updates",
+      description:
+        "Looks for a new version on launch and once a day. Nothing installs until you choose it in the menu bar.",
+      keywords: ["update", "upgrade", "version", "release"],
+    },
+    {
       id: "appearance.theme",
       category: "appearance",
       section: "Theme",
