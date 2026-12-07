@@ -43,6 +43,15 @@ globalThis.OceanSettingsUI = function createSettingsUI({
   let recording = null; // {id, stop} while the shortcut recorder listens
   let shortcutState = { active: {}, failed: {}, paused: false }; // from Rust
   const keyNotes = {}; // setting id -> one-shot note shown under its keys
+  const aiTools = globalThis.OceanAiTools({
+    invoke,
+    T,
+    el,
+    refresh: (id) => {
+      if (open) refreshRow(id);
+    },
+    confirms: () => S.settingValue(values, "tools.confirm") !== false,
+  });
 
   // ---------- layers ----------
   const hex6 = (c) => {
@@ -357,6 +366,12 @@ globalThis.OceanSettingsUI = function createSettingsUI({
         return snippetsEditor(def, v);
       case "voicepacks":
         return voicePacks();
+      case "aiclients":
+        return aiTools.clients();
+      case "aiconnectors":
+        return aiTools.connectors();
+      case "aiskills":
+        return aiTools.skills();
       case "aiprovider":
         return aiProviders();
       case "shortcut":
@@ -1155,7 +1170,10 @@ globalThis.OceanSettingsUI = function createSettingsUI({
       def.type === "tokens" ||
       def.type === "snippets" ||
       def.type === "voicepacks" ||
-      def.type === "aiprovider";
+      def.type === "aiprovider" ||
+      def.type === "aiclients" ||
+      def.type === "aiconnectors" ||
+      def.type === "aiskills";
     const undo = el("button", {
       className: "link",
       textContent: T("reset"),

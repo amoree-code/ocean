@@ -55,6 +55,9 @@ export function uiStrings() {
   // The eye's states and bubbles, shown through T(variable).
   const P = require("../web/presence-core.js");
   for (const label of Object.values(P.LABELS)) add(label);
+  // Client states, shown through T(variable).
+  const states = require("../web/aitools-core.js").LABELS;
+  for (const label of Object.values(states)) add(label);
   // Talk errors, shown through T(variable).
   for (const m of require("../web/talk-core.js").MESSAGES) add(m);
   const live = { connection: "live" };
@@ -74,6 +77,7 @@ export function uiStrings() {
     "eye-ui.js",
     "eyepop-ui.js",
     "main.js",
+    "aitools-ui.js",
   ]) {
     const src = readFileSync(
       new URL(`../web/${file}`, import.meta.url),

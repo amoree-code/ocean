@@ -456,6 +456,66 @@
     "Say something": "گول شي",
     "Hello, I am Ocean. This is how I sound. Two items need you.":
       "هلو، آني أوشن. هيچ صوتي. عدك شغلتين تنتظرك.",
+    "AI tools": "أدوات الذكاء",
+    "Confirm before changing a tool's settings":
+      "أكّد قبل تغيير إعدادات أي أداة",
+    "Connecting or disconnecting edits that tool's own files. On shows what changes first.":
+      "الربط أو الفصل يعدّل ملفات الأداة نفسها. التشغيل يعرض التغييرات قبل ما تصير.",
+    Clients: "البرامج",
+    "AI clients": "برامج الذكاء",
+    "Connect or disconnect Ocean in each tool. This does not start or stop the tool itself.":
+      "اربط أو افصل Ocean بكل أداة. هذا ما يشغّل الأداة ولا يطفيها.",
+    "Connectors and servers": "الموصلات والخوادم",
+    "Outside apps and MCP servers Ocean knows about.":
+      "التطبيقات والخوادم الخارجية اللي يعرفها Ocean.",
+    Connectors: "الموصلات",
+    "Skills and lessons": "المهارات والدروس",
+    "Lessons Ocean noticed wait here for your yes or no. Skills show which profiles use them.":
+      "الدروس اللي لاحظها Ocean تنتظر هنا موافقتك أو رفضك. والمهارات تبيّن أي ملفات تعريف تستخدمها.",
+    Skills: "المهارات",
+    Connected: "مربوط",
+    "Needs repair": "يحتاج تصليح",
+    "Not supported": "غير مدعوم",
+    "Could not change it: {0}": "ما گدرت أغيّرها: {0}",
+    "Connected. Restart that tool to pick it up.":
+      "انربط. أعد تشغيل الأداة حتى تلقطه.",
+    "Disconnected.": "انفصل.",
+    "Nothing in its files needs to change.": "ما يحتاج يتغيّر شي بملفاتها.",
+    Test: "جرّب",
+    "Ocean answers from this client's settings.":
+      "Ocean يجاوب من إعدادات هذا البرنامج.",
+    "Stop using the gateway": "وقّف استخدام البوابة",
+    "Use the gateway": "استخدم البوابة",
+    "Saved. Press Repair to write it into the tool's settings.":
+      "انحفظ. اضغط تصليح حتى ينكتب بإعدادات الأداة.",
+    Default: "الافتراضي",
+    Allow: "اسمح",
+    Deny: "امنع",
+    "Saved. Restart that tool to pick it up.":
+      "انحفظ. أعد تشغيل الأداة حتى تلقطه.",
+    "Servers it may use": "الخوادم المسموح يستخدمها",
+    "{0} calls in 7 days, last {1}": "{0} استدعاء خلال 7 أيام، آخرها {1}",
+    "No call yet": "بعد ماكو أي استدعاء",
+    Connect: "اربط",
+    Repair: "تصليح",
+    Disconnect: "افصل",
+    "Undone.": "رجع مثل ما كان.",
+    Less: "أقل",
+    More: "أكثر",
+    "Installing and updating tools stays in the terminal:":
+      "تنصيب الأدوات وتحديثها يبقى من الطرفية:",
+    Refresh: "حدّث",
+    "Signed in": "مسجّل دخول",
+    "Not signed in": "مو مسجّل دخول",
+    "Risk: {0}": "الخطورة: {0}",
+    "Used by: {0}": "يستخدمه: {0}",
+    Ready: "جاهز",
+    "Not starting": "ما يشتغل",
+    "No connector or server yet.": "بعد ماكو موصل أو خادم.",
+    Reject: "ارفض",
+    Accept: "اقبل",
+    "Nothing waits for review.": "ماكو شي ينتظر المراجعة.",
+    "Skills in profiles ({0})": "المهارات بملفات التعريف ({0})",
   };
   if (typeof module !== "undefined" && module.exports) module.exports = t;
   else globalThis.OceanStringsAr = t;
