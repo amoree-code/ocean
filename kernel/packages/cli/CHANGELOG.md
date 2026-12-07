@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.17.0
+
+- feat(companion): the desktop app can update itself: it looks on launch and once a day, and the menu bar icon offers the new version, checked against Ocean's update key before it installs (#413)
+
 ## 3.16.0
 
 - feat(companion): each release now attaches the desktop app for Apple silicon Macs (`Ocean-macos-arm64.zip`), not signed by Apple, so the first launch needs Open Anyway in System Settings (#412)

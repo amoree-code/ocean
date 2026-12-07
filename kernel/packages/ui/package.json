@@ -1,6 +1,6 @@
 {
   "name": "@ocean/ui",
-  "version": "3.16.0",
+  "version": "3.17.0",
   "private": true,
   "type": "module",
   "description": "Ocean Home dashboard UI: one renderer, themes, and the Obsidian plugin build.",
