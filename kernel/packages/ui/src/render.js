@@ -34,6 +34,7 @@ const PANELS = {
   runs: { name: "Running now", col: 0 },
   sched: { name: "Next in queue", col: 0 },
   kpi: { name: "At a glance", col: 1, span: 2 },
+  brief: { name: "Today", col: 1, span: 2, h: 240 },
   cost: { name: "Cost", col: 1, span: 1 },
   health: { name: "Health", col: 1, span: 1 },
   tasks: { name: "Tasks by status", col: 1, span: 2 },
@@ -274,7 +275,7 @@ const TEMPLATES = [
     name: "Operator",
     note: "Queue, runs and actions side by side",
     layout: fromSpec({
-      hide: ["voice", "profiles", "cost", "projects", "activity"],
+      hide: ["voice", "profiles", "cost", "projects", "activity", "brief"],
       col: { handled: 0, rules: 0 },
       span: { kpi: 2, tasks: 2 },
       colW: [380, 260],
@@ -285,7 +286,7 @@ const TEMPLATES = [
     name: "Analyst",
     note: "Cost, health, projects, activity",
     layout: fromSpec({
-      hide: ["runs", "sched", "voice"],
+      hide: ["runs", "sched", "voice", "brief"],
       span: { kpi: 2, tasks: 2 },
       h: { projects: 320, activity: 320 },
       order: ["kpi", "cost", "health", "projects", "activity", "tasks"],
@@ -298,6 +299,7 @@ const TEMPLATES = [
     note: "Needs you, numbers, tasks",
     layout: fromSpec({
       hide: [
+        "brief",
         "runs",
         "sched",
         "cost",
@@ -766,6 +768,32 @@ ${on("health", "last") ? `<div${fa("health", "last", "guard mono")}><span class=
         })
         .join("")
     : empty("Nothing handled yet today");
+  // The morning plan and the day's account, as `ocean rhythm` wrote them (T-352).
+  const dayLine = (text, cls = "") =>
+    `<div class="h"><span class="grow ${cls}" dir="auto" title="${esc(text)}">${esc(text)}</span></div>`;
+  const dayHead = (text) =>
+    `<div class="h"><span class="mono dim grow">${esc(text)}</span></div>`;
+  const brief = m.day;
+  const morningRows = (brief?.morning ?? [])
+    .map(
+      (sec) =>
+        dayHead(
+          `${sec.title.toUpperCase()}${sec.total > sec.items.length ? ` · ${sec.items.length} OF ${sec.total}` : ""}`,
+        ) + sec.items.map((item) => dayLine(item)).join(""),
+    )
+    .join("");
+  const eveningRows = brief?.evening
+    ? dayHead(
+        brief.evening.date === brief.date
+          ? "THIS EVENING"
+          : "YESTERDAY EVENING",
+      ) +
+      dayLine(brief.evening.summary) +
+      brief.evening.journal.map((item) => dayLine(item, "dim")).join("")
+    : "";
+  const briefRows =
+    morningRows + eveningRows ||
+    empty(brief ? "Nothing written for today yet" : "Not connected");
   const rules = m.rules?.items;
   const ruleRows = rules?.length
     ? rules
@@ -817,6 +845,14 @@ ${on("health", "last") ? `<div${fa("health", "last", "guard mono")}><span class=
       inner: kpi || empty("All tiles are hidden"),
       bodyCls: "kv",
       style: `--kc:${Math.max(1, kpiTiles.length)};--k3:${clamp(kpiTiles.length, 1, 3)};--k2:${clamp(kpiTiles.length, 1, 2)}`,
+    },
+    brief: {
+      n: "·",
+      title: "TODAY",
+      tag: live(m.day),
+      inner: briefRows,
+      key: "brief",
+      bodyCls: "cap",
     },
     cost: {
       n: "05",

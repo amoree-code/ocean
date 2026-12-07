@@ -777,3 +777,9 @@
   gap: 12px;
   padding: 3px 0;
 }
+
+#settings .row.wide textarea {
+  width: 100%;
+  box-sizing: border-box;
+  font: inherit;
+}

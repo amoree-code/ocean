@@ -97,6 +97,7 @@ import { costReport } from "../cost-command.js";
 import { readSavedHealth } from "../health/health-report.js";
 import { fireTrigger, retryInBackground } from "../workflows-runtime.js";
 import { aiToolsRoutes } from "./ai-tools-routes.js";
+import { dailyLifeRoutes } from "./daily-life-routes.js";
 
 // The local API's routes (T-344, 3d): every read route answers from the data the CLI already
 // reads; the act routes need `act` scope, and /ask needs an explicit approval. Queue and
@@ -898,6 +899,7 @@ export function apiRoutes(options: {
     },
   ];
   routes.push(...aiToolsRoutes({ clientEnv: options.clientEnv }));
+  routes.push(...dailyLifeRoutes());
   // The webhook gateway keeps its own tokens and its profile scopes: `own` auth.
   if (options.gatewayToken) {
     const gateway = createGatewayHandler(

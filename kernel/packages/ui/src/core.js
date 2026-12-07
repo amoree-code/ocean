@@ -67,7 +67,7 @@ class OceanCore {
     const t0 = Date.now();
     const status = await this.api("/status");
     const apiMs = status.ok ? Date.now() - t0 : null;
-    const [queue, actions, rules, pause, profiles, runs, schedule] =
+    const [queue, actions, rules, pause, profiles, runs, schedule, day] =
       await Promise.all([
         this.api("/queue"),
         this.api("/actions"),
@@ -76,6 +76,7 @@ class OceanCore {
         this.api("/profiles"),
         this.api("/runs"),
         this.api("/schedule"),
+        this.api("/day"),
       ]);
     const costDay = this.slow.costDay || { ok: false };
     const costClient = this.slow.costClient || { ok: false };
@@ -124,6 +125,7 @@ class OceanCore {
       profiles: profiles.ok ? profiles.json.profiles : [],
       activeProfile: null,
       schedule: schedule.ok ? schedule.json.items : null,
+      day: day.ok ? day.json : null,
       cap: this.data.cap ?? null,
       cost,
       tasks: local.tasks || [],
