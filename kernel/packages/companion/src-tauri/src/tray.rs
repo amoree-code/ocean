@@ -1,7 +1,7 @@
 //! The menu bar icon: a status line that follows the hub, Open and Quit. The count of items
 //! waiting for the owner shows next to the icon.
 use crate::hub::{Connection, HubState};
-use crate::windows;
+use crate::{updates, windows};
 use tauri::{
     AppHandle, Emitter, Manager,
     image::Image,
@@ -42,6 +42,10 @@ pub fn build(app: &tauri::App) -> tauri::Result<()> {
         app,
         &[&status, &open, &settings, &PredefinedMenuItem::separator(app)?, &quit],
     )?;
+    let update = MenuItem::with_id(app, "update", "Check for updates", true, None::<&str>)?;
+    if updates::available(app.handle()) {
+        menu.insert(&update, 3)?;
+    }
     TrayIconBuilder::with_id(TRAY_ID)
         .icon_templated(Image::from_bytes(include_bytes!("../assets/tray.png"))?)
         .menu(&menu)
@@ -52,11 +56,15 @@ pub fn build(app: &tauri::App) -> tauri::Result<()> {
                 windows::show_dashboard(app);
                 let _ = app.emit("open-settings", ());
             }
+            "update" => updates::clicked(app),
             "quit" => app.exit(0),
             _ => {}
         })
         .build(app)?;
     app.manage(StatusItem(status));
+    if updates::available(app.handle()) {
+        updates::start(app.handle(), update);
+    }
     Ok(())
 }
 

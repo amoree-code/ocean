@@ -19,6 +19,24 @@ The app is not signed or notarized by Apple, so macOS blocks the first launch. O
 go to System Settings > Privacy & Security and press **Open Anyway**. On macOS 14 or older,
 right-click the app and choose Open. A new version may ask again, also for the microphone.
 
+### Updates
+
+The app looks at the latest release on launch and once a day (Settings > General > Check for
+updates). When there is a newer one, the menu bar icon offers **Update to X and restart**. The
+download is checked against the public key in `tauri.conf.json` before it replaces the app.
+
+The key is made once. The private half is a repository secret and never goes in a file here:
+
+```sh
+npx @tauri-apps/cli@2.13.0 signer generate -w ~/ocean-updater.key
+gh secret set TAURI_SIGNING_PRIVATE_KEY --repo amoree-code/ocean < ~/ocean-updater.key
+gh secret set TAURI_SIGNING_PRIVATE_KEY_PASSWORD --repo amoree-code/ocean
+```
+
+Put the contents of `~/ocean-updater.key.pub` in `plugins.updater.pubkey`, save the private key
+and its password in a password manager, then delete the file. Losing it means installed apps can
+never be updated again. With an empty `pubkey` the app does not offer updates.
+
 ## Build and run
 
 You need Node and the Rust toolchain (`cargo`).

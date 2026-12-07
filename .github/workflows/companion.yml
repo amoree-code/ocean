@@ -15,6 +15,11 @@ on:
         description: Release version to build and attach (without the v)
         type: string
         required: false
+    secrets:
+      TAURI_SIGNING_PRIVATE_KEY:
+        required: false
+      TAURI_SIGNING_PRIVATE_KEY_PASSWORD:
+        required: false
 permissions:
   contents: read
 jobs:
@@ -36,6 +41,9 @@ jobs:
         with:
           node-version: 22
       - run: node scripts/prepare.mjs
+      # The app compares this with latest.json, so a release must carry its own version.
+      - if: ${{ inputs.version }}
+        run: echo "TAURI_CONFIG={\"version\":\"$VERSION\"}" >> "$GITHUB_ENV"
       - run: cargo test --release --locked --features custom-protocol
         working-directory: kernel/packages/companion/src-tauri
       - run: cargo build --release --locked --features custom-protocol
@@ -47,10 +55,28 @@ jobs:
           codesign --verify --deep --strict Ocean.app
           ditto -c -k --keepParent Ocean.app Ocean-macos-arm64.zip
           shasum -a 256 Ocean-macos-arm64.zip > Ocean-macos-arm64.zip.sha256
+      # The update the installed app downloads. Signed with Ocean's own update key (not Apple's);
+      # only this step sees it.
+      - name: Sign the update
+        if: ${{ inputs.version }}
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: |
+          if [ -z "$TAURI_SIGNING_PRIVATE_KEY" ]; then
+            echo "::warning::no update key: this release has no update for installed apps"
+            exit 0
+          fi
+          archive="$PWD/src-tauri/target/bundle/Ocean-macos-arm64.app.tar.gz"
+          COPYFILE_DISABLE=1 tar -czf "$archive" -C src-tauri/target/bundle Ocean.app
+          npx --yes @tauri-apps/cli@2.13.0 signer sign "$archive"
+          node scripts/update-manifest.mjs "$archive" "$VERSION" "$GITHUB_REPOSITORY"
       - uses: actions/upload-artifact@v4
         with:
           name: Ocean-macos-arm64
-          path: kernel/packages/companion/src-tauri/target/bundle/Ocean-macos-arm64.zip*
+          path: |
+            kernel/packages/companion/src-tauri/target/bundle/Ocean-macos-arm64.*
+            kernel/packages/companion/src-tauri/target/bundle/latest.json
           if-no-files-found: error
 
   attach:
@@ -67,7 +93,8 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: Ocean-macos-arm64
-      - run: gh release upload "v$VERSION" Ocean-macos-arm64.zip Ocean-macos-arm64.zip.sha256 --clobber
+      # latest.json goes up with its archive, or not at all.
+      - run: gh release upload "v$VERSION" Ocean-macos-arm64.* $(ls latest.json 2>/dev/null) --clobber
       - name: Say how to open it
         run: |
           gh release view "v$VERSION" --json body --jq .body > notes.md

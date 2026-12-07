@@ -17,6 +17,7 @@ mod wake;
 mod sse;
 mod store;
 mod tray;
+mod updates;
 mod watchdog;
 mod widget;
 mod windows;
@@ -623,6 +624,7 @@ pub fn run() {
                 .build(),
         )
         .plugin(tauri_plugin_notification::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(hub.clone())
         .manage(watchdog::Mounted::default())
         .manage(shortcuts::Bindings::default())
