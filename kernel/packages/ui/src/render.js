@@ -493,7 +493,9 @@ function renderUpper(m, rawLayout, edit, userTpls) {
 <div class="acts"><span class="btn r" data-act="approve" data-id="${esc(q.actionId)}">APPROVE</span><span class="btn" data-act="reject" data-id="${esc(q.actionId)}">REJECT</span></div></div>`;
         })
         .join("")
-    : `<div class="qcard calm"><div class="ck">✓</div><div class="mono" style="color:var(--color-status-ok)">ALL CLEAR</div><div class="qt dim">Nothing is waiting for your approval.</div></div>`;
+    : !m.queue
+      ? empty("APPROVAL QUEUE IS NOT REACHABLE")
+      : `<div class="qcard calm"><div class="ck">✓</div><div class="mono" style="color:var(--color-status-ok)">ALL CLEAR</div><div class="qt dim">Nothing is waiting for your approval.</div></div>`;
 
   // 02 running now
   const runs = m.runs?.runs;

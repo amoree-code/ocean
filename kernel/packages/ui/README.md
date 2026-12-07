@@ -38,6 +38,7 @@ it runs. The token is never written to a file, a note or the plugin data.
 ```bash
 node packages/ui/build.mjs          # rebuild the prebuilt copy in obsidian/ocean-home
 node packages/ui/build.mjs --check  # CI: fail if the prebuilt copy is stale
+node packages/ui/stories.mjs        # after a build: dist/stories.html, every state and theme
 ```
 
 Sources are in `src/` (`render.js` draws the dashboard, `core.js` holds the data model, cache,
