@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.12.0
+
+- feat(companion): Settings gets an AI tools page: connect or disconnect Ocean in each AI client (the changes to its files are shown first, with undo), see connectors and MCP servers, and accept or reject lessons; the local API gets the routes behind it (`/clients`, `/connectors`, `/mcp`, `/skills`) (#407)
+
 ## 3.11.1
 
 - fix(ui): the dashboard no longer says "all clear" when the approval queue cannot be read; red text in the dashboard edit bar reaches WCAG AA in the dark theme; adds a story page for the shared dashboard (`node packages/ui/stories.mjs`) and a contrast test for its themes (#406)
