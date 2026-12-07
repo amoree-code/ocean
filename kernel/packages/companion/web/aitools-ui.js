@@ -328,6 +328,51 @@ globalThis.OceanAiTools = function createAiTools({
       ),
     );
 
+  // Composio keeps the sign-in: this only opens the provider's page.
+  function connect(toolkit) {
+    busy = true;
+    redraw();
+    const path = `/connectors/${toolkit}/link`;
+    call(path, "POST", { confirmed: true }).then((reply) => {
+      busy = false;
+      notes[`link:${toolkit}`] = reply.ok
+        ? reply.json?.url
+          ? T("Finish the sign-in in your browser: {0}", reply.json.url)
+          : T("Finish the sign-in in your browser.")
+        : T("Could not change it: {0}", failed(reply));
+      redraw();
+    });
+  }
+
+  // "marketing-ads asked for metaads 3×": a call that failed because the app is not connected.
+  const asked = (s) =>
+    el(
+      "div",
+      { className: "pack" },
+      el(
+        "div",
+        { className: "grow" },
+        el("b", {
+          textContent: T(
+            "{0} asked for {1} ({2}×). Connect it?",
+            s.profiles.join(", "),
+            s.toolkit,
+            s.count,
+          ),
+        }),
+        notes[`link:${s.toolkit}`] ? desc(notes[`link:${s.toolkit}`]) : "",
+      ),
+      el(
+        "div",
+        { className: "btns" },
+        button(T("Connect"), () => connect(s.toolkit)),
+        button(T("Check again"), () => {
+          forget("/connectors");
+          redraw();
+        }),
+      ),
+    );
+
   function connectors() {
     const hub = read("/connectors");
     const mcp = read("/mcp");
@@ -374,6 +419,7 @@ globalThis.OceanAiTools = function createAiTools({
     return el(
       "div",
       { className: "stack" },
+      ...(hub.suggestions ?? []).map(asked),
       ...gaps,
       ...(rows.length ? rows : [hint(T("No connector or server yet."))]),
     );
