@@ -7,6 +7,14 @@ import {
   ConnectorHub,
   connectorsForProfile,
 } from "@ocean/connect/connectors/connector-hub.js";
+import {
+  type Composio,
+  composioCli,
+  composioConnected,
+  composioLink,
+  readMisses,
+  suggestionsFrom,
+} from "@ocean/connect/connectors/connector-misses.js";
 import { marketplacePaths } from "@ocean/connect/install/default-marketplace.js";
 import {
   readGatewayAccess,
@@ -73,6 +81,16 @@ export function connectorUsers(
   return [...users].sort();
 }
 
+// Apps a call failed on for want of a sign-in, kept only while Composio itself says there is no
+// active connection. Unknown is left out, like any other gap.
+async function connectorSuggestions(composio: Composio) {
+  const asked = suggestionsFrom(await readMisses()).slice(0, 5);
+  const states = await Promise.all(
+    asked.map((item) => composioConnected(item.toolkit, composio)),
+  );
+  return asked.filter((_item, index) => states[index] === false);
+}
+
 const known = (id: string) => CLIENT_ADAPTERS.some((item) => item.id === id);
 
 async function listClients(env: () => ClientEnv, injected: boolean) {
@@ -114,8 +132,9 @@ async function listClients(env: () => ClientEnv, injected: boolean) {
 }
 
 export function aiToolsRoutes(
-  options: { clientEnv?: () => ClientEnv } = {},
+  options: { clientEnv?: () => ClientEnv; composio?: Composio } = {},
 ): ApiRoute[] {
+  const composio = options.composio ?? composioCli;
   const injected = Boolean(options.clientEnv);
   const env = options.clientEnv ?? defaultClientEnv;
   // The real environment is left to each writer, which then refuses a temporary engine.
@@ -274,7 +293,31 @@ export function aiToolsRoutes(
             usedBy: connectorUsers(row, profiles),
           })),
           invalid,
+          suggestions: await connectorSuggestions(composio),
         });
+      },
+    },
+    {
+      // Only for an app a call already failed on, so no route links a made-up toolkit.
+      method: "POST",
+      path: "/connectors/:toolkit/link",
+      scope: "act",
+      handler: async ({ params, body }) => {
+        const misses = await readMisses();
+        if (!misses.some((miss) => miss.toolkit === params.toolkit))
+          return bad(404, "Nothing asked for that app");
+        if (field(body, "confirmed") !== true)
+          return bad(428, "Confirm to open the sign-in", {
+            toolkit: params.toolkit,
+          });
+        try {
+          return ok({
+            toolkit: params.toolkit,
+            url: await composioLink(params.toolkit, composio),
+          });
+        } catch {
+          return bad(502, "Composio could not start the sign-in");
+        }
       },
     },
     {

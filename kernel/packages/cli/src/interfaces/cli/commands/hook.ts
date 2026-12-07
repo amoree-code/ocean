@@ -1,8 +1,18 @@
 import { spawn } from "node:child_process";
+import { recordMisses } from "@ocean/connect/connectors/connector-misses.js";
 import {
+  profileCatalog,
+  sessionProfile,
+} from "@ocean/core/profiles/session-profile.js";
+import { resolveProject } from "@ocean/core/shared/project-resolution.js";
+import {
+  type ClaudeSessionEndPayload,
   claudeSessionEndHook,
   isSessionEndClient,
+  payloadCwd,
   SESSION_END_CLIENTS,
+  type SessionEndClient,
+  TRANSCRIPT_CLIENTS,
 } from "@ocean/work/sessions/hooks/session-end-hook.js";
 import {
   isSessionStartClient,
@@ -25,6 +35,25 @@ import {
   runSessionFactsCommand,
   startSessionFacts,
 } from "../session-facts-command.js";
+
+// Connector calls that failed for want of a sign-in, kept so the app can offer to connect
+// (T-351). Best effort: it never fails the hook.
+async function noteConnectorMisses(
+  payload: ClaudeSessionEndPayload,
+  client: SessionEndClient,
+): Promise<void> {
+  if (!payload.transcript_path || !TRANSCRIPT_CLIENTS.includes(client)) return;
+  const cwd = payloadCwd(payload);
+  await recordMisses(payload.transcript_path, async () => {
+    const project = await resolveProject(cwd).catch(() => undefined);
+    const session = await sessionProfile({
+      projectId: project?.status === "bound" ? project.projectId : undefined,
+      cwd,
+      catalog: await profileCatalog(),
+    });
+    return session.primary;
+  }).catch(() => 0);
+}
 
 // `--repair` (the hook entries `ocean clients` writes, T-296): `client sync` in the background,
 // as the Claude Code bootstrap script does; it never delays or fails the session.
@@ -55,6 +84,7 @@ export async function commandHook(): Promise<void> {
       const raw = await readBoundedStdin();
       const payload = raw.trim() ? JSON.parse(raw) : {};
       await startSessionFacts(payload, "claude");
+      await noteConnectorMisses(payload, "claude");
     } catch (error) {
       console.error(error instanceof Error ? error.message : String(error));
       process.exitCode = 1;
@@ -143,6 +173,7 @@ export async function commandHook(): Promise<void> {
       const payload = raw.trim() ? JSON.parse(raw) : {};
       await claudeSessionEndHook(payload, defaultSessionStoreFactory, client);
       await startSessionFacts(payload, client);
+      await noteConnectorMisses(payload, client);
       // The day's account picks up the session just closed (T-314), in the background.
       startBackgroundRhythm();
     } catch (error) {
