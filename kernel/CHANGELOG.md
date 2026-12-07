@@ -7,6 +7,8 @@ with `!` (`feat!: …`). Each push to `main` releases what is under Unreleased (
 
 ## Unreleased
 
+## 3.16.0 (2026-12-07)
+
 - feat(companion): each release now attaches the desktop app for Apple silicon Macs (`Ocean-macos-arm64.zip`), not signed by Apple, so the first launch needs Open Anyway in System Settings (#412)
 
 ## 3.15.0 (2026-12-07)
