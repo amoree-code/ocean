@@ -115,6 +115,13 @@
     "Floating eye": "عين عايمة",
     "Floating eye with bubbles": "عين عايمة مع فقاعات",
     "Eye size": "حجم العين",
+    "{0} needs a sign-in": "{0} يحتاج تسجيل دخول",
+    "Connect Ocean to the AI tools you use. Nothing is ticked: pick the ones you want, or skip this step.":
+      "اربط اوشن بأدوات الذكاء الاصطناعي اللي تستخدمها. ماكو شي معلّم: اختار اللي تريده، او تخطَّ هذي الخطوة.",
+    "Connect ticked": "اربط المعلَّم",
+    "Nothing to connect here.": "ماكو شي يحتاج ربط هنا.",
+    "Too many changes at once. Wait a minute, then connect the rest.":
+      "تغييرات مرة وحدة هواية. انتظر دقيقة وبعدها اربط الباقي.",
     "Desktop widget": "ويدجت سطح المكتب",
     "A small panel on the desktop, behind your windows, with what needs you, what is running and what is next. Drag it where you want it.":
       "لوحة صغيرة على سطح المكتب، ورا الشبابيك، تعرض شنو يحتاجك وشنو شغال وشنو الجاي. اسحبها وين ما تريد.",

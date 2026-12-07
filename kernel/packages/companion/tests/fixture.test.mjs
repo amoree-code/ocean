@@ -167,3 +167,46 @@ test("what the eye reads: runs, pause and cost, with run and pause events", asyn
     await f.close();
   }
 });
+
+test("the fixture serves AI tools in memory: preview first, connect, restore", async () => {
+  const f = await startFixture();
+  try {
+    const call = async (path, method = "GET", body) => {
+      const res = await fetch(`http://127.0.0.1:${f.port}${path}`, {
+        method,
+        headers: {
+          authorization: `Bearer ${f.token}`,
+          "content-type": "application/json",
+        },
+        body: body ? JSON.stringify(body) : undefined,
+      });
+      return { status: res.status, json: await res.json() };
+    };
+    const list = (await call("/clients")).json.clients;
+    assert.deepEqual(
+      list.map((c) => [c.client, c.wired, c.status]),
+      [
+        ["claude-code", false, "current"],
+        ["codex", true, "change"],
+        ["aider", false, "current"],
+      ],
+    );
+    // A read shows what would change, and changes nothing.
+    const one = await call("/clients/claude-code");
+    assert.equal(one.json.enable.changes.length, 1);
+    assert.equal((await call("/clients")).json.clients[0].wired, false);
+    // A change without a confirmation is only the preview.
+    const asked = await call("/clients/claude-code/enable", "POST", {});
+    assert.equal(asked.status, 428);
+    assert.equal((await call("/clients")).json.clients[0].wired, false);
+    const done = await call("/clients/claude-code/enable", "POST", {
+      confirmed: true,
+    });
+    assert.equal(done.status, 200);
+    assert.equal((await call("/clients")).json.clients[0].wired, true);
+    await call("/clients/restore", "POST", { batch: done.json.batch });
+    assert.equal((await call("/clients")).json.clients[0].wired, false);
+  } finally {
+    await f.close();
+  }
+});

@@ -11,7 +11,7 @@
   const CURRENT_VERSION = 1;
 
   // `id` is the step number in the design (section 8.2) and is what `onboarding.step` stores.
-  // Steps 4 to 6 (voice, shortcuts, AI tools) plug in as their slices land: `available: true`.
+  // Steps 4 and 5 (voice, shortcuts) plug in as their slices land: `available: true`.
   const STEPS = [
     { id: 0, key: "welcome", title: "Welcome", available: true },
     { id: 1, key: "connection", title: "Ocean connection", available: true },
@@ -19,7 +19,7 @@
     { id: 3, key: "eye", title: "The eye", available: true },
     { id: 4, key: "voice", title: "Voice", available: false },
     { id: 5, key: "shortcuts", title: "Shortcuts", available: false },
-    { id: 6, key: "tools", title: "AI tools", available: false },
+    { id: 6, key: "tools", title: "AI tools", available: true },
     { id: 7, key: "approvals", title: "Approvals and login", available: true },
     { id: 8, key: "done", title: "Done", available: true },
   ];

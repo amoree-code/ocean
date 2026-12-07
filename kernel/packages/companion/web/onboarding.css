@@ -219,3 +219,32 @@
 #onboarding [hidden] {
   display: none;
 }
+
+/* Step 6, AI tools: one row per client, a box and its state, what would change underneath. */
+#onboarding .ob-tool {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--color-line);
+}
+#onboarding .ob-tool label {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  cursor: pointer;
+}
+#onboarding .ob-tool .ob-state {
+  color: var(--color-dim);
+  font-style: normal;
+  margin-inline-start: auto;
+}
+#onboarding .ob-changes {
+  margin: 0;
+  padding-inline-start: 28px;
+  color: var(--color-dim);
+  font-size: 12px;
+}
+#onboarding .ob-status .ob-name {
+  margin-inline-end: 8px;
+}

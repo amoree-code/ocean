@@ -333,20 +333,24 @@ globalThis.OceanAiTools = function createAiTools({
     const mcp = read("/mcp");
     const wait = waiting(hub, mcp);
     if (wait) return wait;
+    const gapIds = new Set(C.connectorGaps(hub.connectors).map((c) => c.id));
     const rows = [
-      ...hub.connectors.map((c) =>
-        item(
-          c.title || c.id,
-          c.signedIn === true
-            ? tag(T("Signed in"), "ok")
-            : c.signedIn === false
-              ? tag(T("Not signed in"))
-              : "",
-          c.signIn,
-          c.risk && T("Risk: {0}", c.risk),
-          c.profiles.length ? T("Used by: {0}", c.profiles.join(", ")) : "",
+      // A gap is shown once, first, below; the list keeps the rest.
+      ...hub.connectors
+        .filter((c) => !gapIds.has(c.id))
+        .map((c) =>
+          item(
+            c.title || c.id,
+            c.signedIn === true
+              ? tag(T("Signed in"), "ok")
+              : c.signedIn === false
+                ? tag(T("Not signed in"))
+                : "",
+            c.signIn,
+            c.risk && T("Risk: {0}", c.risk),
+            c.usedBy.length ? T("Used by: {0}", c.usedBy.join(", ")) : "",
+          ),
         ),
-      ),
       ...mcp.servers.map((s) =>
         item(
           s.name,
@@ -358,9 +362,19 @@ globalThis.OceanAiTools = function createAiTools({
         ),
       ),
     ];
+    // Say it first when a profile uses a connector whose sign-in is missing.
+    const gaps = C.connectorGaps(hub.connectors).map((c) =>
+      item(
+        T("{0} needs a sign-in", c.title || c.id),
+        tag(T("Not signed in"), "warn"),
+        T("Used by: {0}", c.usedBy.join(", ")),
+        c.signIn,
+      ),
+    );
     return el(
       "div",
       { className: "stack" },
+      ...gaps,
       ...(rows.length ? rows : [hint(T("No connector or server yet."))]),
     );
   }
