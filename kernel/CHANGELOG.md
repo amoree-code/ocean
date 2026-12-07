@@ -7,7 +7,7 @@ with `!` (`feat!: …`). Each push to `main` releases what is under Unreleased (
 
 ## Unreleased
 
-- fix(ui): the dashboard no longer says "all clear" when the approval queue cannot be read; red text in the dashboard edit bar reaches WCAG AA in the dark theme; adds a story page for the shared dashboard (`node packages/ui/stories.mjs`) and a contrast test for its themes
+- fix(ui): the dashboard no longer says "all clear" when the approval queue cannot be read; red text in the dashboard edit bar reaches WCAG AA in the dark theme; adds a story page for the shared dashboard (`node packages/ui/stories.mjs`) and a contrast test for its themes (#406)
 
 ## 3.11.0 (2026-12-06)
 
