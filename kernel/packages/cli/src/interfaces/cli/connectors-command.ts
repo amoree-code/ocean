@@ -24,7 +24,7 @@ export const connectorsDir = () => oceanPath(SYSTEM_DIR, "connectors");
 // Whether the entry's sign-in is in place, without reading a secret. Keychain: the service has
 // an item (`security find-generic-password -s` prints attributes only). OAuth sits with the
 // provider, so it is not checkable here.
-function signedInHere(
+export function signedInHere(
   entry: ConnectorEntry,
   platform: NodeJS.Platform = process.platform,
 ): boolean | undefined {
@@ -41,7 +41,7 @@ function signedInHere(
   );
 }
 
-const AUTH_HELP: Record<string, (entry: ConnectorEntry) => string> = {
+export const AUTH_HELP: Record<string, (entry: ConnectorEntry) => string> = {
   oauth: (entry) =>
     entry.auth.provider === "composio"
       ? `Sign in through Composio: \`composio link ${entry.source.replace(/^composio:/, "")}\` (the token stays with Composio).`

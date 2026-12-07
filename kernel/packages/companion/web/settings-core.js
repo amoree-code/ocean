@@ -15,6 +15,7 @@
     { id: "approvals", label: "Approvals" },
     { id: "voice", label: "Voice" },
     { id: "ai", label: "AI" },
+    { id: "tools", label: "AI tools" },
   ];
 
   // Semantic colour tokens a user may override (all opaque hex). `css` is the variable name the
@@ -641,6 +642,62 @@
         "openrouter",
         "connect",
       ],
+    },
+    // AI tools (T-349). The three lists live in the Ocean service; only the confirmation is
+    // the app's own setting.
+    {
+      id: "tools.confirm",
+      category: "tools",
+      section: "Clients",
+      type: "toggle",
+      default: true,
+      label: "Confirm before changing a tool's settings",
+      description:
+        "Connecting or disconnecting edits that tool's own files. On shows what changes first.",
+      keywords: ["confirm", "preview", "client", "config"],
+    },
+    {
+      id: "tools.clients",
+      category: "tools",
+      section: "Clients",
+      type: "aiclients",
+      default: null,
+      local: true,
+      label: "AI clients",
+      description:
+        "Connect or disconnect Ocean in each tool. This does not start or stop the tool itself.",
+      keywords: [
+        "claude",
+        "codex",
+        "cursor",
+        "gemini",
+        "client",
+        "mcp",
+        "gateway",
+      ],
+    },
+    {
+      id: "tools.connectors",
+      category: "tools",
+      section: "Connectors",
+      type: "aiconnectors",
+      default: null,
+      local: true,
+      label: "Connectors and servers",
+      description: "Outside apps and MCP servers Ocean knows about.",
+      keywords: ["composio", "mcp", "server", "sign in", "connector"],
+    },
+    {
+      id: "tools.skills",
+      category: "tools",
+      section: "Skills",
+      type: "aiskills",
+      default: null,
+      local: true,
+      label: "Skills and lessons",
+      description:
+        "Lessons Ocean noticed wait here for your yes or no. Skills show which profiles use them.",
+      keywords: ["skill", "lesson", "review", "profile"],
     },
     // First-run state. Local to this Mac: never exported, never replaced by an import or a reset.
     hide({

@@ -44,6 +44,7 @@ import {
   temporaryEntryProblem,
   verifyClient,
 } from "../../application/clients/clients.js";
+import { readClientStatus } from "../../application/clients/connect.js";
 import {
   applyDesktopWatcher,
   planDesktopWatcher,
@@ -64,10 +65,7 @@ import {
   planOpencodePlugin,
   restoreOpencodePlugin,
 } from "../../application/clients/opencode-plugin.js";
-import {
-  buildClientStatus,
-  formatClientStatus,
-} from "../../application/clients/status.js";
+import { formatClientStatus } from "../../application/clients/status.js";
 import { defaultNotify } from "../../composition/notify.js";
 import { oceanVersion } from "../../version.js";
 
@@ -122,16 +120,7 @@ export async function runClientsCommand(args: string[]): Promise<void> {
     const days = daysFlag === undefined ? 7 : Number(daysFlag);
     if (!Number.isInteger(days) || days < 1)
       throw new Error("--days takes a whole number of days, 1 or more");
-    const report = buildClientStatus({
-      plans: await planClients(),
-      hooks: await planHooks(),
-      plugins: await planOpencodePlugin(),
-      native: await planNative(),
-      watcher: await planDesktopWatcher(),
-      chatPlugin: { added: chatPluginAdded() },
-      calls: await readCallLedger(),
-      days,
-    });
+    const report = await readClientStatus(days);
     if (!json) {
       console.log(formatClientStatus(report));
       return;

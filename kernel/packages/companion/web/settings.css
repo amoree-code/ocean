@@ -760,3 +760,20 @@
   color: var(--color-paper);
   margin-block: 6px 2px;
 }
+
+/* Settings > AI tools (T-349) */
+#settings .tool .preview {
+  padding: 8px 0;
+}
+#settings .preview ul {
+  margin: 0 0 8px;
+  padding-inline-start: 18px;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+#settings .preview .server {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 3px 0;
+}

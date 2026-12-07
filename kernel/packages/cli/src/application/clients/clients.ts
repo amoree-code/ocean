@@ -624,6 +624,14 @@ async function updateClientState(
   });
 }
 
+// Forgets the owner's approval, so `repair` never wires a disconnected client again.
+export async function unapprove(ids: string[]): Promise<void> {
+  if (!ids.length) return;
+  await updateClientState((state) => {
+    for (const id of ids) delete state.approved[id];
+  });
+}
+
 async function approve(ids: string[]): Promise<void> {
   if (!ids.length) return;
   await updateClientState((state) => {
@@ -1013,7 +1021,13 @@ export async function restoreClients(
 // Ocean's old name), entries that start marketplace servers or the gateway, and dead atlas
 // entries. Each removal is journaled like an apply, so `ocean clients restore` can put it back.
 export async function removeOceanEntries(
-  options: { env?: ClientEnv; batch?: string } = {},
+  // `clients` limits it to those ids; `dryRun` names what would go and writes nothing.
+  options: {
+    env?: ClientEnv;
+    batch?: string;
+    clients?: string[];
+    dryRun?: boolean;
+  } = {},
 ): Promise<{ removed: string[]; left: string[] }> {
   const env = options.env ?? defaultClientEnv();
   const batch = options.batch ?? newBatch();
@@ -1022,6 +1036,7 @@ export async function removeOceanEntries(
   for (const adapter of CLIENT_ADAPTERS) {
     const config = adapter.config;
     if (!config) continue;
+    if (options.clients && !options.clients.includes(adapter.id)) continue;
     const file = path.join(env.home, config.file);
     if (!existsSync(file)) continue;
     let keys: string[] = [];
@@ -1042,7 +1057,7 @@ export async function removeOceanEntries(
                 )
                 .map(([key]) => key)
             : [];
-          if (!servers || !keys.length) return null;
+          if (!servers || !keys.length || options.dryRun) return null;
           const ops: Op[] = keys.map((key) => ({ kind: "remove", key }));
           return {
             next: config.editor.apply(text, ops),

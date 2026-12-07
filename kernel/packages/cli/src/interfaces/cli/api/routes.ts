@@ -54,6 +54,7 @@ import {
   validTaskTitle,
 } from "@ocean/work/tasks/new-task.js";
 import { workspaceOverview } from "@ocean/work/tasks/overview.js";
+import type { ClientEnv } from "../../../application/clients/clients.js";
 import {
   createGatewayHandler,
   unscopedGatewayToken,
@@ -95,6 +96,7 @@ import {
 import { costReport } from "../cost-command.js";
 import { readSavedHealth } from "../health/health-report.js";
 import { fireTrigger, retryInBackground } from "../workflows-runtime.js";
+import { aiToolsRoutes } from "./ai-tools-routes.js";
 
 // The local API's routes (T-344, 3d): every read route answers from the data the CLI already
 // reads; the act routes need `act` scope, and /ask needs an explicit approval. Queue and
@@ -527,6 +529,7 @@ export function apiRoutes(options: {
   gatewayToken?: string;
   talk?: Talk;
   workDigest?: WorkDigest;
+  clientEnv?: () => ClientEnv;
 }): ApiRoute[] {
   const talkWith = options.talk ?? talkCompleter();
   const digestWith = options.workDigest ?? readWorkDigest;
@@ -894,6 +897,7 @@ export function apiRoutes(options: {
       handler: () => testTalkProvider(talkWith),
     },
   ];
+  routes.push(...aiToolsRoutes({ clientEnv: options.clientEnv }));
   // The webhook gateway keeps its own tokens and its profile scopes: `own` auth.
   if (options.gatewayToken) {
     const gateway = createGatewayHandler(

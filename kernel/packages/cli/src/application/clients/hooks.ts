@@ -473,13 +473,14 @@ export async function restoreHooks(options: {
 // own hook entries go; a group that also runs the owner's hooks keeps them. An event list left
 // empty is removed, and `hooks` with it once nothing else is in it.
 export async function removeOceanHooks(
-  options: { env?: ClientEnv } = {},
+  options: { env?: ClientEnv; clients?: string[]; dryRun?: boolean } = {},
 ): Promise<{ removed: string[]; left: string[] }> {
   const env = options.env ?? defaultClientEnv();
   const removed: string[] = [];
   const left: string[] = [];
   const undo = newBatch();
   for (const adapter of HOOK_ADAPTERS) {
+    if (options.clients && !options.clients.includes(adapter.client)) continue;
     const file = path.join(env.home, adapter.file);
     if (!(await readText(file)).trim()) continue;
     const outcome: { found: string[]; problem: string | null } = {
@@ -523,7 +524,7 @@ export async function removeOceanHooks(
           else delete table[key];
           found.push(`${adapter.client}:${event}`);
         }
-        if (!found.length) return null;
+        if (!found.length || options.dryRun) return null;
         if (!Object.keys(table).length) delete parsed.hooks;
         return { next: render(parsed), entries: [] };
       },

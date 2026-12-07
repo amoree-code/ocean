@@ -92,7 +92,7 @@ async function check(
 // `ocean mcp status [--check] [--json]`: every installed MCP server in one view — how it runs,
 // whether it can start and why not, the values it needs and where each comes from, and which
 // clients reach it. `--check` starts each one and counts its tools.
-async function mcpStatus(
+export async function mcpStatus(
   options: { check?: boolean; timeoutMs?: number } = {},
 ): Promise<{
   gatewayDefault: string;
