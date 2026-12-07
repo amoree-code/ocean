@@ -1,0 +1,76 @@
+name: Companion app
+# The desktop app (T-353): built on pull requests that touch it, and by release.yml for each
+# version, which attaches the zip to that GitHub release. Ad hoc signature only: no certificate,
+# no notarization, nothing sent to Apple.
+on:
+  pull_request:
+    paths:
+      - "kernel/packages/companion/**"
+      - "kernel/packages/ui/**"
+      - ".github/workflows/companion.yml"
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      version:
+        description: Release version to build and attach (without the v)
+        type: string
+        required: false
+permissions:
+  contents: read
+jobs:
+  macos:
+    runs-on: macos-latest # Apple silicon
+    timeout-minutes: 45
+    env:
+      VERSION: ${{ inputs.version }}
+      MACOSX_DEPLOYMENT_TARGET: "12.0" # what the Info.plist promises
+      GGML_NATIVE: "OFF" # no instructions only the build machine has
+    defaults:
+      run:
+        working-directory: kernel/packages/companion
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.version && format('v{0}', inputs.version) || '' }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/prepare.mjs
+      - run: cargo test --release --locked --features custom-protocol
+        working-directory: kernel/packages/companion/src-tauri
+      - run: cargo build --release --locked --features custom-protocol
+        working-directory: kernel/packages/companion/src-tauri
+      - name: Bundle and zip
+        run: |
+          node scripts/bundle.mjs ${VERSION:+--version "$VERSION"}
+          cd src-tauri/target/bundle
+          codesign --verify --deep --strict Ocean.app
+          ditto -c -k --keepParent Ocean.app Ocean-macos-arm64.zip
+          shasum -a 256 Ocean-macos-arm64.zip > Ocean-macos-arm64.zip.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Ocean-macos-arm64
+          path: kernel/packages/companion/src-tauri/target/bundle/Ocean-macos-arm64.zip*
+          if-no-files-found: error
+
+  attach:
+    needs: macos
+    if: ${{ inputs.version }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ inputs.version }}
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Ocean-macos-arm64
+      - run: gh release upload "v$VERSION" Ocean-macos-arm64.zip Ocean-macos-arm64.zip.sha256 --clobber
+      - name: Say how to open it
+        run: |
+          gh release view "v$VERSION" --json body --jq .body > notes.md
+          grep -q "Ocean-macos-arm64.zip" notes.md && exit 0
+          printf '\n**Desktop app (Apple silicon):** `Ocean-macos-arm64.zip`. It is not signed by Apple: [how to open it](https://github.com/%s/blob/v%s/kernel/packages/companion/README.md#download).\n' "$GH_REPO" "$VERSION" >> notes.md
+          gh release edit "v$VERSION" --notes-file notes.md
