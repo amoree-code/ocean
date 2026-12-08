@@ -3,7 +3,8 @@ on:
   push:
     branches: [main]
   pull_request:
-    branches: [main]
+    # Work lands in development; development goes to main when a release is wanted.
+    branches: [main, development]
     types: [opened, synchronize, reopened, labeled, unlabeled]
 concurrency:
   group: release-gate-${{ github.ref }}
