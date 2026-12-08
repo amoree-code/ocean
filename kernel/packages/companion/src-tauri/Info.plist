@@ -3,6 +3,6 @@
 <plist version="1.0">
 <dict>
   <key>NSMicrophoneUsageDescription</key>
-  <string>Ocean listens only while you hold the talk keys. Speech becomes text on this Mac; the audio stays in memory and is never saved or sent.</string>
+  <string>Ocean listens while you hold the talk keys, and while you record a meeting. Speech becomes text on this Mac and is never sent. Talk audio is never saved; a meeting recording is kept by minutes on this Mac.</string>
 </dict>
 </plist>

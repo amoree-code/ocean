@@ -8,7 +8,7 @@ const source = (name) =>
 
 const { renderHome, PAGES } = new Function(
   "ORB",
-  `${source("risk.js")}\n${source("charts.js")}\n${source("vault.js")}\n${source("render.js")}\nreturn { renderHome, PAGES };`,
+  `${source("risk.js")}\n${source("charts.js")}\n${source("vault.js")}\n${source("meetings.js")}\n${source("render.js")}\nreturn { renderHome, PAGES };`,
 )('<svg class="ocean-orb" data-state="idle"></svg>');
 
 const model = {
@@ -25,7 +25,7 @@ const panels = (html) =>
 
 test("every page is in the side nav and marks itself current", () => {
   for (const page of Object.keys(PAGES)) {
-    const html = renderHome({ ...model, files: true, page });
+    const html = renderHome({ ...model, files: true, meetings: true, page });
     for (const id of Object.keys(PAGES))
       assert.ok(html.includes(`data-page="${id}"`), `${page}: no ${id} entry`);
     assert.equal(html.match(/aria-current="page"/g).length, 1);
@@ -150,4 +150,27 @@ test("the vault escapes notes and never changes their case", () => {
   });
   assert.ok(editing.includes("</textarea>") && editing.includes("Not saved"));
   assert.ok(!editing.includes("<img"));
+});
+
+test("Meetings is the app's, records only when minutes is installed, and escapes what was said", () => {
+  assert.ok(!renderHome(model).includes('data-page="meetings"'));
+  const page = (meet) =>
+    renderHome({ ...model, meetings: true, page: "meetings", meet });
+  assert.match(page({ state: { installed: false } }), /disabled>Record</);
+  assert.match(
+    page({ state: { installed: true, recording: true, seconds: 65 } }),
+    /1:05.*Stop/,
+  );
+  const html = page({
+    list: [],
+    meeting: {
+      id: "a.md",
+      title: "<img>",
+      transcript: [{ speaker: "", time: "", text: "<script>" }],
+      decisions: [],
+      actions: [],
+    },
+  });
+  assert.ok(!html.includes("<img>") && !html.includes("<script>"));
+  assert.ok(!html.includes("<aside"), "no empty side panel");
 });

@@ -58,6 +58,12 @@ const showBanner = (state) => {
       isLight: () => matchMedia("(prefers-color-scheme: light)").matches,
       local: () => overview,
       files: true,
+      // Recording runs `minutes` from the app, which holds the microphone permission.
+      meetings: {
+        status: () => invoke("meeting_status"),
+        record: () => invoke("meeting_record"),
+        stop: () => invoke("meeting_stop"),
+      },
       openSettings: () => settingsUI?.toggle(),
       settingsTitle: () => settingsUI?.gearTitle(),
     },
