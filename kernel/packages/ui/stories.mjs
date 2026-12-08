@@ -1,6 +1,6 @@
 // Story page: the real renderer (dist/ui.js) in each state and theme, with made-up data.
 //   node packages/ui/build.mjs && node packages/ui/stories.mjs   -> dist/stories.html
-// Open dist/stories.html; ?story=busy&theme=paper shows one combination full size.
+// Open dist/stories.html; ?story=busy&theme=paper shows one combination full size, &page=work a page.
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -131,7 +131,7 @@ const page = () => {
       host.dataset.theme = theme;
       host.dataset.motion = "reduce";
       const shadow = host.attachShadow({ mode: "open" });
-      shadow.innerHTML = `<style>${window.STORY_CSS}</style><div style="height:100%">${window.OceanHome.renderHome({ ...stories[name], theme, letterCase: "sentence" }, null, false, [])}</div>`;
+      shadow.innerHTML = `<style>${window.STORY_CSS}</style><div style="height:100%">${window.OceanHome.renderHome({ ...stories[name], theme, letterCase: "sentence", page: query.get("page") }, null, false, [])}</div>`;
       document.body.append(title, host);
     }
   }

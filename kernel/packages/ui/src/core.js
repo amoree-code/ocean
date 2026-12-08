@@ -7,8 +7,8 @@
 //   io.openLink(target)               open a task or note path
 //   io.isLight()                      true when the host is in a light theme ("auto" follows it)
 //   io.local(now)                     optional: { tasks, projectCount, activity } from the vault
-//   io.openSettings()                 optional: the face has a settings panel (adds SETTINGS)
-//   io.settingsTitle()                optional: tooltip for SETTINGS, e.g. with its shortcut
+//   io.openSettings()                 optional: the face has a settings panel (adds Settings to the side nav)
+//   io.settingsTitle()                optional: tooltip for Settings, e.g. with its shortcut
 // Rules: no token here; the face holds it. Dashboards read the local API; no logic in the UI.
 const REFRESH_MS = 30000;
 const SLOW_MS = 90000;
@@ -197,9 +197,11 @@ class OceanCore {
     }
     this.refreshAll();
   }
-  async viewModel() {
+  // Each view keeps its own page; nothing is stored, so it opens on Home.
+  async viewModel(m) {
     return {
       ...(await this.model()),
+      page: m.page,
       theme: this.themeOf(),
       letterCase: this.data.letterCase === "upper" ? "upper" : "sentence",
       settings: typeof this.io.openSettings === "function",
@@ -229,9 +231,20 @@ class OceanCore {
   customize() {
     const m = [...this.mounts].find((x) => x.host.isConnected);
     if (m && !m.edit) {
+      m.page = "home";
       this.startEdit(m);
       this.refresh(m);
     }
+  }
+
+  // Leaving Home keeps the layout changes, as DONE does. The new page starts at the top.
+  openPage(m, page) {
+    if (page === (m.page || "home")) return;
+    m.page = page;
+    m.edit = null;
+    m.last = "";
+    m.root.textContent = "";
+    return this.refresh(m);
   }
 
   // Re-render only when the markup changed, and keep every panel's scroll position.
@@ -265,7 +278,7 @@ class OceanCore {
     const seq = ++m.seq;
     try {
       const html = renderHome(
-        await this.viewModel(),
+        await this.viewModel(m),
         this.data.layout,
         m.edit,
         this.data.templates,
@@ -310,7 +323,7 @@ class OceanCore {
       this.paint(
         m,
         renderHome(
-          await this.viewModel(),
+          await this.viewModel(m),
           this.data.layout,
           m.edit,
           this.data.templates,
@@ -532,6 +545,8 @@ class OceanCore {
   }
 
   async onClick(e, m) {
+    const nav = e.target.closest?.("[data-page]");
+    if (nav) return this.openPage(m, nav.dataset.page);
     const lo = e.target.closest?.("[data-lo]");
     if (lo) {
       const op = lo.dataset.lo,

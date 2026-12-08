@@ -133,7 +133,7 @@ Logs: `companion.log` in the app log folder (rotated at 512 KB).
 
 UI polish in the same change:
 
-- SETTINGS is a button in the dashboard header next to CUSTOMIZE (core `io.openSettings`); the
+- Settings is an entry in the dashboard's side navigation (core `io.openSettings`); the
   floating gear is gone. Its tooltip shows the live keys.
 - CUSTOMIZE has ✕ CANCEL: it closes the editor and puts back the layout it opened with.
 - LETTERS chip in the footer (and Settings > Appearance > Dashboard labels): UPPERCASE or Sentence

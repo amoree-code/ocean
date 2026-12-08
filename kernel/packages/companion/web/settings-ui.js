@@ -384,7 +384,7 @@ globalThis.OceanSettingsUI = function createSettingsUI({
   }
 
   // ---------- shortcuts ----------
-  // Tooltip of the dashboard's SETTINGS button: the name and its live keys.
+  // Tooltip of the dashboard's Settings entry: the name and its live keys.
   function gearTitle() {
     const keys = K.label(S.bindingOf(values, "openSettings"));
     return keys ? `${T("Settings")} (${keys})` : T("Settings");
@@ -1458,7 +1458,7 @@ globalThis.OceanSettingsUI = function createSettingsUI({
       if (values["appearance.theme"] === legacy && legacy)
         invoke("settings_set", { id: "appearance.theme", value: legacy });
 
-      // Shortcuts. The SETTINGS button lives in the dashboard header (core io.openSettings).
+      // Shortcuts. Settings is in the dashboard's side nav (core io.openSettings).
       document.addEventListener("keydown", onWindowKey);
       try {
         shortcutState = await invoke("shortcuts_state");
