@@ -1,4 +1,4 @@
-// Builds Ocean Home from src/ (risk.js, actions.js, render.js, core.js, obsidian.js, home.css) and avatars/:
+// Builds Ocean Home from src/ (risk.js, actions.js, charts.js, render.js, core.js, obsidian.js, home.css) and avatars/:
 //   - the Obsidian plugin: CSS + EYE + risk.js + actions.js + render.js + core.js + obsidian.js -> main.js
 //   - the browser bundle for the app: dist/ui.js (window.OceanHome) and dist/ui.css
 //   - dist/tokens.css: the tokens and themes of home.css on :root, for the app pages
@@ -60,6 +60,7 @@ const shared = [
   read("src/risk.js"),
   read("src/actions.js"),
   read("src/shared-settings.js"),
+  read("src/charts.js"),
   read("src/render.js"),
   read("src/core.js"),
 ];
