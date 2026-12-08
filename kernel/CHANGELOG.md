@@ -7,8 +7,8 @@ with `!` (`feat!: …`). Each push to `main` releases what is under Unreleased (
 
 ## Unreleased
 
-- feat(ui): the eye is replaced by the Ocean icon, a violet sphere with moving water, in the app, Obsidian, the floating button, the summon bar, the menu bar and the app icon
-- feat(ui): every profile has its own icon, the Profiles page shows what the picked one can use and how often it ran, and Home gets charts for work done, task mix, spend and busiest profiles
+- feat(ui): the eye is replaced by the Ocean icon, a violet sphere with moving water, in the app, Obsidian, the floating button, the summon bar, the menu bar and the app icon (#419)
+- feat(ui): every profile has its own icon, the Profiles page shows what the picked one can use and how often it ran, and Home gets charts for work done, task mix, spend and busiest profiles (#419)
 - feat(companion): calling Ocean by key or by name lights up the screen the pointer is on, with a bar that rises from its bottom edge (#418)
 - feat(ui): the app and the Obsidian plugin get side navigation with pages for Home, My day, Approvals, Work, Profiles and Memory; Settings moves into it (#417)
 - feat(ui): the app and the Obsidian plugin take the new Tide look: Violet Bloom colours, rounded cards and buttons, bundled fonts that work offline, and sentence case labels by default (#415)
