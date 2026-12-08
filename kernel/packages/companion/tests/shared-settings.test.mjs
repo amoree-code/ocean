@@ -77,7 +77,7 @@ test("valid and nonDefault keep only known ids with allowed values", () => {
 test("plugin data adapters: theme and letter case stay where the core reads them", () => {
   const data = {
     theme: "contrast",
-    letterCase: "upper",
+    letterCase: "sentence",
     shared: { "ai.enabled": false },
   };
   assert.deepEqual(S.fromData(data), {

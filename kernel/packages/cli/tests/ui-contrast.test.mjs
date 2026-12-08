@@ -22,6 +22,7 @@ const TEXT = [
   "status-ok",
   "status-warn",
   "status-info",
+  "accent",
 ];
 const SURFACES = ["ink", "panel", "raised"];
 // 4.36:1, so home.css keeps red text off the raised surface in the dark theme.
@@ -60,3 +61,12 @@ for (const [theme, block] of Object.entries(blocks)) {
     assert.deepEqual(low, []);
   });
 }
+
+test("text on a primary button is readable in every theme", () => {
+  for (const [theme, block] of Object.entries(blocks)) {
+    const [hi, lo] = ["on-primary", "primary"]
+      .map((name) => luminance(colour(block, name)))
+      .sort((a, b) => b - a);
+    assert.ok((hi + 0.05) / (lo + 0.05) >= 4.5, theme);
+  }
+});

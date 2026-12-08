@@ -201,7 +201,7 @@ class OceanCore {
     return {
       ...(await this.model()),
       theme: this.themeOf(),
-      letterCase: this.data.letterCase === "sentence" ? "sentence" : "upper",
+      letterCase: this.data.letterCase === "upper" ? "upper" : "sentence",
       settings: typeof this.io.openSettings === "function",
       settingsTitle: this.io.settingsTitle?.() || "Settings",
     };
@@ -210,7 +210,7 @@ class OceanCore {
   // Labels in capitals (the default) or in sentence case. User text is never changed.
   async cycleCase() {
     this.data.letterCase =
-      this.data.letterCase === "sentence" ? "upper" : "sentence";
+      this.data.letterCase === "upper" ? "sentence" : "upper";
     await this.save();
     for (const m of this.mounts) m.last = "";
     this.refreshAll();

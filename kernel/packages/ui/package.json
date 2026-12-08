@@ -7,6 +7,7 @@
   "files": [
     "src",
     "avatars",
+    "fonts",
     "obsidian",
     "build.mjs"
   ],

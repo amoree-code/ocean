@@ -202,7 +202,7 @@ html.pop-page {
   background: transparent;
 }
 html.pop-page body {
-  border-radius: 12px;
+  border-radius: var(--radius-card);
   gap: 8px;
   overflow: hidden;
 }

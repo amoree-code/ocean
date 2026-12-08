@@ -14,10 +14,7 @@
   background: rgba(0, 0, 0, 0.6);
   -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
-  font:
-    13px / 1.5 -apple-system,
-    system-ui,
-    sans-serif;
+  font: 13px / 1.5 var(--font-family-body);
   color: var(--color-paper);
 }
 #onboarding .ob-frame {
@@ -29,7 +26,7 @@
   flex-direction: column;
   background: var(--color-panel);
   border: 1px solid var(--color-line);
-  border-radius: 12px;
+  border-radius: var(--radius-card);
   box-shadow: 0 24px 70px rgba(0, 0, 0, 0.55);
   overflow: hidden;
 }
@@ -95,7 +92,7 @@
   font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.06em;
-  text-transform: uppercase;
+  text-transform: none;
   color: var(--color-dim);
 }
 #onboarding .ob-group {
@@ -111,7 +108,7 @@
   gap: 4px;
   padding: 12px 14px;
   text-align: start;
-  border-radius: 9px;
+  border-radius: 14px;
   font-weight: 400;
 }
 #onboarding button.ob-choice b {
@@ -125,7 +122,7 @@
   font-style: normal;
   font-size: 10px;
   letter-spacing: 0.05em;
-  text-transform: uppercase;
+  text-transform: none;
   color: var(--color-status-ok);
 }
 #onboarding button.ob-choice.on {
@@ -156,7 +153,7 @@
 }
 #onboarding .ob-status {
   padding: 12px 14px;
-  border-radius: 9px;
+  border-radius: 14px;
   border: 1px solid var(--color-line);
   background: var(--color-raised);
 }
@@ -172,7 +169,7 @@
 #onboarding .ob-code {
   display: inline-block;
   padding: 6px 10px;
-  border-radius: 6px;
+  border-radius: 10px;
   background: var(--color-raised);
   border: 1px solid var(--color-line);
   font-family: ui-monospace, Menlo, monospace;
@@ -191,7 +188,7 @@
 }
 #onboarding .ob-summary {
   border: 1px solid var(--color-line);
-  border-radius: 9px;
+  border-radius: 14px;
   overflow: hidden;
 }
 #onboarding .ob-sum {

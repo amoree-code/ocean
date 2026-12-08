@@ -8,7 +8,7 @@
 const OceanSharedSettings = (() => {
   const DEFAULTS = {
     "appearance.theme": "auto",
-    "appearance.letterCase": "upper",
+    "appearance.letterCase": "sentence",
     "appearance.reduceMotion": false,
     "ai.enabled": true,
   };

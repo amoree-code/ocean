@@ -1,9 +1,9 @@
 /* The summon bar, the approval card and the eye. The colour tokens and themes come from
    tokens.css (built from packages/ui/src/home.css); only what these windows add is here. */
 :root {
-  --font-body: "Inter", system-ui, -apple-system, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
-  --font-arabic: "IBM Plex Sans Arabic", "Geeza Pro", system-ui, sans-serif;
+  --font-body: var(--font-family-body);
+  --font-mono: var(--font-family-body);
+  --font-arabic: var(--font-family-arabic);
   --hold-ms: 1000ms;
 }
 
@@ -54,12 +54,13 @@ body {
 button {
   font: inherit;
   font-family: var(--font-mono);
-  font-size: 11px;
-  letter-spacing: 0.06em;
+  font-size: 12px;
+  font-weight: 600;
   color: var(--color-paper);
-  background: transparent;
+  background: var(--color-raised);
   border: 1px solid var(--color-line);
-  padding: 5px 10px;
+  border-radius: var(--radius-pill);
+  padding: 6px 14px;
   white-space: nowrap;
   cursor: pointer;
   position: relative;
@@ -74,10 +75,15 @@ textarea:focus-visible {
   outline-offset: 1px;
 }
 button.primary {
-  border-color: var(--color-signal-red);
-  color: var(--color-signal-red);
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: var(--color-on-primary);
+}
+button.primary:hover {
+  filter: brightness(1.12);
 }
 button.icon {
+  background: transparent;
   border: 0;
   padding: 2px 6px;
 }
@@ -91,7 +97,7 @@ button .fill {
   inset: 0;
   inset-inline-end: auto;
   width: 0;
-  background: var(--color-signal-red-wash);
+  background: rgba(255, 255, 255, 0.28);
   pointer-events: none;
 }
 button.holding .fill {
@@ -109,7 +115,8 @@ button.holding .fill {
 }
 .tag {
   border: 1px solid var(--color-line);
-  padding: 1px 6px;
+  border-radius: var(--radius-pill);
+  padding: 1px 8px;
 }
 .tag.r {
   border-color: var(--color-signal-red);
@@ -130,6 +137,7 @@ textarea {
   color: var(--color-paper);
   background: var(--color-panel);
   border: 1px solid var(--color-line);
+  border-radius: var(--radius-field);
   padding: 10px 12px;
   resize: none;
   height: 64px;

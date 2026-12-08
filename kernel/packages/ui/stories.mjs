@@ -131,7 +131,7 @@ const page = () => {
       host.dataset.theme = theme;
       host.dataset.motion = "reduce";
       const shadow = host.attachShadow({ mode: "open" });
-      shadow.innerHTML = `<style>${window.STORY_CSS}</style><div style="height:100%">${window.OceanHome.renderHome({ ...stories[name], theme }, null, false, [])}</div>`;
+      shadow.innerHTML = `<style>${window.STORY_CSS}</style><div style="height:100%">${window.OceanHome.renderHome({ ...stories[name], theme, letterCase: "sentence" }, null, false, [])}</div>`;
       document.body.append(title, host);
     }
   }
