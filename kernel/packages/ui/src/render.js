@@ -465,7 +465,8 @@ const sentenceHtml = (html) =>
   html.replace(/>([^<]+)</g, (all, text) => `>${sentence(text)}<`);
 
 // ---- pages: Home is the customizable dashboard, the others are fixed views of its panels ----
-// A page is listed only when it has a real source (Files and Meetings come with their own steps).
+// A page is listed only when it has a real source (Meetings comes with its own step).
+// `face` names what the face must offer: Obsidian has its own editor, so Files is the app's.
 const PAGES = {
   home: {
     label: "Home",
@@ -495,6 +496,13 @@ const PAGES = {
     icon: '<circle cx="8" cy="5.5" r="2.7"/><path d="M3 13.5c.6-2.6 2.6-3.9 5-3.9s4.4 1.3 5 3.9"/>',
     cols: [["profiles"], ["profile"]],
   },
+  files: {
+    label: "Files",
+    sub: "Your vault: open, edit and create notes.",
+    face: "files",
+    icon: '<path d="M2 4.5a1 1 0 0 1 1-1h3.2l1.5 1.5H13a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1z"/>',
+    cols: [],
+  },
   memory: {
     label: "Memory",
     sub: "Rules waiting for your review.",
@@ -510,13 +518,16 @@ const greeting = (now) => {
 };
 
 function renderHome(m, rawLayout, edit, userTpls) {
-  const html = renderUpper(m, rawLayout, edit, userTpls);
-  return m.letterCase === "sentence" ? sentenceHtml(html) : html;
+  let html = renderUpper(m, rawLayout, edit, userTpls);
+  if (m.letterCase === "sentence") html = sentenceHtml(html);
+  // The vault goes in last: its names and text are the owner's and never change case.
+  return html.replace(VAULT_SLOT, () => renderVault(m.vault || {}));
 }
 
 function renderUpper(m, rawLayout, edit, userTpls) {
   const L = normLayout(rawLayout);
-  const page = PAGES[m.page] ? m.page : "home";
+  const offered = (id) => !PAGES[id].face || !!m[PAGES[id].face];
+  const page = PAGES[m.page] && offered(m.page) ? m.page : "home";
   const home = page === "home";
   const ed = home && !!edit;
   const F = (p, f) => L.f?.[p]?.[f] !== false;
@@ -1177,6 +1188,7 @@ ${on("health", "last") ? `<div${fa("health", "last", "guard mono")}><span class=
   const nav = `<nav class="nav" aria-label="Ocean"><div class="brand">${orb(need.length ? "needs-you" : "idle")}<b class="nl">Ocean</b></div>${Object.entries(
     PAGES,
   )
+    .filter(([id]) => offered(id))
     .map(([id, p]) =>
       navItem(
         `data-page="${id}" title="${p.label}"${id === page ? ' aria-current="page"' : ""}`,
@@ -1224,7 +1236,7 @@ ${on("health", "last") ? `<div${fa("health", "last", "guard mono")}><span class=
 ${home ? `<div class="strip mono">${strip}</div>` : ""}${acts}</div>
 ${tb}
 <div class="main${home ? "" : ` page n${columns.length} on-${page}`}"${home ? ` style="${cw}"` : ""}>
-${columns.join("\n")}
+${page === "files" ? VAULT_SLOT : columns.join("\n")}
 ${ed ? `<div class="cdiv" data-c="0" title="Drag to change the left column width"></div><div class="cdiv r" data-c="1" title="Drag to change the right column width"></div>` : ""}
 </div>
 <div class="foot mono"><span class="tchip" data-lo="theme" title="Switch theme: auto follows Obsidian">THEME · ${esc(String(m.theme || "auto").toUpperCase())}</span><span class="tchip" data-lo="case" title="Switch labels between UPPERCASE and Sentence case">LETTERS · ABC</span><span style="margin-inline-start:auto"><span class="live">● LIVE</span> = real number · <span class="samp">◌ NOT WIRED / PLANNED</span> = no data yet</span><span>V3</span></div>
