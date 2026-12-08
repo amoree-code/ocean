@@ -7,6 +7,8 @@ with `!` (`feat!: …`). Each push to `main` releases what is under Unreleased (
 
 ## Unreleased
 
+## 3.17.1 (2026-12-08)
+
 - fix(companion): releases get the desktop app again: the update is signed with a new key, and a signing failure no longer holds back the download (#414)
 
 ## 3.17.0 (2026-12-07)
