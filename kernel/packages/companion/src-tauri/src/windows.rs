@@ -153,8 +153,9 @@ fn show_glow(app: &AppHandle, monitor: &Monitor, fullscreen: bool) {
         return;
     };
     let screen = rect(*monitor.position(), *monitor.size(), monitor.scale_factor());
-    let _ = window.set_position(LogicalPosition::new(screen.x, screen.y));
+    // Size first: macOS resizes from the bottom edge, which would push a placed window up.
     let _ = window.set_size(LogicalSize::new(screen.w, screen.h));
+    let _ = window.set_position(LogicalPosition::new(screen.x, screen.y));
     presence::set_fullscreen_aux(&window, fullscreen);
     if !window.is_visible().unwrap_or(false) {
         let _ = window.show();
