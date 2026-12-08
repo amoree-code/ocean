@@ -5,8 +5,9 @@ name: Companion app
 on:
   pull_request:
     paths:
-      - "kernel/packages/companion/**"
-      - "kernel/packages/ui/**"
+      # Only what the Rust build can break; every release builds the app anyway.
+      - "kernel/packages/companion/src-tauri/**"
+      - "kernel/packages/companion/scripts/**"
       - ".github/workflows/companion.yml"
   workflow_dispatch:
   workflow_call:
@@ -42,6 +43,15 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      # Compiled crates (whisper.cpp above all) carry over between runs.
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            kernel/packages/companion/src-tauri/target
+          key: companion-${{ runner.os }}-${{ hashFiles('kernel/packages/companion/src-tauri/Cargo.lock') }}
+          restore-keys: companion-${{ runner.os }}-
       - run: node scripts/prepare.mjs
       # The app compares this with latest.json, so a release must carry its own version.
       - if: ${{ inputs.version }}
@@ -52,6 +62,7 @@ jobs:
         working-directory: kernel/packages/companion/src-tauri
       - name: Bundle and zip
         run: |
+          rm -rf src-tauri/target/bundle # a cached one must never reach a release
           node scripts/bundle.mjs ${VERSION:+--version "$VERSION"}
           cd src-tauri/target/bundle
           codesign --verify --deep --strict Ocean.app
