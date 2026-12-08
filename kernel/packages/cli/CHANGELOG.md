@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.18.0
+
+- feat(ui): the app and the Obsidian plugin take the new Tide look: Violet Bloom colours, rounded cards and buttons, bundled fonts that work offline, and sentence case labels by default (#415)
+
 ## 3.17.1
 
 - fix(companion): releases get the desktop app again: the update is signed with a new key, and a signing failure no longer holds back the download (#414)
