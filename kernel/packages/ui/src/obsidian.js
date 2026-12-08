@@ -1,5 +1,5 @@
 // Ocean Home: Obsidian face of the v3 dashboard.
-// The build prepends CSS, EYE, renderHome() and OceanCore (core.js), then appends this file.
+// The build prepends CSS, ORB, renderHome() and OceanCore (core.js), then appends this file.
 // This shell owns only what Obsidian provides: the plugin, the view, the code block, vault reads,
 // the keychain token and the API port (bridge/state/api.json). Everything else is OceanCore.
 // Rules: the API token is read from the macOS keychain at runtime, never stored or logged.

@@ -80,90 +80,33 @@
   --radius-field: 12px;
   --radius-card: 22px;
 }
-/* Ocean eye states. Colour comes from currentColor; only needs-you and error use signal red, and each also changes shape. */
-.ocean-eye {
-  overflow: visible;
-  color: var(--color-paper);
+/* The Ocean icon: the water flows. needs-you also gets a ring, so it does not rest on colour. */
+.ocean-orb {
+  flex: none;
+  width: 24px;
+  height: 24px;
 }
-.ocean-eye[data-state="needs-you"],
-.ocean-eye[data-state="error"] {
-  color: var(--color-signal-red, #e5484d);
+.hero .ocean-orb {
+  width: 72px;
+  height: 72px;
 }
-.ocean-eye .iris,
-.ocean-eye .pupil {
-  transform-box: fill-box;
-  transform-origin: center;
+.ocean-orb[data-state="needs-you"] {
+  box-shadow: inset 0 0 0 3px var(--color-signal-red);
 }
-@keyframes eye-pulse {
-  0%,
-  100% {
-    transform: scale(1);
-  }
-  50% {
-    transform: scale(1.35);
-  }
-}
-@keyframes eye-rotate {
+@keyframes orb-flow {
   to {
-    transform: rotate(360deg);
+    transform: translateX(-48px);
   }
 }
-@keyframes eye-speak {
-  0%,
-  100% {
-    transform: scale(1);
+@media (prefers-reduced-motion: no-preference) {
+  .ocean-orb .w1 {
+    animation: orb-flow 9s linear infinite;
   }
-  20% {
-    transform: scale(1.25);
+  .ocean-orb .w2 {
+    animation: orb-flow 6s linear infinite reverse;
   }
-  45% {
-    transform: scale(0.85);
-  }
-  70% {
-    transform: scale(1.15);
-  }
-}
-@keyframes eye-blink {
-  0%,
-  94%,
-  100% {
-    transform: scaleY(1);
-  }
-  97% {
-    transform: scaleY(0.08);
-  }
-}
-@keyframes eye-nudge {
-  0%,
-  100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(-1.5px);
-  }
-}
-.ocean-eye[data-state="idle"] .almond {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: eye-blink 6s var(--motion-easing-inout, ease-in-out) infinite;
-}
-.ocean-eye[data-state="listening"] .pupil {
-  animation: eye-pulse var(--motion-duration-loop-pulse, 1400ms)
-    var(--motion-easing-inout, ease-in-out) infinite;
-}
-.ocean-eye[data-state="thinking"] .iris {
-  animation: eye-rotate var(--motion-duration-loop-rotate, 9000ms) linear
-    infinite;
-}
-.ocean-eye[data-state="speaking"] .pupil {
-  animation: eye-speak 900ms var(--motion-easing-inout, ease-in-out) infinite;
-}
-.ocean-eye[data-state="needs-you"] .cue {
-  animation: eye-nudge 1400ms var(--motion-easing-inout, ease-in-out) infinite;
-}
-@media (prefers-reduced-motion: reduce) {
-  .ocean-eye * {
-    animation: none !important;
+  .ocean-orb .w3 {
+    animation: orb-flow 4.5s linear infinite;
   }
 }
 

@@ -1,6 +1,6 @@
 // Ocean v3 Home renderer: pure function, model in, body markup out (English only).
 // The Obsidian plugin renders it into a shadow root; the Companion app can reuse it as is.
-// Globals injected by build.mjs: CSS (string), EYE (map name -> svg string).
+// Globals injected by build.mjs: CSS (string), ORB (the Ocean icon, an svg string).
 // Honesty: every panel tag comes from the model, LIVE only when its data really arrived.
 
 const esc = (s) =>
@@ -8,8 +8,8 @@ const esc = (s) =>
     /[&<>"]/g,
     (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c],
   );
-const eye = (k, s) => EYE[`${k}-${s}`] || "";
-const state = (s) => EYE[`st-${s}`] || "";
+const orb = (state = "idle") =>
+  ORB.replace('data-state="idle"', `data-state="${state}"`);
 const SYM = {
   active: "■",
   qa: "◧",
@@ -587,7 +587,7 @@ function renderUpper(m, rawLayout, edit, userTpls) {
           );
           const mm = String(Math.floor(el / 60)).padStart(2, "0"),
             ss = String(el % 60).padStart(2, "0");
-          return `<div class="rn ${k}"><div class="r1">${eye("rings", 24)}<b class="rt">${esc(r.label || r.workflowId || r.runId)}</b>${chip(k, k === "run" ? "RUNNING" : "WAITING")}<span class="m mono dim">${mm}:${ss} · ${money(r.costUsd)}</span></div>
+          return `<div class="rn ${k}"><div class="r1">${orb()}<b class="rt">${esc(r.label || r.workflowId || r.runId)}</b>${chip(k, k === "run" ? "RUNNING" : "WAITING")}<span class="m mono dim">${mm}:${ss} · ${money(r.costUsd)}</span></div>
 <div class="r2 mono dim"><span>${esc((r.profile || "").toUpperCase())}</span><span>${esc(r.reason || r.source || "")}</span></div></div>`;
         })
         .join("")
@@ -671,7 +671,7 @@ function renderUpper(m, rawLayout, edit, userTpls) {
   const clientRows = clients
     .map(
       (x) =>
-        `<div class="pr">${eye("rings", 16)}<span class="mono">${esc(x.key)}</span><span class="pbar"><i style="width:${Math.round((x.cost / cmax) * 100)}%"></i></span><span class="mono">${money(x.cost)}</span></div>`,
+        `<div class="pr">${orb()}<span class="mono">${esc(x.key)}</span><span class="pbar"><i style="width:${Math.round((x.cost / cmax) * 100)}%"></i></span><span class="mono">${money(x.cost)}</span></div>`,
     )
     .join("");
   const week = days.slice(-7).reduce((a, b) => a + b, 0);
@@ -1071,7 +1071,7 @@ ${on("health", "last") ? `<div${fa("health", "last", "guard mono")}><span class=
       key: "activity",
     },
     hero: {
-      bare: `<div class="hero">${state(need.length ? "needs-you" : "idle")}<div><div class="mono ${need.length ? "red" : "dim"}">${need.length ? "▲ NEEDS YOU" : "◌ IDLE"}</div><div class="mono dim" style="margin-top:3px">PROFILES ${profs.length}</div></div></div>`,
+      bare: `<div class="hero">${orb(need.length ? "needs-you" : "idle")}<div><div class="mono ${need.length ? "red" : "dim"}">${need.length ? "▲ NEEDS YOU" : "◌ IDLE"}</div><div class="mono dim" style="margin-top:3px">PROFILES ${profs.length}</div></div></div>`,
     },
     voice: {
       bare: `<div class="frame" style="flex:none"><div class="vrow mono dim"><span>VOICE MODE</span><span>${PLANNED}</span></div></div>`,
@@ -1174,7 +1174,7 @@ ${on("health", "last") ? `<div${fa("health", "last", "guard mono")}><span class=
   const gear = `<circle cx="8" cy="8" r="2.2"/><circle cx="8" cy="8" r="4.6"/><path d="M8 1.2v1.6M8 13.2v1.6M1.2 8h1.6M13.2 8h1.6M3.2 3.2l1.1 1.1M11.7 11.7l1.1 1.1M3.2 12.8l1.1-1.1M11.7 4.3l1.1-1.1"/>`;
   const navItem = (attrs, paths, label, badge = "") =>
     `<button type="button" class="ni" ${attrs}>${icon(paths)}<span class="nl">${label}</span>${badge}</button>`;
-  const nav = `<nav class="nav" aria-label="Ocean"><div class="brand">${state(need.length ? "needs-you" : "idle")}<b class="nl">Ocean</b></div>${Object.entries(
+  const nav = `<nav class="nav" aria-label="Ocean"><div class="brand">${orb(need.length ? "needs-you" : "idle")}<b class="nl">Ocean</b></div>${Object.entries(
     PAGES,
   )
     .map(([id, p]) =>

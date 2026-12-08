@@ -1,5 +1,5 @@
 // Ocean Home core: everything both faces share (Obsidian plugin, Companion app).
-// The build prepends CSS, EYE and render.js; a face appends its shell (obsidian.js) or the
+// The build prepends CSS, ORB and render.js; a face appends its shell (obsidian.js) or the
 // browser bundle exports OceanCore. No host APIs are used here: the face passes `io`:
 //   io.request(path, method, body) -> Promise<{ ok, status, json }>   (status 0 = unreachable)
 //   io.save(data)                  -> Promise, persists { layout, templates, theme, cap, ... }

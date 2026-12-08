@@ -7,9 +7,9 @@ const source = (name) =>
   readFileSync(new URL(`../../ui/src/${name}`, import.meta.url), "utf8");
 
 const { renderHome, PAGES } = new Function(
-  "EYE",
+  "ORB",
   `${source("risk.js")}\n${source("charts.js")}\n${source("render.js")}\nreturn { renderHome, PAGES };`,
-)({});
+)('<svg class="ocean-orb" data-state="idle"></svg>');
 
 const model = {
   now: Date.parse("2026-12-08T09:00:00"),
