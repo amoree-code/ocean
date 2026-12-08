@@ -1,7 +1,7 @@
 /* The desktop widget (T-350). It sits behind the apps, so it is a solid panel: no transparency,
    nothing that needs the pointer except a drag and a double-click. */
 html.widget-page body {
-  border-radius: 12px;
+  border-radius: var(--radius-card);
   gap: 6px;
   padding: 12px 14px;
   cursor: grab;
@@ -22,7 +22,7 @@ html.widget-page body {
 }
 html.widget-page[data-state="needs-you"] .widget-count,
 html.widget-page[data-state="error"] .widget-count {
-  color: var(--color-red, #ff5a4f);
+  color: var(--color-signal-red);
 }
 html.widget-page[data-state="offline"] .widget-count {
   color: var(--color-dim);

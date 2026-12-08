@@ -13,10 +13,7 @@
   background: rgba(0, 0, 0, 0.5);
   -webkit-backdrop-filter: blur(6px);
   backdrop-filter: blur(6px);
-  font:
-    13px / 1.45 -apple-system,
-    system-ui,
-    sans-serif;
+  font: 13px / 1.45 var(--font-family-body);
   color: var(--color-paper);
   animation: settings-fade 140ms ease-out;
 }
@@ -42,7 +39,7 @@
   flex-direction: column;
   background: var(--color-panel);
   border: 1px solid var(--color-line);
-  border-radius: 12px;
+  border-radius: var(--radius-card);
   box-shadow:
     0 24px 70px rgba(0, 0, 0, 0.55),
     0 2px 8px rgba(0, 0, 0, 0.4);
@@ -66,7 +63,7 @@
   min-height: 30px;
   background: var(--color-raised);
   border: 1px solid var(--color-line);
-  border-radius: 8px;
+  border-radius: 12px;
   padding: 5px 12px;
   box-shadow:
     0 1px 0 rgba(255, 255, 255, 0.04) inset,
@@ -126,15 +123,22 @@
   cursor: pointer;
   font-weight: 550;
 }
+#settings .card button:not(.ob-choice),
+#settings .actions button,
+#onboarding button.primary,
+#onboarding .ob-foot button {
+  border-radius: var(--radius-pill);
+}
 #settings button.primary,
 #onboarding button.primary {
-  background: var(--color-paper);
-  color: var(--color-ink);
-  border-color: var(--color-paper);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  border-color: var(--color-primary);
 }
 #settings button.primary:hover,
 #onboarding button.primary:hover {
-  background: color-mix(in srgb, var(--color-paper) 88%, transparent);
+  background: var(--color-primary);
+  filter: brightness(1.12);
 }
 #settings button.danger,
 #onboarding button.danger {
@@ -226,7 +230,7 @@
   box-sizing: border-box;
   width: 100%;
   padding-inline-start: 32px;
-  border-radius: 8px;
+  border-radius: 12px;
 }
 
 /* body: sidebar and content */
@@ -255,7 +259,7 @@
   background: transparent;
   color: var(--color-dim);
   padding: 8px 12px;
-  border-radius: 7px;
+  border-radius: 10px;
   font-weight: 550;
   cursor: pointer;
 }
@@ -291,12 +295,12 @@
   font-size: 11px;
   font-weight: 650;
   letter-spacing: 0.09em;
-  text-transform: uppercase;
+  text-transform: none;
   color: var(--color-dim);
 }
 #settings .card {
   border: 1px solid var(--color-line);
-  border-radius: 10px;
+  border-radius: 18px;
   background: color-mix(in srgb, var(--color-raised) 60%, transparent);
   overflow: hidden;
 }
@@ -433,7 +437,7 @@
   height: 26px;
   padding: 0;
   border: 1px solid var(--color-line);
-  border-radius: 6px;
+  border-radius: 10px;
   background: none;
 }
 #settings .meter {
@@ -472,7 +476,7 @@
   align-items: center;
   padding: 10px 14px;
   border: 1px solid var(--color-status-warn);
-  border-radius: 8px;
+  border-radius: 12px;
   background: color-mix(in srgb, var(--color-status-warn) 10%, transparent);
 }
 #settings .notice {
@@ -556,7 +560,7 @@
   padding: 4px 10px;
   border: 1px solid var(--color-line);
   border-block-end-width: 2px;
-  border-radius: 6px;
+  border-radius: 10px;
   background: var(--color-raised);
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 13px;
@@ -591,7 +595,7 @@
   gap: 6px;
   padding: 8px 10px;
   border: 1px solid var(--color-status-warn);
-  border-radius: 8px;
+  border-radius: 12px;
   color: inherit;
 }
 #settings .keynote.conflict .btns {
@@ -636,7 +640,7 @@
   padding: 2px;
   gap: 2px;
   border: 1px solid var(--color-line);
-  border-radius: 9px;
+  border-radius: 14px;
   background: color-mix(in srgb, var(--color-raised) 60%, transparent);
 }
 #settings .seg button,
@@ -644,7 +648,7 @@
   min-height: 26px;
   padding: 3px 12px;
   border: 0;
-  border-radius: 7px;
+  border-radius: 10px;
   background: transparent;
   box-shadow: none;
   color: var(--color-dim);
@@ -698,7 +702,7 @@
   overflow: auto;
   padding: 4px;
   border: 1px solid var(--color-line);
-  border-radius: 10px;
+  border-radius: 18px;
   background: var(--color-panel);
   box-shadow:
     0 14px 40px rgba(0, 0, 0, 0.5),
@@ -709,7 +713,7 @@
 }
 #settings .fp-item {
   padding: 7px 10px;
-  border-radius: 6px;
+  border-radius: 10px;
   font-size: 14px;
   cursor: pointer;
   white-space: nowrap;
@@ -724,7 +728,7 @@
   color: var(--color-dim);
   font-size: 12.5px;
   border-block-end: 1px solid var(--color-line);
-  border-radius: 6px 6px 0 0;
+  border-radius: 10px 6px 0 0;
   margin-block-end: 4px;
 }
 #settings .fp-none {

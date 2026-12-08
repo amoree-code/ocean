@@ -85,7 +85,7 @@ globalThis.OceanSettingsUI = function createSettingsUI({
     // Theme: the shared core owns data.theme; keep it in step with the setting.
     const theme = S.settingValue(values, "appearance.theme");
     const letterCase = S.settingValue(values, "appearance.letterCase");
-    if ((core.data.letterCase || "upper") !== letterCase) {
+    if ((core.data.letterCase || "sentence") !== letterCase) {
       core.data.letterCase = letterCase;
       for (const m of core.mounts) m.last = "";
       core.refreshAll();
@@ -1518,7 +1518,7 @@ globalThis.OceanSettingsUI = function createSettingsUI({
       if (t !== S.settingValue(values, "appearance.theme"))
         setValue("appearance.theme", t);
       // The LETTERS chip in the footer changes the core; the setting follows it.
-      const c = core.data.letterCase === "sentence" ? "sentence" : "upper";
+      const c = core.data.letterCase === "upper" ? "upper" : "sentence";
       if (c !== S.settingValue(values, "appearance.letterCase"))
         setValue("appearance.letterCase", c);
     },

@@ -598,7 +598,7 @@ function renderUpper(m, rawLayout, edit, userTpls) {
         .map((d, i) => {
           const h = (d / dmax) * 44;
           const last = i === days.length - 1;
-          return `<rect x="${i * 16 + 2}" y="${52 - h}" width="11" height="${h}" fill="${last ? "var(--color-paper)" : "none"}" stroke="var(--color-paper)" stroke-width="1"/>`;
+          return `<rect x="${i * 16 + 2}" y="${52 - h}" width="11" height="${h}" rx="3" fill="var(--color-accent)" opacity="${last ? 1 : 0.4}"/>`;
         })
         .join("")}</svg>`
     : "";

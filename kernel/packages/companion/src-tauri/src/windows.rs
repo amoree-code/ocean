@@ -50,7 +50,7 @@ fn floating(app: &AppHandle, label: &str, page: &str, size: (f64, f64)) -> Optio
         .skip_taskbar(true)
         .visible(false)
         .focused(false)
-        .background_color(tauri::window::Color(13, 13, 13, 255))
+        .background_color(tauri::window::Color(26, 27, 30, 255))
         .build()
         .map_err(|e| crate::log::line(&format!("window {label}: {e}")))
         .ok()

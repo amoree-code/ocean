@@ -75,7 +75,7 @@ fn build(app: &AppHandle, size: (f64, f64)) -> Option<WebviewWindow> {
         .visible(false)
         .focused(false)
         .accept_first_mouse(true)
-        .background_color(tauri::window::Color(13, 13, 13, 255))
+        .background_color(tauri::window::Color(26, 27, 30, 255))
         .build()
         .map_err(|e| crate::log::line(&format!("window {WIDGET}: {e}")))
         .ok()

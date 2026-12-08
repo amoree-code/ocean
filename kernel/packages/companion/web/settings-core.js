@@ -150,7 +150,7 @@
       category: "appearance",
       section: "Theme",
       type: "choice",
-      default: "upper",
+      default: "sentence",
       options: [
         { value: "upper", label: "UPPERCASE" },
         { value: "sentence", label: "Sentence case" },

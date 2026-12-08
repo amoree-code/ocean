@@ -38,6 +38,9 @@ for (const file of readdirSync(join(here, "web")))
   copyFileSync(join(here, "web", file), join(out, file));
 for (const file of ["ui.js", "ui.css", "tokens.css", "risk.js", "actions.js"])
   copyFileSync(join(ui, "dist", file), join(out, file));
+mkdirSync(join(out, "fonts"), { recursive: true });
+for (const file of readdirSync(join(ui, "dist", "fonts")))
+  copyFileSync(join(ui, "dist", "fonts", file), join(out, "fonts", file));
 // The floating eye draws the default (ticks, DEVOPS) eye from the shared avatar set. As a
 // script, because the page's CSP allows no fetch of its own files and an <img> cannot animate.
 writeFileSync(

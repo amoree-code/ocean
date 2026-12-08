@@ -23,6 +23,12 @@ const SHARED_MS = 15000;
 
 module.exports = class OceanHome extends Plugin {
   async onload() {
+    this.fonts = FONTS.map(({ family, data, weight, unicodeRange }) => {
+      const bytes = Uint8Array.from(atob(data), (c) => c.charCodeAt(0));
+      const face = new FontFace(family, bytes, { weight, unicodeRange });
+      document.fonts.add(face);
+      return face;
+    });
     this.data = (await this.loadData()) || {};
     this.core = new OceanCore(
       {
@@ -106,6 +112,7 @@ module.exports = class OceanHome extends Plugin {
   }
 
   onunload() {
+    for (const face of this.fonts ?? []) document.fonts.delete(face);
     this.app.workspace.detachLeavesOfType(VIEW);
   }
 
