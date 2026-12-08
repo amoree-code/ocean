@@ -77,18 +77,7 @@ html.voice body {
   width: 54px;
   height: 54px;
   border-radius: 50%;
-  background:
-    radial-gradient(
-      ellipse 46% 26% at 40% 20%,
-      rgba(255, 255, 255, 0.55),
-      transparent 70%
-    ),
-    radial-gradient(
-      circle at 50% 100%,
-      var(--color-accent) 30%,
-      var(--color-primary) 55%,
-      #1c1440 80%
-    );
+  background: url("ocean.svg") center / cover;
 }
 .capsule textarea {
   flex: 1;

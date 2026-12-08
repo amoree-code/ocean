@@ -7,9 +7,9 @@ const source = (name) =>
   readFileSync(new URL(`../../ui/src/${name}`, import.meta.url), "utf8");
 
 const { renderHome, PAGES } = new Function(
-  "EYE",
-  `${source("risk.js")}\n${source("render.js")}\nreturn { renderHome, PAGES };`,
-)({});
+  "ORB",
+  `${source("risk.js")}\n${source("charts.js")}\n${source("render.js")}\nreturn { renderHome, PAGES };`,
+)('<svg class="ocean-orb" data-state="idle"></svg>');
 
 const model = {
   now: Date.parse("2026-12-08T09:00:00"),
@@ -59,4 +59,58 @@ test("Settings is offered only where the face has a settings panel", () => {
   assert.ok(
     !renderHome({ ...model, settings: false }).includes('data-lo="settings"'),
   );
+});
+
+const busyModel = {
+  ...model,
+  profiles: [
+    { name: "developer", description: "Writes code", skills: ["code-review"] },
+    { name: "researcher", description: "Finds sources" },
+    { name: '<x"y>', description: "<b>mine</b>" },
+  ],
+  runs: {
+    runs: [
+      {
+        profile: "researcher",
+        state: "completed",
+        startedAt: "2026-12-07T10:00:00",
+      },
+      {
+        profile: "researcher",
+        state: "completed",
+        startedAt: "2026-11-01T10:00:00",
+      },
+    ],
+  },
+  tasks: [{ state: "done", updatedMs: model.now, title: "t", id: "T-1" }],
+};
+
+test("Profiles shows the busiest one first picked, with only this week's runs", () => {
+  const html = renderHome({ ...busyModel, page: "profiles" });
+  assert.deepEqual(panels(html), ["profiles", "profile"]);
+  assert.match(html, /data-prof="researcher"[^>]*aria-pressed="true"/);
+  assert.ok(html.includes("Runs per day: 0, 0, 0, 0, 0, 1, 0"));
+  assert.ok(!html.includes("<b>mine</b>") && !html.includes('<x"y>'));
+});
+
+test("a clicked profile shows its own detail, and says when it has no runs", () => {
+  const html = renderHome({
+    ...busyModel,
+    page: "profiles",
+    profile: "developer",
+  });
+  assert.match(html, /data-prof="developer"[^>]*aria-pressed="true"/);
+  assert.ok(/No run in the last 7 days/i.test(html));
+  assert.ok(html.includes("<span>code-review</span>"));
+});
+
+test("Home draws the four charts from the model, and no invented numbers", () => {
+  const full = renderHome(busyModel);
+  for (const id of ["done", "mix", "spend", "busiest"])
+    assert.ok(panels(full).includes(id), id);
+  assert.ok(full.includes("Tasks done per day, 1 in 14 days"));
+  assert.ok(full.includes('data-prof="researcher"'));
+  const none = renderHome(model);
+  assert.ok(!none.includes('class="area"') && !none.includes('class="donut"'));
+  assert.ok(/Cost report unavailable/i.test(none));
 });

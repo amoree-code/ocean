@@ -1,5 +1,5 @@
 // Ocean Home core: everything both faces share (Obsidian plugin, Companion app).
-// The build prepends CSS, EYE and render.js; a face appends its shell (obsidian.js) or the
+// The build prepends CSS, ORB and render.js; a face appends its shell (obsidian.js) or the
 // browser bundle exports OceanCore. No host APIs are used here: the face passes `io`:
 //   io.request(path, method, body) -> Promise<{ ok, status, json }>   (status 0 = unreachable)
 //   io.save(data)                  -> Promise, persists { layout, templates, theme, cap, ... }
@@ -74,7 +74,7 @@ class OceanCore {
         this.api("/rules"),
         this.api("/pause"),
         this.api("/profiles"),
-        this.api("/runs"),
+        this.api("/runs?limit=500"),
         this.api("/schedule"),
         this.api("/day"),
       ]);
@@ -202,6 +202,7 @@ class OceanCore {
     return {
       ...(await this.model()),
       page: m.page,
+      profile: m.profile,
       theme: this.themeOf(),
       letterCase: this.data.letterCase === "upper" ? "upper" : "sentence",
       settings: typeof this.io.openSettings === "function",
@@ -244,6 +245,13 @@ class OceanCore {
     m.edit = null;
     m.last = "";
     m.root.textContent = "";
+    return this.refresh(m);
+  }
+
+  openProfile(m, name) {
+    m.profile = name;
+    if (m.page !== "profiles") return this.openPage(m, "profiles");
+    m.last = "";
     return this.refresh(m);
   }
 
@@ -547,6 +555,8 @@ class OceanCore {
   async onClick(e, m) {
     const nav = e.target.closest?.("[data-page]");
     if (nav) return this.openPage(m, nav.dataset.page);
+    const prof = !m.edit && e.target.closest?.("[data-prof]");
+    if (prof) return this.openProfile(m, prof.dataset.prof);
     const lo = e.target.closest?.("[data-lo]");
     if (lo) {
       const op = lo.dataset.lo,

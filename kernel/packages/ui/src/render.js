@@ -1,6 +1,6 @@
 // Ocean v3 Home renderer: pure function, model in, body markup out (English only).
 // The Obsidian plugin renders it into a shadow root; the Companion app can reuse it as is.
-// Globals injected by build.mjs: CSS (string), EYE (map name -> svg string).
+// Globals injected by build.mjs: CSS (string), ORB (the Ocean icon, an svg string).
 // Honesty: every panel tag comes from the model, LIVE only when its data really arrived.
 
 const esc = (s) =>
@@ -8,8 +8,8 @@ const esc = (s) =>
     /[&<>"]/g,
     (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c],
   );
-const eye = (k, s) => EYE[`${k}-${s}`] || "";
-const state = (s) => EYE[`st-${s}`] || "";
+const orb = (state = "idle") =>
+  ORB.replace('data-state="idle"', `data-state="${state}"`);
 const SYM = {
   active: "■",
   qa: "◧",
@@ -34,6 +34,10 @@ const PANELS = {
   runs: { name: "Running now", col: 0 },
   sched: { name: "Next in queue", col: 0 },
   kpi: { name: "At a glance", col: 1, span: 2 },
+  done: { name: "Work done", col: 1, span: 1 },
+  mix: { name: "Task mix", col: 1, span: 1 },
+  spend: { name: "Spend this week", col: 1, span: 1 },
+  busiest: { name: "Busiest profiles", col: 1, span: 1 },
   brief: { name: "Today", col: 1, span: 2, h: 240 },
   cost: { name: "Cost", col: 1, span: 1 },
   health: { name: "Health", col: 1, span: 1 },
@@ -263,7 +267,18 @@ const TEMPLATES = [
     name: "Focus",
     note: "Approvals, numbers and tasks",
     layout: fromSpec({
-      hide: ["sched", "voice", "handled", "profiles", "activity", "projects"],
+      hide: [
+        "sched",
+        "voice",
+        "handled",
+        "profiles",
+        "activity",
+        "projects",
+        "done",
+        "mix",
+        "spend",
+        "busiest",
+      ],
       span: { kpi: 2, tasks: 2 },
       h: { tasks: 380 },
       order: ["kpi", "tasks", "health", "cost"],
@@ -275,7 +290,18 @@ const TEMPLATES = [
     name: "Operator",
     note: "Queue, runs and actions side by side",
     layout: fromSpec({
-      hide: ["voice", "profiles", "cost", "projects", "activity", "brief"],
+      hide: [
+        "voice",
+        "profiles",
+        "cost",
+        "projects",
+        "activity",
+        "brief",
+        "done",
+        "mix",
+        "spend",
+        "busiest",
+      ],
       col: { handled: 0, rules: 0 },
       span: { kpi: 2, tasks: 2 },
       colW: [380, 260],
@@ -310,6 +336,10 @@ const TEMPLATES = [
         "handled",
         "rules",
         "profiles",
+        "done",
+        "mix",
+        "spend",
+        "busiest",
       ],
       span: { kpi: 2, tasks: 2 },
       colW: [300, 240],
@@ -369,19 +399,6 @@ const ago = (iso, now) => {
         ? `${Math.round(m / 60)}h`
         : `${Math.round(m / 1440)}d`;
 };
-const PROFILE_EYES = [
-  "rings",
-  "ticks",
-  "grid",
-  "bars",
-  "rays",
-  "dotted",
-  "dashed",
-  "compass",
-  "wireframe",
-];
-const SUFFIX = { wireframe: 48 };
-
 // Words that stay in capitals in sentence case.
 const KEEP_CAPS = new Set([
   "QA",
@@ -476,7 +493,7 @@ const PAGES = {
     label: "Profiles",
     sub: "The ways Ocean can work for you.",
     icon: '<circle cx="8" cy="5.5" r="2.7"/><path d="M3 13.5c.6-2.6 2.6-3.9 5-3.9s4.4 1.3 5 3.9"/>',
-    cols: [["profiles"]],
+    cols: [["profiles"], ["profile"]],
   },
   memory: {
     label: "Memory",
@@ -570,7 +587,7 @@ function renderUpper(m, rawLayout, edit, userTpls) {
           );
           const mm = String(Math.floor(el / 60)).padStart(2, "0"),
             ss = String(el % 60).padStart(2, "0");
-          return `<div class="rn ${k}"><div class="r1">${eye("rings", 24)}<b class="rt">${esc(r.label || r.workflowId || r.runId)}</b>${chip(k, k === "run" ? "RUNNING" : "WAITING")}<span class="m mono dim">${mm}:${ss} · ${money(r.costUsd)}</span></div>
+          return `<div class="rn ${k}"><div class="r1">${orb()}<b class="rt">${esc(r.label || r.workflowId || r.runId)}</b>${chip(k, k === "run" ? "RUNNING" : "WAITING")}<span class="m mono dim">${mm}:${ss} · ${money(r.costUsd)}</span></div>
 <div class="r2 mono dim"><span>${esc((r.profile || "").toUpperCase())}</span><span>${esc(r.reason || r.source || "")}</span></div></div>`;
         })
         .join("")
@@ -654,7 +671,7 @@ function renderUpper(m, rawLayout, edit, userTpls) {
   const clientRows = clients
     .map(
       (x) =>
-        `<div class="pr">${eye("rings", 16)}<span class="mono">${esc(x.key)}</span><span class="pbar"><i style="width:${Math.round((x.cost / cmax) * 100)}%"></i></span><span class="mono">${money(x.cost)}</span></div>`,
+        `<div class="pr">${orb()}<span class="mono">${esc(x.key)}</span><span class="pbar"><i style="width:${Math.round((x.cost / cmax) * 100)}%"></i></span><span class="mono">${money(x.cost)}</span></div>`,
     )
     .join("");
   const week = days.slice(-7).reduce((a, b) => a + b, 0);
@@ -851,12 +868,108 @@ ${on("health", "last") ? `<div${fa("health", "last", "guard mono")}><span class=
         .join("")
     : empty("No rule waiting for review");
   const profs = m.profiles || [];
+  const runList = m.runs?.runs || [];
+  const week7 = lastDays(now, 7);
+  const runTimes = (name) =>
+    runList
+      .filter((r) => r.profile === name)
+      .map((r) => Date.parse(r.startedAt))
+      .filter((at) => at >= week7[0][0]);
+  const used = profs
+    .map((p) => [p.name, runTimes(p.name).length])
+    .filter(([, count]) => count > 0)
+    .sort((a, b) => b[1] - a[1]);
+  const usedTotal = used.reduce((sum, [, count]) => sum + count, 0);
+  const picked =
+    profs.find((p) => p.name === m.profile) ||
+    profs.find((p) => p.name === used[0]?.[0]) ||
+    profs[0];
   const profTiles = profs
-    .map((p, i) => {
-      const k = PROFILE_EYES[i % PROFILE_EYES.length];
-      return `<div class="${m.activeProfile === p.name ? "on" : ""}">${eye(k, SUFFIX[k] || 48)}<span class="n ${m.activeProfile === p.name ? "" : "dim"}">${esc(p.name.toUpperCase())}</span></div>`;
-    })
+    .map(
+      (p) =>
+        `<button type="button" class="pt" data-prof="${esc(p.name)}" title="${esc(p.description || "")}"${page === "profiles" && p === picked ? ' aria-pressed="true"' : ""}>${profileIcon(p.name)}<span class="n">${esc(profileTitle(p.name))}</span>${page === "profiles" ? `<span class="d" dir="auto">${esc(p.description || "")}</span>` : ""}</button>`,
+    )
     .join("");
+  const chips = (items) =>
+    `<div class="chips">${items.map((x) => `<span>${esc(x)}</span>`).join("")}</div>`;
+  const detail = () => {
+    if (!picked) return empty("No profile found");
+    const times = runTimes(picked.name);
+    const can = [
+      ...new Set(
+        ["skills", "connectors", "mcp", "composio", "plugins", "tools"].flatMap(
+          (k) => picked[k] || [],
+        ),
+      ),
+    ];
+    const when = [...(picked.triggers || []), ...(picked.signals || [])];
+    const part = (title, body) =>
+      `<div class="pdp"><span class="mono dim">${title}</span>${body}</div>`;
+    return `<div class="pdh">${profileIcon(picked.name, "lg")}<div><b>${esc(profileTitle(picked.name))}</b><span class="dim" dir="auto">${esc(picked.description || "")}</span></div></div>${part(
+      "RUNS · 7 DAYS",
+      !m.runs
+        ? empty("The run ledger is not reachable")
+        : times.length
+          ? barChart(
+              countPerDay(times, week7),
+              dayLetters(week7),
+              "Runs per day",
+            )
+          : empty("No run in the last 7 days"),
+    )}${can.length ? part("WHAT IT CAN USE", chips(can)) : ""}${when.length ? part("PICKED AUTOMATICALLY FOR", chips(when)) : ""}`;
+  };
+
+  // charts
+  const days14 = lastDays(now, 14);
+  const closed = countPerDay(
+    t.filter((x) => x.state === "done").map((x) => x.updatedMs),
+    days14,
+  );
+  const closedTotal = closed.reduce((a, b) => a + b, 0);
+  const from = new Date(days14[0][0]).toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "short",
+  });
+  const doneChart = closedTotal
+    ? `<div class="chart">${areaChart(closed, `Tasks done per day, ${closedTotal} in 14 days`)}<div class="cx mono dim"><span>${from.toUpperCase()}</span><span>TODAY · ${closed[13]}</span></div></div>`
+    : empty("No task done in the last 14 days");
+  const mix = [
+    ["active", n("active"), "var(--color-accent)"],
+    ["in QA", n("in-qa"), "var(--color-status-ok)"],
+    ["to do", n("todo"), "var(--color-status-warn)"],
+    ["waiting", n("paused", "blocked"), "var(--color-signal-red)"],
+    ["done", n("done"), "var(--color-faint)"],
+  ];
+  const mixTotal = mix.reduce((sum, x) => sum + x[1], 0);
+  const mixChart = mixTotal
+    ? `<div class="chart">${donutChart(mix, mixTotal, `${mixTotal} tasks by status`)}</div>`
+    : empty("No tasks found in the vault");
+  const spendDays = (c?.days || []).slice(-7);
+  const spendChart = spendDays.length
+    ? `<div class="chart">${barChart(
+        spendDays.map((d) => d.cost),
+        spendDays.map(
+          (d) => WEEKDAY[new Date(`${d.key}T00:00:00`).getDay()] ?? "",
+        ),
+        "Spend per day",
+        money,
+      )}<div class="cx mono dim"><span>LAST 7 DAYS</span><span>${money(week)}</span></div></div>`
+    : empty(m.costPending ? "Loading cost report…" : "Cost report unavailable");
+  const busiestChart = usedTotal
+    ? `<div class="chart">${used
+        .slice(0, 4)
+        .map(([name, count]) => {
+          const pct = Math.round((count / usedTotal) * 100);
+          return `<button type="button" class="busy" data-prof="${esc(name)}" title="${esc(profileTitle(name))} · ${count} runs">${profileIcon(name, "sm")}<span class="pbar"><i style="width:${pct}%"></i></span><span class="mono">${pct}%</span></button>`;
+        })
+        .join(
+          "",
+        )}<div class="cx mono dim"><span>RUNS · 7 DAYS</span><span>${usedTotal}</span></div></div>`
+    : empty(
+        m.runs
+          ? "No run under a profile in the last 7 days"
+          : "The run ledger is not reachable",
+      );
 
   // ---- assemble: every panel is data, the layout decides where it goes ----
   const S = {
@@ -892,6 +1005,25 @@ ${on("health", "last") ? `<div${fa("health", "last", "guard mono")}><span class=
       inner: kpi || empty("All tiles are hidden"),
       bodyCls: "kv",
       style: `--kc:${Math.max(1, kpiTiles.length)};--k3:${clamp(kpiTiles.length, 1, 3)};--k2:${clamp(kpiTiles.length, 1, 2)}`,
+    },
+    done: {
+      n: "·",
+      title: "WORK DONE · 14 DAYS",
+      tag: LIVE,
+      inner: doneChart,
+    },
+    mix: { n: "·", title: "TASK MIX", tag: LIVE, inner: mixChart },
+    spend: {
+      n: "·",
+      title: "SPEND THIS WEEK",
+      tag: spendDays.length ? LIVE : m.costPending ? LOADING : NOTWIRED,
+      inner: spendChart,
+    },
+    busiest: {
+      n: "·",
+      title: "BUSIEST PROFILES",
+      tag: live(m.runs),
+      inner: busiestChart,
     },
     brief: {
       n: "·",
@@ -939,7 +1071,7 @@ ${on("health", "last") ? `<div${fa("health", "last", "guard mono")}><span class=
       key: "activity",
     },
     hero: {
-      bare: `<div class="hero">${state(need.length ? "needs-you" : "idle")}<div><div class="mono ${need.length ? "red" : "dim"}">${need.length ? "▲ NEEDS YOU" : "◌ IDLE"}</div><div class="mono dim" style="margin-top:3px">PROFILES ${profs.length}</div></div></div>`,
+      bare: `<div class="hero">${orb(need.length ? "needs-you" : "idle")}<div><div class="mono ${need.length ? "red" : "dim"}">${need.length ? "▲ NEEDS YOU" : "◌ IDLE"}</div><div class="mono dim" style="margin-top:3px">PROFILES ${profs.length}</div></div></div>`,
     },
     voice: {
       bare: `<div class="frame" style="flex:none"><div class="vrow mono dim"><span>VOICE MODE</span><span>${PLANNED}</span></div></div>`,
@@ -966,10 +1098,17 @@ ${on("health", "last") ? `<div${fa("health", "last", "guard mono")}><span class=
       key: "profiles",
       bodyCls: "prof",
     },
+    // Only on the Profiles page, beside the list.
+    profile: {
+      n: "·",
+      title: "PROFILE",
+      inner: detail(),
+      key: "profile",
+    },
   };
   const box = (id, row, idx = 0) => {
     const s = S[id],
-      q = L.p[id];
+      q = L.p[id] || {};
     // Other pages ignore the sizes stored for Home.
     const sized = home && q.h > 0 && !row;
     const left = q.col === 2 || (row && idx === 1);
@@ -1035,7 +1174,7 @@ ${on("health", "last") ? `<div${fa("health", "last", "guard mono")}><span class=
   const gear = `<circle cx="8" cy="8" r="2.2"/><circle cx="8" cy="8" r="4.6"/><path d="M8 1.2v1.6M8 13.2v1.6M1.2 8h1.6M13.2 8h1.6M3.2 3.2l1.1 1.1M11.7 11.7l1.1 1.1M3.2 12.8l1.1-1.1M11.7 4.3l1.1-1.1"/>`;
   const navItem = (attrs, paths, label, badge = "") =>
     `<button type="button" class="ni" ${attrs}>${icon(paths)}<span class="nl">${label}</span>${badge}</button>`;
-  const nav = `<nav class="nav" aria-label="Ocean"><div class="brand">${state(need.length ? "needs-you" : "idle")}<b class="nl">Ocean</b></div>${Object.entries(
+  const nav = `<nav class="nav" aria-label="Ocean"><div class="brand">${orb(need.length ? "needs-you" : "idle")}<b class="nl">Ocean</b></div>${Object.entries(
     PAGES,
   )
     .map(([id, p]) =>
@@ -1084,7 +1223,7 @@ ${on("health", "last") ? `<div${fa("health", "last", "guard mono")}><span class=
 <div class="top"><div class="who"><div class="mono dim">${dateStr} · OCEAN · ${m.status ? "CONNECTED" : "OFFLINE"}</div><h1>${title}</h1><div class="dim">${subtitle}</div></div>
 ${home ? `<div class="strip mono">${strip}</div>` : ""}${acts}</div>
 ${tb}
-<div class="main${home ? "" : ` page n${columns.length}`}"${home ? ` style="${cw}"` : ""}>
+<div class="main${home ? "" : ` page n${columns.length} on-${page}`}"${home ? ` style="${cw}"` : ""}>
 ${columns.join("\n")}
 ${ed ? `<div class="cdiv" data-c="0" title="Drag to change the left column width"></div><div class="cdiv r" data-c="1" title="Drag to change the right column width"></div>` : ""}
 </div>
