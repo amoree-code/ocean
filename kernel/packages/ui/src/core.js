@@ -7,6 +7,7 @@
 //   io.openLink(target)               open a task or note path
 //   io.isLight()                      true when the host is in a light theme ("auto" follows it)
 //   io.local(now)                     optional: { tasks, projectCount, activity } from the vault
+//   io.files                          optional: true adds the Files page (the owner's vault)
 //   io.openSettings()                 optional: the face has a settings panel (adds Settings to the side nav)
 //   io.settingsTitle()                optional: tooltip for Settings, e.g. with its shortcut
 // Rules: no token here; the face holds it. Dashboards read the local API; no logic in the UI.
@@ -149,6 +150,8 @@ class OceanCore {
     const m = { host, shadow, root, last: "", seq: 0 };
     this.applyTheme(m);
     shadow.addEventListener("click", (e) => this.onClick(e, m));
+    shadow.addEventListener("input", (e) => vaultInput(this, m, e));
+    shadow.addEventListener("keydown", (e) => vaultKey(this, m, e));
     shadow.addEventListener("pointerdown", (e) => this.onDown(e, m));
     shadow.addEventListener("dblclick", (e) => {
       const z = e.target.closest?.(".rz");
@@ -205,6 +208,8 @@ class OceanCore {
       profile: m.profile,
       theme: this.themeOf(),
       letterCase: this.data.letterCase === "upper" ? "upper" : "sentence",
+      files: !!this.io.files,
+      vault: m.vault,
       settings: typeof this.io.openSettings === "function",
       settingsTitle: this.io.settingsTitle?.() || "Settings",
     };
@@ -245,6 +250,7 @@ class OceanCore {
     m.edit = null;
     m.last = "";
     m.root.textContent = "";
+    if (page === "files") vaultOpenPage(this, m);
     return this.refresh(m);
   }
 
@@ -256,10 +262,11 @@ class OceanCore {
   }
 
   // Re-render only when the markup changed, and keep every panel's scroll position.
-  paint(m, html) {
+  paint(m, html, force = false) {
     if (html === m.last) return;
-    // Never repaint under a drag or while a template name is being typed.
-    if (m.drag || m.shadow.activeElement?.tagName === "INPUT") return;
+    // Never repaint under a drag or while something is being typed.
+    const typing = /^(INPUT|TEXTAREA)$/.test(m.shadow.activeElement?.tagName);
+    if (m.drag || (typing && !force)) return;
     const keep = {};
     m.root.querySelectorAll("[data-k]").forEach((e) => {
       keep[e.dataset.k] = [e.scrollTop, e.scrollLeft];
@@ -267,6 +274,9 @@ class OceanCore {
     const cols = [...m.root.querySelectorAll(".main,.col")].map(
       (e) => e.scrollTop,
     );
+    // A forced repaint (the vault's own) keeps the caret where it was.
+    const at = typing ? m.shadow.activeElement : null;
+    const caret = at && [at.selectionStart, at.selectionEnd, at.scrollTop];
     m.root.innerHTML = html;
     m.last = html;
     m.root.querySelectorAll("[data-k]").forEach((e) => {
@@ -279,6 +289,12 @@ class OceanCore {
     [...m.root.querySelectorAll(".main,.col")].forEach((e, i) => {
       if (cols[i]) e.scrollTop = cols[i];
     });
+    const next = at && m.root.querySelector(`.${at.classList[0]}`);
+    if (next) {
+      next.focus();
+      next.setSelectionRange(caret[0], caret[1]);
+      next.scrollTop = caret[2];
+    }
   }
 
   async refresh(m) {
@@ -325,7 +341,7 @@ class OceanCore {
     }
   }
 
-  async paintNow(m) {
+  async paintNow(m, force) {
     if (!m.host.isConnected) return;
     try {
       this.paint(
@@ -336,6 +352,7 @@ class OceanCore {
           m.edit,
           this.data.templates,
         ),
+        force,
       );
     } catch (e) {
       console.error("ocean-home", e);
@@ -555,6 +572,8 @@ class OceanCore {
   async onClick(e, m) {
     const nav = e.target.closest?.("[data-page]");
     if (nav) return this.openPage(m, nav.dataset.page);
+    const vault = e.target.closest?.("[data-vault]");
+    if (vault) return vaultAct(this, m, vault.dataset.vault, vault.dataset.arg);
     const prof = !m.edit && e.target.closest?.("[data-prof]");
     if (prof) return this.openProfile(m, prof.dataset.prof);
     const lo = e.target.closest?.("[data-lo]");

@@ -57,6 +57,7 @@ const showBanner = (state) => {
       openLink: (target) => log(`openLink not wired: ${target}`),
       isLight: () => matchMedia("(prefers-color-scheme: light)").matches,
       local: () => overview,
+      files: true,
       openSettings: () => settingsUI?.toggle(),
       settingsTitle: () => settingsUI?.gearTitle(),
     },

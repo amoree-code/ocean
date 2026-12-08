@@ -8,7 +8,7 @@ const source = (name) =>
 
 const { renderHome, PAGES } = new Function(
   "ORB",
-  `${source("risk.js")}\n${source("charts.js")}\n${source("render.js")}\nreturn { renderHome, PAGES };`,
+  `${source("risk.js")}\n${source("charts.js")}\n${source("vault.js")}\n${source("render.js")}\nreturn { renderHome, PAGES };`,
 )('<svg class="ocean-orb" data-state="idle"></svg>');
 
 const model = {
@@ -25,7 +25,7 @@ const panels = (html) =>
 
 test("every page is in the side nav and marks itself current", () => {
   for (const page of Object.keys(PAGES)) {
-    const html = renderHome({ ...model, page });
+    const html = renderHome({ ...model, files: true, page });
     for (const id of Object.keys(PAGES))
       assert.ok(html.includes(`data-page="${id}"`), `${page}: no ${id} entry`);
     assert.equal(html.match(/aria-current="page"/g).length, 1);
@@ -113,4 +113,41 @@ test("Home draws the four charts from the model, and no invented numbers", () =>
   const none = renderHome(model);
   assert.ok(!none.includes('class="area"') && !none.includes('class="donut"'));
   assert.ok(/Cost report unavailable/i.test(none));
+});
+
+test("Files is offered only where the face has a vault", () => {
+  assert.ok(!renderHome(model).includes('data-page="files"'));
+  assert.ok(!renderHome({ ...model, page: "files" }).includes('class="vault"'));
+  assert.ok(
+    renderHome({ ...model, files: true }).includes('data-page="files"'),
+  );
+});
+
+test("the vault escapes notes and never changes their case", () => {
+  const content = '---\ntype: MEETING\n---\n# <img onerror="x">\nNASA PLAN\n';
+  const vault = {
+    dir: "",
+    list: { folders: ["<b>"], files: ["API NOTES.md"] },
+    file: { path: "API NOTES.md", content, updated: "2026-12-08T09:00:00Z" },
+    draft: content,
+    mode: "read",
+  };
+  const html = renderHome({
+    ...model,
+    files: true,
+    page: "files",
+    letterCase: "sentence",
+    vault,
+  });
+  assert.ok(html.includes("NASA PLAN") && html.includes("API NOTES.md"));
+  assert.ok(html.includes("MEETING"));
+  assert.ok(!html.includes("<img") && !html.includes("<b></span>"));
+  const editing = renderHome({
+    ...model,
+    files: true,
+    page: "files",
+    vault: { ...vault, mode: "edit", draft: `${content}more` },
+  });
+  assert.ok(editing.includes("</textarea>") && editing.includes("Not saved"));
+  assert.ok(!editing.includes("<img"));
 });
