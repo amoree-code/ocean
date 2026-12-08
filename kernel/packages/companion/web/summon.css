@@ -1,0 +1,184 @@
+/* A summon (T-355): the glow over the screen, and the bar that rises from its bottom edge. The
+   summon window and the voice bar share the bar's look. All windows here are see-through. */
+html.glow-page,
+html.glow-page body,
+html.summon-page,
+html.summon-page body,
+html.voice,
+html.voice body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: transparent;
+}
+
+/* The glow: a violet wash from the bottom and a lit edge. */
+.veil,
+.edge {
+  position: fixed;
+  inset: 0;
+}
+.veil {
+  background: radial-gradient(
+    70% 60% at 50% 100%,
+    color-mix(in srgb, var(--color-primary) 38%, transparent),
+    rgba(3, 10, 18, 0.2)
+  );
+}
+.edge {
+  box-shadow:
+    inset 0 0 0 2px var(--color-accent),
+    inset 0 0 60px 12px
+    color-mix(in srgb, var(--color-primary) 55%, transparent),
+    inset 0 0 160px 40px
+    color-mix(in srgb, var(--color-status-ok) 22%, transparent);
+}
+
+/* The bar sits at the bottom of its window; what Ocean says grows above it. */
+html.summon-page body,
+html.voice body {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 10px;
+  border: 0;
+  border-radius: 0;
+  padding: 12px;
+}
+.panel,
+.capsule {
+  background: var(--color-panel);
+  border: 1px solid
+    color-mix(in srgb, var(--color-accent) 35%, var(--color-line));
+  box-shadow: 0 8px 24px -10px
+    color-mix(in srgb, var(--color-primary) 80%, transparent);
+}
+.panel {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--radius-card);
+  padding: 14px 20px;
+  font-size: 14px;
+}
+.capsule {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 72px;
+  box-sizing: border-box;
+  border-radius: var(--radius-pill);
+  padding: 8px 14px 8px 10px;
+}
+.orb {
+  flex: none;
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  background:
+    radial-gradient(
+      ellipse 46% 26% at 40% 20%,
+      rgba(255, 255, 255, 0.55),
+      transparent 70%
+    ),
+    radial-gradient(
+      circle at 50% 100%,
+      var(--color-accent) 30%,
+      var(--color-primary) 55%,
+      #1c1440 80%
+    );
+}
+.capsule textarea {
+  flex: 1;
+  min-width: 0;
+  height: 28px;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  padding: 2px 0;
+  font-size: 18px;
+  line-height: 24px;
+}
+.capsule:focus-within {
+  border-color: var(--color-accent);
+}
+
+/* Voice: what was heard over what is being said. */
+.capsule .said {
+  flex: 1;
+  min-width: 0;
+}
+.capsule .talk-say {
+  max-height: 118px;
+  overflow-y: auto;
+  font-size: 17px;
+}
+.eq {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  height: 30px;
+}
+.eq i {
+  width: 3px;
+  height: 30%;
+  border-radius: 3px;
+  background: linear-gradient(var(--color-accent), var(--color-status-ok));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.reduce-motion) .veil {
+    animation: summon-fade 0.6s ease-out both;
+  }
+  html:not(.reduce-motion) .edge {
+    animation:
+      summon-sweep 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both,
+      summon-breathe 2.6s ease-in-out 0.9s infinite;
+  }
+  html:not(.reduce-motion) body.rise .capsule {
+    animation: summon-rise 0.5s cubic-bezier(0.2, 0.9, 0.2, 1.15) both;
+  }
+  html:not(.reduce-motion) .eq i {
+    animation: summon-eq 1s ease-in-out infinite;
+  }
+  html:not(.reduce-motion) .eq i:nth-child(3n) {
+    animation-delay: -0.4s;
+  }
+  html:not(.reduce-motion) .eq i:nth-child(3n + 1) {
+    animation-delay: -0.7s;
+  }
+}
+@keyframes summon-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes summon-sweep {
+  from {
+    clip-path: circle(0% at 50% 100%);
+    opacity: 0;
+  }
+  to {
+    clip-path: circle(140% at 50% 100%);
+    opacity: 1;
+  }
+}
+@keyframes summon-breathe {
+  50% {
+    filter: brightness(1.35);
+  }
+}
+@keyframes summon-rise {
+  from {
+    transform: translateY(90px) scale(0.3, 1);
+    opacity: 0;
+  }
+}
+@keyframes summon-eq {
+  50% {
+    height: 100%;
+  }
+}

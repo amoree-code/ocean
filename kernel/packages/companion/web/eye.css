@@ -258,14 +258,6 @@ html.pop-page body {
   white-space: nowrap;
   text-overflow: ellipsis;
 }
-.talk-body {
-  overflow-y: auto;
-  margin: 4px 0;
-}
-.talk-hint {
-  font-size: 11px;
-  align-self: center;
-}
 .talk-say {
   font-size: 14px;
   line-height: 1.45;
