@@ -461,8 +461,13 @@ fn push_to_talk(app: &AppHandle, down: bool) {
     if down {
         // The eye stops talking when you start.
         speech::silence(app);
-        if let Err(e) = voice.start(app) {
-            log::line(&format!("voice: {e}"));
+        match voice.start(app) {
+            // The voice bar comes up as soon as the keys are down, as it does for the name.
+            Ok(()) if talk_direct(&app.state::<settings::Settings>().values()) => {
+                let _ = app.emit("voice-wake", ());
+            }
+            Ok(()) => {}
+            Err(e) => log::line(&format!("voice: {e}")),
         }
         return;
     }

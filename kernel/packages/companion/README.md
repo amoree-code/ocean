@@ -143,11 +143,12 @@ UI polish in the same change:
 
 ## What S6 adds (summon bar, approvals, fixture)
 
-- Summon bar (`web/summon.html`, global `Control+Option+K`): a frameless window centred on the
-  screen. Enter sends the text to `POST /ask`; the service answers 428 with the profile and why,
+- Summon bar (`web/summon.html`, global `Control+Option+K`): a bar at the bottom of the screen
+  the pointer is on, with a click-through glow around that screen (`web/glow.html`). The voice
+  bar (talk keys or the wake word) looks the same and comes with the same glow. Enter sends the text to `POST /ask`; the service answers 428 with the profile and why,
   and the bar shows that with Run and Cancel. Run resends with `approved: true` and the same
   profile. `/ask` waits for the whole run, so the hub gives it a 16-minute timeout. Esc or a click
-  in another app closes the bar.
+  outside closes the bar.
 - Approval card (`web/card.html`): always on top, on every Space, beside the eye (top-right
   under the menu bar when the eye is off). One queue item at a time with its risks and profile; Approve,
   Reject, Next, Open Ocean. Items that cannot be undone, move money, have a new recipient or low

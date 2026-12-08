@@ -333,7 +333,7 @@
     "New recipient": "مستلم جديد",
     "Low confidence": "ثقة واطية",
     "Ocean is not reachable": "ما گدرنا نوصل لـ Ocean",
-    "ASK OCEAN": "اطلب من Ocean",
+    Done: "تم",
     Close: "سدّ",
     "Ask or tell Ocean. Enter sends, Esc closes.":
       "اسأل Ocean أو گله شنو يسوي. زر الإدخال يرسل، والهروب يسد.",

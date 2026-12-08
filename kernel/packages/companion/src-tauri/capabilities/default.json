@@ -1,8 +1,8 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "The dashboard, the summon bar, the approval card, the eye and its popover, the desktop widget: core events and commands only. Shortcuts, tray, notifications and the API live in Rust; the notification plugin's own page script only asks whether permission is granted. The eye may start a window drag (it moves only itself).",
-  "windows": ["main", "summon", "card", "eye", "eyepop", "widget"],
+  "description": "The dashboard, the summon bar, the approval card, the eye and its popover, the summon glow, the desktop widget: core events and commands only. Shortcuts, tray, notifications and the API live in Rust; the notification plugin's own page script only asks whether permission is granted. The eye may start a window drag (it moves only itself).",
+  "windows": ["main", "summon", "card", "eye", "eyepop", "widget", "glow"],
   "permissions": [
     "core:default",
     "core:window:allow-start-dragging",

@@ -47,18 +47,6 @@
 
   function render() {
     document.body.replaceChildren();
-    const head = el(
-      "div",
-      { className: "row" },
-      el("span", { className: "mono dim grow", textContent: T("ASK OCEAN") }),
-      aiButton(),
-      el("button", {
-        className: "icon",
-        textContent: "✕",
-        title: T("Close"),
-        onclick: hide,
-      }),
-    );
     input = el("textarea", {
       placeholder: T("Ask or tell Ocean. Enter sends, Esc closes."),
       value: prompt,
@@ -74,7 +62,23 @@
         talk();
       }
     });
-    document.body.append(head, input, status());
+    const capsule = el(
+      "div",
+      { className: "capsule" },
+      el("span", { className: "orb" }),
+      input,
+      aiButton(),
+      el("button", {
+        className: "icon",
+        textContent: "✕",
+        title: T("Close"),
+        onclick: hide,
+      }),
+    );
+    // Nothing to say yet: the bar stands alone.
+    if (state.kind !== "idle")
+      document.body.append(el("div", { className: "panel" }, status()));
+    document.body.append(capsule);
     if (!input.disabled && !waiting()) input.focus();
   }
 
@@ -306,6 +310,13 @@
   window.addEventListener("blur", () => {
     if (!waiting()) hide();
   });
+  // The window is taller than the bar: a click on the empty part is a click outside.
+  document.addEventListener("pointerdown", (e) => {
+    const outside = [document.body, document.documentElement].includes(
+      e.target,
+    );
+    if (outside && !waiting()) hide();
+  });
   window.addEventListener("focus", () => {
     input?.focus();
     // The eye's menu may have changed the AI since the bar was last open.
@@ -327,6 +338,14 @@
     .then(async () => {
       render();
       loadProviders();
+      // The bar rises each time it is called.
+      await U.listen("summon-visible", (event) => {
+        document.body.classList.remove("rise");
+        if (!event.payload) return;
+        void document.body.offsetWidth;
+        document.body.classList.add("rise");
+      });
+      document.body.classList.add("rise");
       await U.listen("summon-prefill", (event) => prefill(event.payload));
       prefill(await U.invoke("window_payload", { label: "summon" }));
     })

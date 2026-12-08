@@ -100,7 +100,7 @@ pub fn popover_size(mode: &str) -> (f64, f64) {
     match mode {
         "panel" => (360.0, 440.0),
         "bubble" => (300.0, 112.0),
-        "talk" => (340.0, 196.0),
+        "talk" => (760.0, 300.0),
         _ => (300.0, 168.0),
     }
 }
@@ -139,6 +139,8 @@ struct Inner {
     corner: Option<String>,
     show_in_fullscreen: bool,
     hidden_until: Option<Instant>,
+    /// The popover is the voice bar (T-355): the screen glows while it is up.
+    talking: bool,
     /// The page asked to hide while idle (setting "hide while idle").
     idle_hidden: bool,
     pending: std::collections::HashMap<String, Value>,
@@ -245,7 +247,7 @@ fn build_popover(app: &AppHandle) -> Option<WebviewWindow> {
 /// joins every Space; showing in a full-screen app's Space also needs the auxiliary flag, which
 /// Tauri does not expose (plan 5.5), so it is set on the NSWindow directly.
 #[cfg(target_os = "macos")]
-fn set_fullscreen_aux(window: &WebviewWindow, on: bool) {
+pub(crate) fn set_fullscreen_aux(window: &WebviewWindow, on: bool) {
     use objc2_app_kit::{NSWindow, NSWindowCollectionBehavior};
     let target = window.clone();
     let _ = window.run_on_main_thread(move || {
@@ -263,7 +265,7 @@ fn set_fullscreen_aux(window: &WebviewWindow, on: bool) {
 }
 
 #[cfg(not(target_os = "macos"))]
-fn set_fullscreen_aux(_window: &WebviewWindow, _on: bool) {}
+pub(crate) fn set_fullscreen_aux(_window: &WebviewWindow, _on: bool) {}
 
 fn place_eye(app: &AppHandle, window: &WebviewWindow, side: f64, corner: &str) {
     let Some(area) = work_area(window) else {
@@ -376,7 +378,9 @@ pub fn hide_for(app: &AppHandle, duration: Duration) {
 /// The eye moved (a drag, or a set_position). Once it has been still for a moment it snaps to
 /// an edge it was dropped near and the place is saved.
 pub fn moved(app: &AppHandle) {
-    hide_popover(app);
+    if !talking(app) {
+        hide_popover(app);
+    }
     let presence = app.state::<Presence>();
     let ticket = presence.moves.fetch_add(1, Ordering::SeqCst) + 1;
     let app = app.clone();
@@ -424,10 +428,27 @@ pub fn place_beside_eye(app: &AppHandle, window: &WebviewWindow, size: (f64, f64
     true
 }
 
-/// Opens the popover beside the eye in `mode` (peek, panel or bubble) with `payload`. Only the
-/// panel takes the keyboard: a peek or a bubble never steals focus from the app in front.
+/// Whether the voice bar is up.
+pub fn talking(app: &AppHandle) -> bool {
+    lock(&app.state::<Presence>().inner).talking
+}
+
+/// The popover was hidden, whatever it was showing.
+pub fn closed(app: &AppHandle) {
+    lock(&app.state::<Presence>().inner).talking = false;
+}
+
+/// Opens the popover in `mode` (peek, panel, bubble or talk) with `payload`. Peek, panel and
+/// bubble sit beside the eye. Talk is the voice bar at the bottom of the pointer's screen, and
+/// it stays on that screen for as long as it is up. Only the panel takes the keyboard: the
+/// others never steal focus from the app in front.
 pub fn show_popover(app: &AppHandle, mode: &str, payload: Value) {
-    if visible_eye(app).is_none() {
+    let talk = mode == "talk";
+    if !talk && visible_eye(app).is_none() {
+        // A note that has nowhere to show still ends the voice bar it was replacing.
+        if talking(app) {
+            hide_popover(app);
+        }
         return;
     }
     let Some(window) = build_popover(app) else {
@@ -437,13 +458,22 @@ pub fn show_popover(app: &AppHandle, mode: &str, payload: Value) {
     set_fullscreen_aux(&window, aux);
     let size = popover_size(mode);
     let _ = window.set_size(LogicalSize::new(size.0, size.1));
-    place_beside_eye(app, &window, size);
-    let message = serde_json::json!({ "mode": mode, "payload": payload });
+    let fresh = talk && !talking(app);
+    lock(&app.state::<Presence>().inner).talking = talk;
+    if fresh {
+        crate::windows::place_summoned(app, &window, size, aux);
+    } else if !talk {
+        place_beside_eye(app, &window, size);
+    }
+    let message = serde_json::json!({ "mode": mode, "payload": payload, "fresh": fresh });
     app.state::<Presence>().put(POPOVER, message.clone());
     let _ = window.emit("eyepop", message);
     let _ = window.show();
     if mode == "panel" {
         let _ = window.set_focus();
+    }
+    if !talk {
+        crate::windows::settle_glow(app);
     }
 }
 
@@ -491,6 +521,8 @@ pub fn hide_popover(app: &AppHandle) {
     if let Some(window) = app.get_webview_window(POPOVER) {
         let _ = window.hide();
     }
+    closed(app);
+    crate::windows::settle_glow(app);
 }
 
 #[cfg(test)]

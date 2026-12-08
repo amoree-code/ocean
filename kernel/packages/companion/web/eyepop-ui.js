@@ -313,15 +313,9 @@
         }),
       );
     buttons.append(
-      // In a voice session: how to finish it by voice.
-      el("span", {
-        className: "grow talk-hint dim",
-        textContent: b.hint || "",
-      }),
       el("button", {
-        className: "icon",
-        textContent: "✕",
-        title: T("Close"),
+        className: "primary",
+        textContent: T("Done"),
         onclick: () => {
           // Closing the conversation also ends a voice session: the microphone goes quiet.
           invoke("speech_stop");
@@ -330,14 +324,28 @@
         },
       }),
     );
+    // Listening or thinking: the bars move until there is something to read.
+    const waiting = !b.say && !b.error;
     document.body.append(
-      el("div", {
-        className: "talk-heard dim",
-        textContent: b.heard || "",
-        dir: "auto",
-      }),
-      el("div", { className: "talk-body grow" }, said),
-      buttons,
+      el(
+        "div",
+        { className: "capsule" },
+        el("span", { className: "orb" }),
+        el(
+          "div",
+          { className: "said" },
+          el("div", {
+            className: "talk-heard dim",
+            textContent: b.heard || b.hint || "",
+            dir: "auto",
+          }),
+          said,
+        ),
+        waiting
+          ? el("div", { className: "eq" }, ...[...Array(14)].map(() => el("i")))
+          : null,
+        buttons,
+      ),
     );
   }
 
@@ -345,6 +353,7 @@
     const input = document.activeElement?.tagName === "INPUT";
     document.body.replaceChildren();
     document.body.className = "";
+    document.documentElement.classList.toggle("voice", mode === "talk");
     if (mode === "panel") renderPanel();
     else if (mode === "bubble") renderBubble();
     else if (mode === "talk") renderTalk();
@@ -357,6 +366,8 @@
     payload = message?.payload ?? null;
     clearTimeout(bubbleTimer);
     render();
+    // The voice bar rises once, not on every line of the answer.
+    if (message?.fresh) document.body.classList.add("rise");
     if (mode === "bubble" || mode === "talk") {
       const ms = Number(payload?.ms) || 8000;
       const later = () => {
