@@ -23,6 +23,7 @@ jobs:
       code: ${{ steps.scope.outputs.code }}
       os: ${{ steps.scope.outputs.os }}
       docker: ${{ steps.scope.outputs.docker }}
+      install: ${{ steps.scope.outputs.install }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -32,6 +33,8 @@ jobs:
           EVENT: ${{ github.event_name }}
           BEFORE: ${{ github.event.before }}
           FULL: ${{ contains(github.event.pull_request.labels.*.name, 'full-ci') }}
+          BASE: ${{ github.base_ref }}
+          HEAD_REF: ${{ github.head_ref }}
         run: sh .github/scripts/ci-scope.sh | tee -a "$GITHUB_OUTPUT"
 
   # The one-off checks, once, on every change: they take seconds and need no test run.
@@ -83,7 +86,7 @@ jobs:
     # T-308: the packed tarball on a clean Linux at the minimum Node, with no compiler toolchain.
     # Runs beside the gate, not after it: it builds its own tree and needs nothing from it.
     needs: changes
-    if: needs.changes.outputs.code == 'true'
+    if: needs.changes.outputs.install == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

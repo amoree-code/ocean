@@ -6,8 +6,13 @@
 #            touches OS-specific code, dependencies, scripts or CI, or carries the `full-ci`
 #            label. After a merge to main: macOS and Windows (Ubuntu already ran on the PR).
 #   docker - the image is built: the Dockerfile or a dependency manifest changed.
+#   install - the packed tarball is installed on a clean Linux.
+# A PR into `development` is the fast lane: Ubuntu tests only, no image, no install smoke.
+# The release PR (development into main) runs everything. `full-ci` brings macOS, Windows and
+# the install smoke back on any PR.
 # Inputs (env): EVENT (github.event_name), BEFORE (push: github.event.before), FULL ("true"
-# when the PR has the full-ci label). Run from the repo root.
+# when the PR has the full-ci label), BASE and HEAD_REF (the PR's branches). Run from the
+# repo root.
 set -eu
 
 all='["ubuntu-latest","macos-latest","windows-latest"]'
@@ -19,7 +24,7 @@ else
 fi
 # An unknown base (a new branch, a force push, a shallow history) runs everything.
 if ! files=$(git diff --name-only "$from" HEAD -- 2>/dev/null); then
-  printf 'code=true\nos=%s\ndocker=true\n' "$all"
+  printf 'code=true\nos=%s\ndocker=true\ninstall=true\n' "$all"
   echo "scope: base unknown, running everything" >&2
   exit 0
 fi
@@ -61,4 +66,13 @@ else
   os='["macos-latest","windows-latest"]'
 fi
 
-printf 'code=%s\nos=%s\ndocker=%s\n' "$code" "$os" "$docker"
+install=$code
+if [ "$EVENT" = "pull_request" ]; then
+  if [ "${BASE:-}" = "main" ] && [ "${HEAD_REF:-}" = "development" ]; then
+    code=true os=$all docker=true install=true
+  elif [ "${BASE:-}" = "development" ] && [ "${FULL:-false}" != "true" ]; then
+    os='["ubuntu-latest"]' docker=false install=false
+  fi
+fi
+
+printf 'code=%s\nos=%s\ndocker=%s\ninstall=%s\n' "$code" "$os" "$docker" "$install"
