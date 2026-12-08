@@ -7,6 +7,8 @@ with `!` (`feat!: …`). Each push to `main` releases what is under Unreleased (
 
 ## Unreleased
 
+- fix(companion): releases get the desktop app again: the update is signed with a new key, and a signing failure no longer holds back the download
+
 ## 3.17.0 (2026-12-07)
 
 - feat(companion): the desktop app can update itself: it looks on launch and once a day, and the menu bar icon offers the new version, checked against Ocean's update key before it installs (#413)

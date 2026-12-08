@@ -25,7 +25,9 @@ The app looks at the latest release on launch and once a day (Settings > General
 updates). When there is a newer one, the menu bar icon offers **Update to X and restart**. The
 download is checked against the public key in `tauri.conf.json` before it replaces the app.
 
-The key is made once. The private half is a repository secret and never goes in a file here:
+The key is made once. The private half is a repository secret and never goes in a file here. The
+owner's copy of the key and password is in the login keychain, service `ocean-updater-key`
+(accounts `private-key` and `password`). To make a new one:
 
 ```sh
 npx @tauri-apps/cli@2.13.0 signer generate -w ~/ocean-updater.key

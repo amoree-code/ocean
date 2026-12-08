@@ -26,6 +26,8 @@ jobs:
   macos:
     runs-on: macos-latest # Apple silicon
     timeout-minutes: 45
+    outputs:
+      signing: ${{ steps.sign.outcome }}
     env:
       VERSION: ${{ inputs.version }}
       MACOSX_DEPLOYMENT_TARGET: "12.0" # what the Info.plist promises
@@ -57,7 +59,10 @@ jobs:
           shasum -a 256 Ocean-macos-arm64.zip > Ocean-macos-arm64.zip.sha256
       # The update the installed app downloads. Signed with Ocean's own update key (not Apple's);
       # only this step sees it.
+      # A failure here must not hold back the plain zip: `attach` uploads it, then fails.
       - name: Sign the update
+        id: sign
+        continue-on-error: true
         if: ${{ inputs.version }}
         env:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
@@ -69,7 +74,7 @@ jobs:
           fi
           archive="$PWD/src-tauri/target/bundle/Ocean-macos-arm64.app.tar.gz"
           COPYFILE_DISABLE=1 tar -czf "$archive" -C src-tauri/target/bundle Ocean.app
-          npx --yes @tauri-apps/cli@2.13.0 signer sign "$archive"
+          npx --yes @tauri-apps/cli@2.13.0 signer sign --app-version "$VERSION" "$archive"
           node scripts/update-manifest.mjs "$archive" "$VERSION" "$GITHUB_REPOSITORY"
       - uses: actions/upload-artifact@v4
         with:
@@ -101,3 +106,8 @@ jobs:
           grep -q "Ocean-macos-arm64.zip" notes.md && exit 0
           printf '\n**Desktop app (Apple silicon):** `Ocean-macos-arm64.zip`. It is not signed by Apple: [how to open it](https://github.com/%s/blob/v%s/kernel/packages/companion/README.md#download).\n' "$GH_REPO" "$VERSION" >> notes.md
           gh release edit "v$VERSION" --notes-file notes.md
+      - name: Report a failed signature
+        if: ${{ needs.macos.outputs.signing == 'failure' }}
+        run: |
+          echo "::error::the update was not signed: installed apps get no update from this release"
+          exit 1
