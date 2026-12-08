@@ -465,8 +465,9 @@ const sentenceHtml = (html) =>
   html.replace(/>([^<]+)</g, (all, text) => `>${sentence(text)}<`);
 
 // ---- pages: Home is the customizable dashboard, the others are fixed views of its panels ----
-// A page is listed only when it has a real source (Meetings comes with its own step).
-// `face` names what the face must offer: Obsidian has its own editor, so Files is the app's.
+// A page is listed only when it has a real source.
+// `face` names what the face must offer: Obsidian has its own editor, so Files is the app's, and
+// only the app can record, so Meetings is too.
 const PAGES = {
   home: {
     label: "Home",
@@ -503,6 +504,13 @@ const PAGES = {
     icon: '<path d="M2 4.5a1 1 0 0 1 1-1h3.2l1.5 1.5H13a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1z"/>',
     cols: [],
   },
+  meetings: {
+    label: "Meetings",
+    sub: "Record, then read what was said.",
+    face: "meetings",
+    icon: '<path d="M2 8c1.5 0 1.5-4 3-4s1.5 8 3 8 1.5-8 3-8 1.5 4 3 4"/>',
+    cols: [],
+  },
   memory: {
     label: "Memory",
     sub: "Rules waiting for your review.",
@@ -521,7 +529,9 @@ function renderHome(m, rawLayout, edit, userTpls) {
   let html = renderUpper(m, rawLayout, edit, userTpls);
   if (m.letterCase === "sentence") html = sentenceHtml(html);
   // The vault goes in last: its names and text are the owner's and never change case.
-  return html.replace(VAULT_SLOT, () => renderVault(m.vault || {}));
+  return html
+    .replace(VAULT_SLOT, () => renderVault(m.vault || {}))
+    .replace(MEETINGS_SLOT, () => renderMeetings(m.meet || {}));
 }
 
 function renderUpper(m, rawLayout, edit, userTpls) {
@@ -1236,7 +1246,7 @@ ${on("health", "last") ? `<div${fa("health", "last", "guard mono")}><span class=
 ${home ? `<div class="strip mono">${strip}</div>` : ""}${acts}</div>
 ${tb}
 <div class="main${home ? "" : ` page n${columns.length} on-${page}`}"${home ? ` style="${cw}"` : ""}>
-${page === "files" ? VAULT_SLOT : columns.join("\n")}
+${page === "files" ? VAULT_SLOT : page === "meetings" ? MEETINGS_SLOT : columns.join("\n")}
 ${ed ? `<div class="cdiv" data-c="0" title="Drag to change the left column width"></div><div class="cdiv r" data-c="1" title="Drag to change the right column width"></div>` : ""}
 </div>
 <div class="foot mono"><span class="tchip" data-lo="theme" title="Switch theme: auto follows Obsidian">THEME · ${esc(String(m.theme || "auto").toUpperCase())}</span><span class="tchip" data-lo="case" title="Switch labels between UPPERCASE and Sentence case">LETTERS · ABC</span><span style="margin-inline-start:auto"><span class="live">● LIVE</span> = real number · <span class="samp">◌ NOT WIRED / PLANNED</span> = no data yet</span><span>V3</span></div>

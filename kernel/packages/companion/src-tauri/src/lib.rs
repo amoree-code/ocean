@@ -7,6 +7,7 @@ mod fonts;
 mod hub;
 mod keychain;
 mod log;
+mod meetings;
 mod presence;
 mod settings;
 mod shortcuts;
@@ -642,6 +643,9 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             api,
             hub_state,
+            meetings::meeting_status,
+            meetings::meeting_record,
+            meetings::meeting_stop,
             hub_lists,
             connection_probe,
             fonts_list,

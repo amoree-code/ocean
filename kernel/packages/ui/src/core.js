@@ -8,6 +8,7 @@
 //   io.isLight()                      true when the host is in a light theme ("auto" follows it)
 //   io.local(now)                     optional: { tasks, projectCount, activity } from the vault
 //   io.files                          optional: true adds the Files page (the owner's vault)
+//   io.meetings                       optional: { status, record, stop } adds the Meetings page
 //   io.openSettings()                 optional: the face has a settings panel (adds Settings to the side nav)
 //   io.settingsTitle()                optional: tooltip for Settings, e.g. with its shortcut
 // Rules: no token here; the face holds it. Dashboards read the local API; no logic in the UI.
@@ -210,6 +211,8 @@ class OceanCore {
       letterCase: this.data.letterCase === "upper" ? "upper" : "sentence",
       files: !!this.io.files,
       vault: m.vault,
+      meetings: !!this.io.meetings,
+      meet: m.meet,
       settings: typeof this.io.openSettings === "function",
       settingsTitle: this.io.settingsTitle?.() || "Settings",
     };
@@ -251,6 +254,7 @@ class OceanCore {
     m.last = "";
     m.root.textContent = "";
     if (page === "files") vaultOpenPage(this, m);
+    if (page === "meetings") meetOpenPage(this, m);
     return this.refresh(m);
   }
 
@@ -574,6 +578,8 @@ class OceanCore {
     if (nav) return this.openPage(m, nav.dataset.page);
     const vault = e.target.closest?.("[data-vault]");
     if (vault) return vaultAct(this, m, vault.dataset.vault, vault.dataset.arg);
+    const meet = e.target.closest?.("[data-meet]");
+    if (meet) return meetAct(this, m, meet.dataset.meet, meet.dataset.arg);
     const prof = !m.edit && e.target.closest?.("[data-prof]");
     if (prof) return this.openProfile(m, prof.dataset.prof);
     const lo = e.target.closest?.("[data-lo]");
