@@ -447,6 +447,51 @@ function sentence(text) {
 const sentenceHtml = (html) =>
   html.replace(/>([^<]+)</g, (all, text) => `>${sentence(text)}<`);
 
+// ---- pages: Home is the customizable dashboard, the others are fixed views of its panels ----
+// A page is listed only when it has a real source (Files and Meetings come with their own steps).
+const PAGES = {
+  home: {
+    label: "Home",
+    icon: '<path d="M2.5 7 8 2.5 13.5 7v6.5h-4V9.5h-3v4h-4z"/>',
+  },
+  day: {
+    label: "My day",
+    sub: "Today's plan and what runs next.",
+    icon: '<rect x="2.5" y="3.5" width="11" height="10" rx="2"/><path d="M2.5 7h11M5.5 2v3M10.5 2v3"/>',
+    cols: [["brief"], ["sched"]],
+  },
+  approvals: {
+    label: "Approvals",
+    sub: "Only risky actions wait for you.",
+    icon: '<path d="m3 8.5 3.2 3.2L13 4.8"/>',
+    cols: [["needs"], ["handled"]],
+  },
+  work: {
+    label: "Work",
+    sub: "What Ocean is doing and what comes next.",
+    icon: '<path d="M3 4.5h10M3 8h10M3 11.5h6"/>',
+    cols: [["runs", "sched"], ["tasks"]],
+  },
+  profiles: {
+    label: "Profiles",
+    sub: "The ways Ocean can work for you.",
+    icon: '<circle cx="8" cy="5.5" r="2.7"/><path d="M3 13.5c.6-2.6 2.6-3.9 5-3.9s4.4 1.3 5 3.9"/>',
+    cols: [["profiles"]],
+  },
+  memory: {
+    label: "Memory",
+    sub: "Rules waiting for your review.",
+    icon: '<path d="M8 2.5 14 5.5 8 8.5 2 5.5zM2 8.5l6 3 6-3M2 11l6 3 6-3"/>',
+    cols: [["rules"]],
+  },
+};
+const icon = (paths) =>
+  `<svg class="ic" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">${paths}</svg>`;
+const greeting = (now) => {
+  const h = new Date(now).getHours();
+  return h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
+};
+
 function renderHome(m, rawLayout, edit, userTpls) {
   const html = renderUpper(m, rawLayout, edit, userTpls);
   return m.letterCase === "sentence" ? sentenceHtml(html) : html;
@@ -454,7 +499,9 @@ function renderHome(m, rawLayout, edit, userTpls) {
 
 function renderUpper(m, rawLayout, edit, userTpls) {
   const L = normLayout(rawLayout);
-  const ed = !!edit;
+  const page = PAGES[m.page] ? m.page : "home";
+  const home = page === "home";
+  const ed = home && !!edit;
   const F = (p, f) => L.f?.[p]?.[f] !== false;
   // A field is a clickable ghost in edit mode (shown dimmed when off), absent when off otherwise.
   const on = (p, f) => ed || F(p, f);
@@ -923,7 +970,8 @@ ${on("health", "last") ? `<div${fa("health", "last", "guard mono")}><span class=
   const box = (id, row, idx = 0) => {
     const s = S[id],
       q = L.p[id];
-    const sized = q.h > 0 && !row;
+    // Other pages ignore the sizes stored for Home.
+    const sized = home && q.h > 0 && !row;
     const left = q.col === 2 || (row && idx === 1);
     const hx = ed
       ? `<span class="hx" data-lo="hide" data-id="${id}" title="Hide this panel">✕</span>`
@@ -984,18 +1032,62 @@ ${on("health", "last") ? `<div${fa("health", "last", "guard mono")}><span class=
       }</div>`
     : "";
   const cw = `--w0:${L.colW[0]}px;--w1:${L.colW[1]}px`;
-  const gear = `<svg viewBox="0 0 16 16" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><circle cx="8" cy="8" r="2.2"/><circle cx="8" cy="8" r="4.6"/><path d="M8 1.2v1.6M8 13.2v1.6M1.2 8h1.6M13.2 8h1.6M3.2 3.2l1.1 1.1M11.7 11.7l1.1 1.1M3.2 12.8l1.1-1.1M11.7 4.3l1.1-1.1"/></g></svg>`;
-  const acts = ed
-    ? ""
-    : `<div class="acts">${m.settings ? `<span class="eb" data-lo="settings" role="button" title="${esc(m.settingsTitle || "Settings")}">${gear}SETTINGS</span>` : ""}<span class="eb" data-lo="edit" role="button" title="Resize, move and hide panels and fields">CUSTOMIZE</span></div>`;
-  return `<div class="cq"><div class="oh${ed ? " editing" : ""}${m.letterCase === "sentence" ? " sc" : ""}">
-<div class="top">${state(need.length ? "needs-you" : "idle")}<div class="who"><div class="mono dim">${dateStr} · OCEAN · ${m.status ? "CONNECTED" : "OFFLINE"}</div><h1>OCEAN</h1></div>
-<div class="strip mono">${strip}</div>${acts}</div>
+  const gear = `<circle cx="8" cy="8" r="2.2"/><circle cx="8" cy="8" r="4.6"/><path d="M8 1.2v1.6M8 13.2v1.6M1.2 8h1.6M13.2 8h1.6M3.2 3.2l1.1 1.1M11.7 11.7l1.1 1.1M3.2 12.8l1.1-1.1M11.7 4.3l1.1-1.1"/>`;
+  const navItem = (attrs, paths, label, badge = "") =>
+    `<button type="button" class="ni" ${attrs}>${icon(paths)}<span class="nl">${label}</span>${badge}</button>`;
+  const nav = `<nav class="nav" aria-label="Ocean"><div class="brand">${state(need.length ? "needs-you" : "idle")}<b class="nl">Ocean</b></div>${Object.entries(
+    PAGES,
+  )
+    .map(([id, p]) =>
+      navItem(
+        `data-page="${id}" title="${p.label}"${id === page ? ' aria-current="page"' : ""}`,
+        p.icon,
+        p.label,
+        id === "approvals" && need.length
+          ? `<i class="badge">${need.length}</i>`
+          : "",
+      ),
+    )
+    .join("")}${
+    m.settings
+      ? navItem(
+          `data-lo="settings" title="${esc(m.settingsTitle || "Settings")}"`,
+          gear,
+          "Settings",
+        )
+      : ""
+  }</nav>`;
+  const title = home ? greeting(now) : PAGES[page].label;
+  const subtitle = !home
+    ? PAGES[page].sub
+    : !m.queue
+      ? "The approval queue is not reachable."
+      : need.length === 0
+        ? "Nothing is waiting for you."
+        : need.length === 1
+          ? "One thing needs you."
+          : `${need.length} things need you.`;
+  const acts =
+    ed || !home
+      ? ""
+      : `<div class="acts"><span class="eb" data-lo="edit" role="button" title="Resize, move and hide panels and fields">CUSTOMIZE</span></div>`;
+  const columns = home
+    ? cols.map(
+        (col, ci) =>
+          `<div class="col" data-c="${ci}">${col.map(group).join("")}</div>`,
+      )
+    : PAGES[page].cols.map(
+        (ids) =>
+          `<div class="col">${ids.map((id) => box(id, false)).join("")}</div>`,
+      );
+  return `<div class="cq"><div class="shell">${nav}<div class="view"><div class="oh${ed ? " editing" : ""}${m.letterCase === "sentence" ? " sc" : ""}">
+<div class="top"><div class="who"><div class="mono dim">${dateStr} · OCEAN · ${m.status ? "CONNECTED" : "OFFLINE"}</div><h1>${title}</h1><div class="dim">${subtitle}</div></div>
+${home ? `<div class="strip mono">${strip}</div>` : ""}${acts}</div>
 ${tb}
-<div class="main" style="${cw}">
-${cols.map((col, ci) => `<div class="col" data-c="${ci}">${col.map(group).join("")}</div>`).join("\n")}
+<div class="main${home ? "" : ` page n${columns.length}`}"${home ? ` style="${cw}"` : ""}>
+${columns.join("\n")}
 ${ed ? `<div class="cdiv" data-c="0" title="Drag to change the left column width"></div><div class="cdiv r" data-c="1" title="Drag to change the right column width"></div>` : ""}
 </div>
 <div class="foot mono"><span class="tchip" data-lo="theme" title="Switch theme: auto follows Obsidian">THEME · ${esc(String(m.theme || "auto").toUpperCase())}</span><span class="tchip" data-lo="case" title="Switch labels between UPPERCASE and Sentence case">LETTERS · ABC</span><span style="margin-inline-start:auto"><span class="live">● LIVE</span> = real number · <span class="samp">◌ NOT WIRED / PLANNED</span> = no data yet</span><span>V3</span></div>
-</div></div>`;
+</div></div></div></div>`;
 }

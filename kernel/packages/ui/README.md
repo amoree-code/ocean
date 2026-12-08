@@ -20,6 +20,8 @@ plugin, so you can also copy it by hand to `<vault>/.obsidian/plugins/ocean-home
 
 ## Use it
 
+- The side navigation opens Home, My day, Approvals, Work, Profiles and Memory (icons only in a
+  narrow pane). Home is the dashboard you can customize; the other pages are fixed.
 - Open a note named `Home` (it opens as the dashboard), or run the command **Open Ocean Home**.
 - **Edit the Home note as text (source)** opens the raw note.
 - Embed in any note with a code block: ` ```ocean-home `.

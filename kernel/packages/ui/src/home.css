@@ -183,8 +183,134 @@
 }
 .cq {
   container-type: inline-size;
-  container-name: page;
+  container-name: app;
   height: 100%;
+}
+/* Side nav beside the view; the view is the "page" the panels respond to. */
+.shell {
+  display: flex;
+  height: 100%;
+  background-color: var(--color-ink);
+}
+.view {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  container-type: inline-size;
+  container-name: page;
+}
+.nav {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 200px;
+  padding: 14px 10px;
+  overflow: auto;
+  border-inline-end: 1px solid var(--color-line);
+  background: var(--color-glass);
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 8px 12px;
+  font: 700 16px var(--font-family-display);
+}
+.brand svg {
+  width: 30px;
+  height: 30px;
+  flex: none;
+}
+.ni {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 12px;
+  height: 36px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--radius-field);
+  background: none;
+  color: var(--color-dim);
+  font: 13px var(--font-family-body);
+  text-align: start;
+  cursor: pointer;
+}
+.ni:hover {
+  background: var(--color-hover2);
+  color: var(--color-paper);
+}
+.ni[aria-current="page"] {
+  background: var(--color-raised);
+  color: var(--color-paper);
+}
+.ni:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: -2px;
+}
+.ni .ic {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+.ni .badge {
+  margin-inline-start: auto;
+  min-width: 20px;
+  padding: 1px 6px;
+  border-radius: var(--radius-pill);
+  background: var(--color-raised);
+  color: var(--color-status-warn);
+  font-style: normal;
+  font-size: 11px;
+  text-align: center;
+}
+/* Narrow windows and Obsidian panes: icons only, then a row above the page. */
+@container app (max-width: 1100px) {
+  .nav {
+    width: 60px;
+    padding: 12px 8px;
+  }
+  .nav .nl {
+    display: none;
+  }
+  .brand {
+    justify-content: center;
+    padding: 0 0 10px;
+  }
+  .ni {
+    justify-content: center;
+    padding: 0;
+    position: relative;
+  }
+  .ni .badge {
+    position: absolute;
+    top: 0;
+    inset-inline-end: 0;
+    min-width: 16px;
+    padding: 0 4px;
+  }
+}
+@container app (max-width: 640px) {
+  .shell {
+    flex-direction: column;
+  }
+  .view {
+    flex: 1 1 0;
+  }
+  .nav {
+    flex-direction: row;
+    width: auto;
+    padding: 6px 8px;
+    border-inline-end: 0;
+    border-bottom: 1px solid var(--color-line);
+  }
+  .brand {
+    display: none;
+  }
+  .ni {
+    width: 40px;
+  }
 }
 .oh {
   height: 100%;
@@ -214,11 +340,6 @@
   border-bottom: 1px solid var(--color-line);
   background: var(--color-glass);
   min-width: 0;
-}
-.top svg {
-  width: 40px;
-  height: 40px;
-  flex: none;
 }
 .top h1 {
   font: 700 24px / 1.1 var(--font-family-display);
@@ -259,6 +380,21 @@
   display: grid;
   position: relative;
   grid-template-columns: var(--w0, 300px) minmax(0, 1fr) var(--w1, 260px);
+}
+.main.page.n1 {
+  grid-template-columns: minmax(0, 1fr);
+}
+.main.page.n2 {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+/* A page has room: lone cards take their own height. */
+.main.page .pn.needs,
+.main.page .pn.profs {
+  flex: none;
+}
+.main.page .pn .body.cap,
+.main.page .pn.profs .body {
+  max-height: none;
 }
 .col {
   container-type: inline-size;
