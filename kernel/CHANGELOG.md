@@ -8,6 +8,7 @@ with `!` (`feat!: …`). Each push to `main` releases what is under Unreleased (
 ## Unreleased
 
 - feat(ui): every app page follows the Tide design, with new Skills and Tools pages, Settings pages listed in the side bar, delete and rename for files and meetings, task titles before their numbers, steadier scrolling and no floating orb (#422)
+- docs(skills): AGENTS.md and the README name the `handoff` skill, not the retired `session-handoff` (#426)
 - feat(skills): the `session-handoff` skill is now `handoff`: it writes a six-part `handoff.md` (goal, where things stand, files involved, what changed, what failed and why, next step) into the open task's folder so the next session finds it (#423)
 - feat(companion): a Meetings page records through `minutes` and shows what it wrote: the transcript, and decisions, actions and words per speaker when the file has them (#421)
 - feat(companion): a Files page opens, edits and creates the notes of your vault; a save never overwrites a note that changed on disk, and keeps the previous version (#420)
@@ -16,6 +17,7 @@ with `!` (`feat!: …`). Each push to `main` releases what is under Unreleased (
 - feat(companion): calling Ocean by key or by name lights up the screen the pointer is on, with a bar that rises from its bottom edge (#418)
 - feat(ui): the app and the Obsidian plugin get side navigation with pages for Home, My day, Approvals, Work, Profiles and Memory; Settings moves into it (#417)
 - feat(ui): the app and the Obsidian plugin take the new Tide look: Violet Bloom colours, rounded cards and buttons, bundled fonts that work offline, and sentence case labels by default (#415)
+- fix(sessions): scheduled runs find `claude` even with a minimal PATH, closing a terminal records the session as ended, and sessions left running by a killed process are cancelled after a day (#425)
 
 ## 3.17.1 (2026-12-08)
 

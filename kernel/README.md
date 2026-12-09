@@ -206,7 +206,7 @@ by name from any registered client. The core loop:
 - `core-thinking` — separate facts from assumptions and choose the smallest valid
   solution before executing.
 - `verification` — turn an implementation claim into a focused, repeatable check.
-- `session-handoff` — produce a compact continuation packet for the next session.
+- `handoff` — write `handoff.md`, a six-part continuation packet in the open task folder, for the next session.
 
 Alongside them: `business-logic`, `design-thinking`, `graft`, `loop`, and `use-browser`.
 See [skills/index.json](packages/cli/skills/index.json) for the current catalog.

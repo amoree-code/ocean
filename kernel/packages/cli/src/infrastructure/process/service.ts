@@ -144,6 +144,23 @@ function startBackgroundHealth(): void {
   }
 }
 
+// Sessions whose process was killed (crash, kill -9, power loss) never record an exit, so they
+// stay "running" for good. Each tick closes the ones idle for a day as cancelled.
+function startBackgroundSessionDoctor(): void {
+  if (process.env.OCEAN_NO_PULL_ON_START === "1") return;
+  try {
+    spawn(
+      process.execPath,
+      [process.argv[1], "sessions", "doctor", "24", "--apply"],
+      { detached: true, stdio: "ignore" },
+    )
+      .on("error", () => {})
+      .unref();
+  } catch {
+    // the next tick runs it
+  }
+}
+
 // Task state follows linked GitHub PRs (open → in-qa, merged → done via the completion gate).
 // Session starts run it in the background; it needs `gh` and never blocks the session.
 export function startBackgroundTaskSync(): void {
@@ -418,11 +435,13 @@ export async function runService(
   startBackgroundRhythm();
   startBackgroundSchedules();
   startBackgroundHealth();
+  startBackgroundSessionDoctor();
   const dailyPull = setInterval(() => {
     startBackgroundPull();
     startBackgroundRhythm();
     startBackgroundSchedules();
     startBackgroundHealth();
+    startBackgroundSessionDoctor();
   }, HOUR_MS);
   startAutoReindex();
   const autoReindex = setInterval(startAutoReindex, REINDEX_CHECK_MS);
