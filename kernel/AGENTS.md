@@ -37,7 +37,7 @@ pnpm check:style      # biome check .
 2. `catch-up` skill before touching anything you didn't just finish.
 3. `core-thinking` before executing; smallest valid solution, not the biggest.
 4. `verification` after — a claim isn't done until it's independently checked.
-5. `session-handoff` when done — compact packet, not a transcript.
+5. `handoff` when done — six-part `handoff.md` in the task folder, not a transcript.
 
 Headless prompts carry references, not bodies: a skill index with SKILL.md paths, a compact
 profile contract, a facts digest (<= 2 KB, with a pointer) and context references (paths + why),
