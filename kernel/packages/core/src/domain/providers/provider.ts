@@ -24,6 +24,8 @@ export type ProviderRequest = {
   onEvent?: (event: RuntimeEvent) => void;
   onSpawn?: (pid: number) => void;
   readOnly?: boolean;
+  // A writable CLI run: file edits only inside this directory (the run's own git worktree).
+  writeScope?: string;
   // The execution plan's model. Absent or "provider-managed" leaves the client's own default.
   model?: string;
   // Child-only variables from the execution plan; never written to this process's env.
