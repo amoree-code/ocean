@@ -7,6 +7,7 @@ with `!` (`feat!: …`). Each push to `main` releases what is under Unreleased (
 
 ## Unreleased
 
+- fix(sessions): a run that fails while it is being prepared (missing skill, provider lookup) is recorded as failed with its real error, instead of the failure handler throwing "Invalid session status transition: created -> failed" and hiding the cause (T-357)
 - fix(workflows): an agent step in a workflow with a guard runs under an approved run contract, so a profile that writes or needs approval no longer fails with "Writable profile runs require an approved run contract"; a workflow without a guard still refuses (T-357)
 - docs(skills): AGENTS.md and the README name the `handoff` skill, not the retired `session-handoff` (#426)
 - feat(skills): the `session-handoff` skill is now `handoff`: it writes a six-part `handoff.md` (goal, where things stand, files involved, what changed, what failed and why, next step) into the open task's folder so the next session finds it (#423)
