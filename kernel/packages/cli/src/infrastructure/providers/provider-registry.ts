@@ -1,5 +1,6 @@
 import { accessSync, constants, existsSync, readFileSync } from "node:fs";
 import { mkdir, writeFile } from "node:fs/promises";
+import { homedir } from "node:os";
 import path from "node:path";
 import type { ProviderRecord } from "@ocean/core/domain/providers/provider.js";
 import { registryFile } from "@ocean/core/shared/fs-utils.js";
@@ -55,6 +56,17 @@ export function findProvider(
   return provider;
 }
 
+function wellKnownExecutableDirs(env: NodeJS.ProcessEnv): string[] {
+  if (process.platform === "win32") return [];
+  const home = env.HOME ?? homedir();
+  return [
+    path.join(home, ".local", "bin"),
+    path.join(home, ".claude", "local"),
+    "/opt/homebrew/bin",
+    "/usr/local/bin",
+  ];
+}
+
 export function resolveOriginalExecutable(
   command: string,
   env = process.env,
@@ -62,7 +74,12 @@ export function resolveOriginalExecutable(
   const shimRoot = path.resolve(
     oceanEnv("SHIM_DIR", env) ?? oceanPath(SYSTEM_DIR, "runtime", "shims"),
   );
-  const pathEntries = (env.PATH ?? "").split(path.delimiter).filter(Boolean);
+  // Scheduled and headless runs start with a minimal PATH, so also look in the
+  // places provider CLIs are normally installed.
+  const pathEntries = [
+    ...(env.PATH ?? "").split(path.delimiter).filter(Boolean),
+    ...wellKnownExecutableDirs(env),
+  ];
   const names =
     process.platform === "win32"
       ? [command, `${command}.exe`, `${command}.cmd`, `${command}.bat`]
