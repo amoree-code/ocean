@@ -15,6 +15,7 @@ with `!` (`feat!: …`). Each push to `main` releases what is under Unreleased (
 - feat(companion): calling Ocean by key or by name lights up the screen the pointer is on, with a bar that rises from its bottom edge (#418)
 - feat(ui): the app and the Obsidian plugin get side navigation with pages for Home, My day, Approvals, Work, Profiles and Memory; Settings moves into it (#417)
 - feat(ui): the app and the Obsidian plugin take the new Tide look: Violet Bloom colours, rounded cards and buttons, bundled fonts that work offline, and sentence case labels by default (#415)
+- fix(sessions): scheduled runs find `claude` even with a minimal PATH, closing a terminal records the session as ended, and sessions left running by a killed process are cancelled after a day (#425)
 
 ## 3.17.1 (2026-12-08)
 
