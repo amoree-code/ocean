@@ -1,11 +1,18 @@
-import { readdir, readFile, stat } from "node:fs/promises";
+import {
+  mkdir,
+  readdir,
+  readFile,
+  rename,
+  stat,
+  writeFile,
+} from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { MemoryContractError } from "@ocean/core/domain/mcp/memory-contract.js";
 import { parse } from "yaml";
 
-// Meetings (T-355): the Markdown files that `minutes` (silverstein/minutes) writes, read for the
-// app's Meetings page. Ocean never writes them.
+// Meetings (T-355): the Markdown files that `minutes` (silverstein/minutes) writes, for the app's
+// Meetings page. The owner can rename one (its title line) or delete it (moved to .trash beside).
 
 const SHOWN = 100;
 const MEETING_MAX = 1_000_000;
@@ -120,4 +127,43 @@ export async function readMeeting(id: string) {
       }))
       .filter((a) => a.task),
   };
+}
+
+async function meetingFile(id: string) {
+  if (!ID.test(id))
+    throw new MemoryContractError("OUT_OF_ROOT", "not a meeting");
+  const dir = await meetingsDir();
+  const file = path.join(dir, id);
+  // A restricted meeting is not shown, so it cannot be changed from here either.
+  if (!(await load(dir, id).catch(() => null)))
+    throw new MemoryContractError("MISSING", "meeting not found");
+  return { dir, file };
+}
+
+// A new title: the front matter's title line, written in place; nothing else changes.
+export async function renameMeeting(id: string, title: string) {
+  const clean = title.replace(/\s+/g, " ").trim();
+  if (!clean || clean.length > 200)
+    throw new MemoryContractError("INVALID", "a title is 1-200 characters");
+  const { file } = await meetingFile(id);
+  const source = await readFile(file, "utf8");
+  const line = `title: ${JSON.stringify(clean)}`;
+  const found = /^---\r?\n([\s\S]*?)\r?\n---/.exec(source);
+  const next = !found
+    ? `---\n${line}\n---\n${source}`
+    : /^title:.*$/m.test(found[1])
+      ? source.replace(found[1], found[1].replace(/^title:.*$/m, line))
+      : source.replace(found[1], `${line}\n${found[1]}`);
+  await writeFile(file, next);
+  return { id, title: clean };
+}
+
+// Deleting moves the file to .trash in the meetings folder, so it can be put back by hand.
+export async function deleteMeeting(id: string) {
+  const { dir, file } = await meetingFile(id);
+  const trash = path.join(dir, ".trash");
+  await mkdir(path.dirname(path.join(trash, id)), { recursive: true });
+  const to = path.join(trash, `${Date.now()}-${path.basename(id)}`);
+  await rename(file, to);
+  return { id, deleted: true };
 }

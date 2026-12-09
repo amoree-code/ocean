@@ -150,8 +150,10 @@ fn lock(m: &Mutex<Inner>) -> std::sync::MutexGuard<'_, Inner> {
     m.lock().unwrap_or_else(|e| e.into_inner())
 }
 
+/// Whether the hidden eye window is loaded. It is never shown (T-355: Ocean is hidden until
+/// called), but its page holds the voice conversation, so only "off" leaves it out.
 pub fn floating_mode(mode: &str) -> bool {
-    mode == "floating" || mode == "bubbles"
+    mode != "off"
 }
 
 impl Presence {
@@ -332,10 +334,11 @@ pub fn sync(app: &AppHandle, replace: bool) {
     };
     let _ = window.set_size(LogicalSize::new(side, side));
     set_fullscreen_aux(&window, aux);
-    if !existed || replace || !window.is_visible().unwrap_or(false) {
+    if !existed || replace {
         place_eye(app, &window, side, &corner);
     }
-    let _ = window.show();
+    // Loaded, never shown: the bar and the glow are how Ocean appears.
+    let _ = window.hide();
 }
 
 /// The page hides the eye while nothing is happening (setting), and shows it again on events.
@@ -468,7 +471,10 @@ pub fn show_popover(app: &AppHandle, mode: &str, payload: Value) {
     let message = serde_json::json!({ "mode": mode, "payload": payload, "fresh": fresh });
     app.state::<Presence>().put(POPOVER, message.clone());
     let _ = window.emit("eyepop", message);
-    let _ = window.show();
+    // Edge glow only: Ocean answers out loud and the voice bar stays out of sight.
+    if !(talk && crate::windows::look(app) == "glow") {
+        let _ = window.show();
+    }
     if mode == "panel" {
         let _ = window.set_focus();
     }
@@ -583,8 +589,7 @@ mod tests {
         assert_eq!(side("whatever"), 64.0);
         assert_eq!(popover_size("panel"), (360.0, 440.0));
         assert_eq!(popover_size("x"), popover_size("peek"));
-        assert!(floating_mode("bubbles") && floating_mode("floating"));
-        assert!(!floating_mode("menubar") && !floating_mode("off"));
+        assert!(floating_mode("menubar") && floating_mode("bubbles") && !floating_mode("off"));
     }
 
     #[test]

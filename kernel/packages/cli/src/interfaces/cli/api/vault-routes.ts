@@ -1,5 +1,7 @@
 import {
+  deleteVaultFile,
   listVault,
+  moveVaultFile,
   readVaultFile,
   VAULT_FILE_MAX,
   vaultBacklinks,
@@ -8,7 +10,8 @@ import {
 import { MemoryContractError } from "@ocean/core/domain/mcp/memory-contract.js";
 import type { ApiRoute } from "@ocean/services/api/server.js";
 
-// The vault (T-355): list, open, create and save the owner's notes, for the app's Files page.
+// The vault (T-355): list, open, create, save, rename and delete the owner's notes, for the app's
+// Files page. Delete and rename keep a copy in the memory trash.
 
 const STATUS: Record<string, number> = {
   MISSING: 404,
@@ -78,6 +81,46 @@ export function vaultRoutes(): ApiRoute[] {
             expectedHash,
             source: "companion",
           });
+        }),
+    },
+    {
+      method: "POST",
+      path: "/vault/delete",
+      scope: "act",
+      handler: ({ body }) =>
+        vault(() => {
+          const { path, expectedHash } = (body ?? {}) as Record<
+            string,
+            unknown
+          >;
+          if (typeof path !== "string" || typeof expectedHash !== "string")
+            throw new MemoryContractError(
+              "INVALID",
+              "path and expectedHash are needed",
+            );
+          return deleteVaultFile({ path, expectedHash, source: "companion" });
+        }),
+    },
+    {
+      method: "POST",
+      path: "/vault/move",
+      scope: "act",
+      handler: ({ body }) =>
+        vault(() => {
+          const { path, to, expectedHash } = (body ?? {}) as Record<
+            string,
+            unknown
+          >;
+          if (
+            typeof path !== "string" ||
+            typeof to !== "string" ||
+            typeof expectedHash !== "string"
+          )
+            throw new MemoryContractError(
+              "INVALID",
+              "path, to and expectedHash are needed",
+            );
+          return moveVaultFile({ path, to, expectedHash, source: "companion" });
         }),
     },
   ];

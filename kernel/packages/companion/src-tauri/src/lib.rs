@@ -285,6 +285,17 @@ fn snippets_open(app: AppHandle) -> Result<String, String> {
     Ok(dir.display().to_string())
 }
 
+/// Opens a web page in the default browser: a sign-in link from Connections. Only https.
+#[tauri::command]
+fn open_url(url: String) -> Result<(), String> {
+    if !url.starts_with("https://") || url.chars().any(char::is_whitespace) {
+        return Err("only https links open".into());
+    }
+    #[cfg(target_os = "macos")]
+    std::process::Command::new("open").arg(&url).spawn().map_err(|e| e.to_string())?;
+    Ok(())
+}
+
 // Window commands are async: a sync command runs on the main thread, and building a window there
 // from a command never finished (the card did not appear; seen on macOS, S6).
 
@@ -642,6 +653,7 @@ pub fn run() {
         .on_menu_event(|app, event| eye_menu_event(app, event.id.as_ref()))
         .invoke_handler(tauri::generate_handler![
             api,
+            open_url,
             hub_state,
             meetings::meeting_status,
             meetings::meeting_record,

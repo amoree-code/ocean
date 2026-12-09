@@ -37,6 +37,12 @@ const showBanner = (state) => {
     invoke("api", { path, method, body: body ?? null });
 
   let settingsUI;
+  const keys = (id) =>
+    settingsUI
+      ? globalThis.OceanHome.keyLabel(
+          globalThis.OceanSettings.settingValue(settingsUI.values, id),
+        )
+      : "";
   let overview = { tasks: [], projectCount: 0, activity: null };
   const loadOverview = async () => {
     const reply = await request("/overview", "GET");
@@ -57,6 +63,12 @@ const showBanner = (state) => {
       openLink: (target) => log(`openLink not wired: ${target}`),
       isLight: () => matchMedia("(prefers-color-scheme: light)").matches,
       local: () => overview,
+      refreshLocal: async () => {
+        await loadOverview();
+        core.refreshAll();
+      },
+      openUrl: (url) =>
+        invoke("open_url", { url }).catch((e) => log(`open_url: ${e}`)),
       files: true,
       // Recording runs `minutes` from the app, which holds the microphone permission.
       meetings: {
@@ -64,8 +76,18 @@ const showBanner = (state) => {
         record: () => invoke("meeting_record"),
         stop: () => invoke("meeting_stop"),
       },
-      openSettings: () => settingsUI?.toggle(),
+      // The app's own Home and side bar. Ask opens the summon bar.
+      app: {
+        ask: (text) => invoke("summon_open", { text: text || "" }),
+        askKeys: () => keys("shortcuts.summon"),
+        talkKeys: () => keys("shortcuts.pushToTalk"),
+      },
+      // Settings is a page beside the side bar, not a dialog (T-355).
+      openSettings: (category) => settingsUI?.openSettings(category),
+      closeSettings: () => settingsUI?.closeSettings(),
+      settingsOpen: () => !!settingsUI?.isOpen(),
       settingsTitle: () => settingsUI?.gearTitle(),
+      settingsPages: () => settingsUI?.pages(),
     },
     (await invoke("store_load")) || {},
   );

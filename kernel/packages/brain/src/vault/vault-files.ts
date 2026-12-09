@@ -1,5 +1,12 @@
 import type { Dirent } from "node:fs";
-import { mkdir, readdir, readFile, realpath, stat } from "node:fs/promises";
+import {
+  mkdir,
+  readdir,
+  readFile,
+  realpath,
+  stat,
+  unlink,
+} from "node:fs/promises";
 import path from "node:path";
 import { MemoryContractError } from "@ocean/core/domain/mcp/memory-contract.js";
 import { containsKnownSecret } from "@ocean/core/domain/redaction.js";
@@ -22,7 +29,7 @@ import { assertNoLinks, storedCopy } from "../memory/memory-paths.js";
 // The owner's vault (T-355): the Markdown notes of the workspace, as the desktop app's Files page
 // lists, opens, edits and creates them. This is the owner typing, not an agent saving a fact, so
 // it is wider than the memory tools: any note outside the engine and machine state. Every
-// replaced version is kept first, and there is no delete.
+// replaced version is kept first; a deleted or renamed note keeps a copy in the memory trash.
 
 export const VAULT_FILE_MAX = 200_000;
 
@@ -167,6 +174,78 @@ export async function writeVaultFile(options: {
   )
     await syncMemoryIndexes(true).catch(() => {});
   return { path: options.path, sha256: sha256(content) };
+}
+
+// Deletes a note the owner opened (expectedHash must match), keeping a copy in the memory trash.
+export async function deleteVaultFile(options: {
+  path: string;
+  expectedHash: string;
+  source: string;
+}) {
+  const { root, file } = await locateNote(options.path);
+  const id = newId();
+  assertNoLinks(root, file);
+  const { before, copy } = await withFileLock(file, async () => {
+    const current = await readFile(file, "utf8").catch(
+      (error: NodeJS.ErrnoException) => {
+        if (error.code === "ENOENT") return null;
+        throw error;
+      },
+    );
+    if (current === null)
+      throw new MemoryContractError("MISSING", `${options.path} not found`);
+    if (sha256(current) !== options.expectedHash)
+      throw new MemoryContractError(
+        "CONFLICT",
+        "the note changed on disk since it was opened",
+      );
+    const stored = storedCopy("trash", id, options.path);
+    await writeDurable(stored, current);
+    await unlink(file);
+    return {
+      before: current,
+      copy: path.relative(oceanRoot(), stored).split(path.sep).join("/"),
+    };
+  });
+  await appendAudit({
+    id,
+    action: "delete",
+    path: options.path,
+    source: options.source,
+    origin: "explicit",
+    beforeSha: sha256(before),
+    afterSha: null,
+    copy,
+  });
+  if (
+    options.path.startsWith(`${PERSONAL_DIR}/`) &&
+    !isUnderNotes(options.path)
+  )
+    await syncMemoryIndexes(true).catch(() => {});
+  return { path: options.path, deleted: true, copy };
+}
+
+// A rename is a create at the new name and a delete (with its trash copy) at the old one.
+export async function moveVaultFile(options: {
+  path: string;
+  to: string;
+  expectedHash: string;
+  source: string;
+}) {
+  const { content } = await readVaultFile(options.path);
+  if (sha256(content) !== options.expectedHash)
+    throw new MemoryContractError(
+      "CONFLICT",
+      "the note changed on disk since it was opened",
+    );
+  const made = await writeVaultFile({
+    path: options.to,
+    content,
+    expectedHash: "",
+    source: options.source,
+  });
+  await deleteVaultFile(options);
+  return { path: made.path, sha256: made.sha256, from: options.path };
 }
 
 async function notes(directory: string, found: string[] = []) {

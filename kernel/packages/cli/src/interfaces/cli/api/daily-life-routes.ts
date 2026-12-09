@@ -138,7 +138,8 @@ export function dailyLifeRoutes(now = () => new Date()): ApiRoute[] {
           writeMemoryRecord({
             path: text(body, "path"),
             content: text(body, "content"),
-            mode: "update",
+            // An empty hash creates a new record; otherwise it updates the one that was read.
+            mode: text(body, "expectedHash") ? "update" : "create",
             expectedHash: text(body, "expectedHash"),
             source: SOURCE,
           }),

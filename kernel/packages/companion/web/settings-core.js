@@ -11,12 +11,13 @@
     { id: "general", label: "General" },
     { id: "appearance", label: "Appearance" },
     { id: "shortcuts", label: "Shortcuts" },
-    { id: "presence", label: "The eye" },
-    { id: "approvals", label: "Approvals" },
+    { id: "presence", label: "On screen" },
+    { id: "approvals", label: "Notifications" },
     { id: "voice", label: "Voice" },
     { id: "ai", label: "AI" },
-    { id: "tools", label: "AI tools" },
-    { id: "memory", label: "Memory" },
+    // `linked`: not listed in the side bar, its own page already covers it.
+    { id: "tools", label: "AI tools", linked: true },
+    { id: "memory", label: "Memory", linked: true },
   ];
 
   // Semantic colour tokens a user may override (all opaque hex). `css` is the variable name the
@@ -226,137 +227,50 @@
         "Files in the snippets folder. Each one has its own switch. They change looks only: the page has no network and no token.",
       keywords: ["css", "snippet", "style", "theme"],
     },
-    // The eye (S7, plan section 5). Rust acts on mode, size, corner and full screen; the eye's
-    // page acts on the rest.
+    // How Ocean appears (T-355): hidden until called by hotkey or by name. The hidden eye window
+    // still holds the voice conversation, so "off" also turns voice conversations off.
     {
       id: "presence.mode",
       category: "presence",
-      section: "Where",
+      section: "When",
       type: "choice",
       default: "menubar",
       options: [
+        { value: "menubar", label: "Hidden until called" },
         { value: "off", label: "Off" },
-        { value: "menubar", label: "Menu bar" },
-        { value: "floating", label: "Floating eye" },
-        { value: "bubbles", label: "Floating eye with bubbles" },
       ],
-      label: "Eye",
+      label: "Ocean",
       description:
-        "Where the eye lives. The floating eye stays on top of every app; drag it anywhere, it sticks to the nearest edge.",
-      keywords: ["eye", "presence", "floating", "widget"],
+        "Ocean stays out of sight until you press the hotkey or say its name. Off also stops voice conversations.",
+      keywords: ["eye", "presence", "hidden", "summon"],
     },
     {
-      id: "presence.size",
+      id: "presence.look",
       category: "presence",
-      section: "Where",
+      section: "When",
       type: "choice",
-      default: "medium",
+      default: "both",
       options: [
-        { value: "small", label: "Small" },
-        { value: "medium", label: "Medium" },
-        { value: "large", label: "Large" },
+        { value: "both", label: "Floating bar and edge glow" },
+        { value: "bar", label: "Floating bar" },
+        { value: "glow", label: "Edge glow only" },
       ],
-      label: "Eye size",
-      description: "",
-      keywords: ["eye", "size"],
-    },
-    {
-      id: "presence.corner",
-      category: "presence",
-      section: "Where",
-      type: "choice",
-      default: "bottom-right",
-      options: [
-        { value: "top-left", label: "Top left" },
-        { value: "top-right", label: "Top right" },
-        { value: "bottom-left", label: "Bottom left" },
-        { value: "bottom-right", label: "Bottom right" },
-      ],
-      label: "Screen corner",
+      label: "When called",
       description:
-        "Where the eye starts. Choosing a corner moves it back there.",
-      keywords: ["eye", "corner", "position"],
-    },
-    {
-      id: "presence.opacity",
-      category: "presence",
-      section: "Where",
-      type: "number",
-      default: 100,
-      min: 30,
-      max: 100,
-      step: 5,
-      unit: "%",
-      label: "Opacity while idle",
-      description: "The eye is always fully visible when something needs you.",
-      keywords: ["eye", "transparent", "opacity"],
+        "The floating bar sits at the bottom of the screen. Edge glow only is the quietest: when you speak, Ocean answers out loud with no bar. Typing always opens the bar.",
+      keywords: ["glow", "bar", "look", "summon", "voice"],
     },
     {
       id: "presence.hideInFullscreen",
       category: "presence",
-      section: "Where",
+      section: "When",
       type: "toggle",
       default: true,
-      label: "Hide in full-screen apps",
-      description: "Off shows the eye over full-screen apps and videos too.",
-      keywords: ["eye", "full screen", "fullscreen"],
+      label: "Stay quiet over full-screen apps",
+      description:
+        "Off lets the bar and the glow appear over full-screen apps and videos too.",
+      keywords: ["full screen", "fullscreen"],
       platform: ["macos"],
-    },
-    {
-      id: "presence.hideWhenIdle",
-      category: "presence",
-      section: "Where",
-      type: "toggle",
-      default: false,
-      label: "Hide while idle",
-      description:
-        "The eye appears when something happens (a run, an item, an error) and goes away when all is quiet.",
-      keywords: ["eye", "hide", "idle"],
-    },
-    {
-      id: "presence.bubbleNeedsYou",
-      category: "presence",
-      section: "Bubbles",
-      type: "toggle",
-      default: true,
-      label: "Speak when something needs you",
-      description: "",
-      keywords: ["bubble", "speak", "queue"],
-    },
-    {
-      id: "presence.bubbleRuns",
-      category: "presence",
-      section: "Bubbles",
-      type: "toggle",
-      default: false,
-      label: "Speak when a run finishes",
-      description: "",
-      keywords: ["bubble", "speak", "run"],
-    },
-    {
-      id: "presence.bubbleErrors",
-      category: "presence",
-      section: "Bubbles",
-      type: "toggle",
-      default: true,
-      label: "Speak about errors",
-      description: "A failed run, or the Ocean service going away.",
-      keywords: ["bubble", "speak", "error"],
-    },
-    {
-      id: "presence.bubbleGap",
-      category: "presence",
-      section: "Bubbles",
-      type: "number",
-      default: 60,
-      min: 0,
-      max: 600,
-      step: 10,
-      unit: " s",
-      label: "At most one bubble every",
-      description:
-        "Errors always speak. Bubbles also keep the quiet hours set under Approvals.",
-      keywords: ["bubble", "rate", "often"],
     },
     // The desktop widget (T-350): a window behind the apps, on the desktop. Rust acts on both.
     {
@@ -885,6 +799,8 @@
 
   const settingValue = (values, id) => {
     const def = byId[id];
+    // A setting that was retired reads as nothing, so an old page asking for it does not break.
+    if (!def) return undefined;
     const v = id in values ? coerce(def, values[id]) : undefined;
     return v === undefined ? clone(def.default) : v;
   };

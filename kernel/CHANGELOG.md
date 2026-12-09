@@ -7,6 +7,7 @@ with `!` (`feat!: …`). Each push to `main` releases what is under Unreleased (
 
 ## Unreleased
 
+- feat(ui): every app page follows the Tide design, with new Skills and Tools pages, Settings pages listed in the side bar, delete and rename for files and meetings, task titles before their numbers, steadier scrolling and no floating orb
 - feat(companion): a Meetings page records through `minutes` and shows what it wrote: the transcript, and decisions, actions and words per speaker when the file has them (#421)
 - feat(companion): a Files page opens, edits and creates the notes of your vault; a save never overwrites a note that changed on disk, and keeps the previous version (#420)
 - feat(ui): the eye is replaced by the Ocean icon, a violet sphere with moving water, in the app, Obsidian, the floating button, the summon bar, the menu bar and the app icon (#419)

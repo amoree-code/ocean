@@ -239,47 +239,6 @@
   min-height: 0;
   display: flex;
 }
-#settings nav {
-  width: 184px;
-  flex: none;
-  padding: 12px 10px;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  background: color-mix(in srgb, var(--color-ink) 55%, transparent);
-  border-inline-end: 1px solid var(--color-line);
-}
-#settings nav button {
-  position: relative;
-  text-align: start;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  border: 0;
-  background: transparent;
-  color: var(--color-dim);
-  padding: 8px 12px;
-  border-radius: 10px;
-  font-weight: 550;
-  cursor: pointer;
-}
-#settings nav button:hover {
-  background: var(--color-hover);
-  color: var(--color-paper);
-}
-#settings nav button.on {
-  background: var(--color-hover);
-  color: var(--color-paper);
-}
-#settings nav button.on::before {
-  content: "";
-  position: absolute;
-  inset-inline-start: 0;
-  inset-block: 8px;
-  width: 3px;
-  border-radius: 2px;
-  background: var(--color-paper);
-}
 #settings .pane {
   flex: 1;
   overflow: auto;
@@ -786,4 +745,35 @@
   width: 100%;
   box-sizing: border-box;
   font: inherit;
+}
+
+#settings .pane {
+  overscroll-behavior: none;
+}
+#settings:not([data-category="general"]) footer > .btns,
+#settings:not([data-category="general"]) footer > .danger,
+#settings:not([data-category="general"])
+  footer:has(.bar:empty):has(.status:empty) {
+  display: none;
+}
+/* Settings as a page (T-355): it fills the space beside the dashboard's side bar. */
+#settings.as-page {
+  inset: 0 0 0 auto;
+  right: 0;
+  align-items: stretch;
+  justify-content: stretch;
+  background: var(--color-ink);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  animation: none;
+}
+#settings.as-page .frame {
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  animation: none;
 }
