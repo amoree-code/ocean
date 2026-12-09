@@ -7,6 +7,7 @@ with `!` (`feat!: …`). Each push to `main` releases what is under Unreleased (
 
 ## Unreleased
 
+- feat(tasks): each dispatched agent run has a token budget (the profile's `budgetTokens`, else 500000); a Claude run is stopped when it goes over, and the spend is written on the task (T-358)
 - feat(workflows): a command step with `capture: true` hands its output to the agent steps after it as data, and an agent step with `save: <name>` saves the agent's final text as an inbox note, so a read-only provider can still produce a written brief (T-357)
 - fix(sessions): a run that fails while it is being prepared (missing skill, provider lookup) is recorded as failed with its real error, instead of the failure handler throwing "Invalid session status transition: created -> failed" and hiding the cause (T-357)
 - fix(workflows): an agent step in a workflow with a guard runs under an approved run contract, so a profile that writes or needs approval no longer fails with "Writable profile runs require an approved run contract"; a workflow without a guard still refuses (T-357)

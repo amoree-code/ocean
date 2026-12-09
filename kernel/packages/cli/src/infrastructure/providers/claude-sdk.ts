@@ -6,6 +6,7 @@ import type {
   RuntimeEvent,
 } from "@ocean/core/domain/process-events.js";
 import type { ProviderRequest } from "@ocean/core/domain/providers/provider.js";
+import { tokenMeter } from "@ocean/work/runs/session-tokens.js";
 import { DEFAULT_MAX_OUTPUT_BYTES } from "../process/cli-process.js";
 import { ownsGroup, superviseProcess } from "../process/process-supervisor.js";
 import { resolveOriginalExecutable } from "./provider-registry.js";
@@ -130,6 +131,8 @@ export async function runClaudeSdk(
   let child: ChildProcess | undefined;
   let failure: string | undefined;
   let errorResult = false;
+  let overTokens = false;
+  const spent = tokenMeter();
   let code: number | null = null;
   try {
     const consumed = (async () => {
@@ -160,6 +163,16 @@ export async function runClaudeSdk(
         events.push(event);
         request.onEvent?.(event);
         if (message.type === "result" && message.is_error) errorResult = true;
+        // A finished turn (`result`) has nothing left to stop.
+        if (
+          request.maxTokens &&
+          message.type !== "result" &&
+          spent(message) > request.maxTokens
+        ) {
+          overTokens = true;
+          supervision.exceedTokens();
+          break;
+        }
       }
     })().catch((error: unknown) => {
       failure = error instanceof Error ? error.message : String(error);
@@ -174,7 +187,8 @@ export async function runClaudeSdk(
   if (supervision.spawnError && !supervision.timedOut)
     throw supervision.spawnError;
   supervision.flush();
-  const stopped = supervision.timedOut || supervision.outputLimitExceeded;
+  const stopped =
+    supervision.timedOut || supervision.outputLimitExceeded || overTokens;
   return {
     exitCode:
       stopped || !child || code === null

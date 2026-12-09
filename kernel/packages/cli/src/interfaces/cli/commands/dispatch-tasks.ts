@@ -8,6 +8,7 @@ import {
   resolveWithin,
 } from "@ocean/core/shared/paths.js";
 import { runAgent } from "@ocean/work/runs/run-agent.js";
+import { spentTokens } from "@ocean/work/runs/session-tokens.js";
 import { finalText } from "@ocean/work/runs/workflow/execute.js";
 import {
   type AgentRun,
@@ -36,7 +37,7 @@ export async function commandDispatch(args: string[]): Promise<void> {
     execFileSync("git", ["rev-parse", "--show-toplevel"], {
       encoding: "utf8",
     }).trim();
-  const run: AgentRun = async ({ profile, cwd, prompt, taskId }) => {
+  const run: AgentRun = async ({ profile, cwd, prompt, taskId, maxTokens }) => {
     const sessionId = randomUUID();
     const session = await runAgent(
       {
@@ -64,6 +65,7 @@ export async function commandDispatch(args: string[]): Promise<void> {
             timeoutMs: 20 * 60_000,
             maxAttempts: 1,
             maxOutputBytes: 1_000_000,
+            maxTokens,
           },
         },
       },
@@ -73,6 +75,7 @@ export async function commandDispatch(args: string[]): Promise<void> {
     return {
       ok: session.status === "completed",
       text: finalText(store, sessionId),
+      tokens: spentTokens(store.listEvents(sessionId)),
     };
   };
   try {
@@ -91,6 +94,8 @@ export async function commandDispatch(args: string[]): Promise<void> {
           ),
           run,
           reviewer: flag("--reviewer"),
+          budgetFor: async (name) =>
+            (await defaultAgentRuntime.loadProfile(name)).budgetTokens,
         }),
         null,
         2,

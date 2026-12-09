@@ -4,6 +4,7 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
+import { spentTokens } from "@ocean/work/runs/session-tokens.js";
 import {
   dispatchOnce,
   findReadyTask,
@@ -66,6 +67,7 @@ test("developer writes in a worktree, a different profile reviews, nothing is pu
       return {
         ok: true,
         text: input.profile === "reviewer" ? "VERDICT: approve\nok" : "done",
+        tokens: 100,
       };
     };
     const result = await dispatchOnce({
@@ -93,6 +95,7 @@ test("developer writes in a worktree, a different profile reviews, nothing is pu
     const after = await readFile(taskFile(tasksRoot), "utf8");
     assert.match(after, /dispatch: awaiting-approval/);
     assert.match(after, /Not pushed/);
+    assert.match(after, /spend: developer 100\/500000, reviewer 100\/500000/);
     assert.doesNotMatch(after, /claimed_by:/);
     assert.equal(await findReadyTask(tasksRoot), null);
   }));
@@ -104,7 +107,7 @@ test("the reviewer must not be the author", () =>
         tasksRoot,
         repo,
         worktreesRoot: path.join(base, "wt"),
-        run: async () => ({ ok: true, text: "" }),
+        run: async () => ({ ok: true, text: "", tokens: 0 }),
         reviewer: "developer",
       }),
       /must not be the author/,
@@ -117,10 +120,47 @@ test("a developer that changes nothing fails the task and releases the claim", (
       tasksRoot,
       repo,
       worktreesRoot: path.join(base, "wt"),
-      run: async () => ({ ok: true, text: "" }),
+      run: async () => ({ ok: true, text: "", tokens: 0 }),
     });
     assert.equal(result.outcome, "failed");
     const after = await readFile(taskFile(tasksRoot), "utf8");
     assert.match(after, /dispatch: failed/);
     assert.doesNotMatch(after, /claimed_by:/);
   }));
+
+test("a developer over its token budget fails the task before any review", () =>
+  sandbox(READY, async ({ base, repo, tasksRoot }) => {
+    const calls = [];
+    const result = await dispatchOnce({
+      tasksRoot,
+      repo,
+      worktreesRoot: path.join(base, "wt"),
+      budgetFor: async () => 1000,
+      run: async (input) => {
+        calls.push(input);
+        await writeFile(path.join(input.cwd, "new.txt"), "hi\n");
+        return { ok: true, text: "done", tokens: 1001 };
+      },
+    });
+    assert.equal(result.outcome, "failed");
+    assert.match(result.reason, /over its token budget \(1001 of 1000\)/);
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0].maxTokens, 1000);
+    const after = await readFile(taskFile(tasksRoot), "utf8");
+    assert.match(after, /spend: developer 1001\/1000/);
+  }));
+
+test("a running total counts each API message once", () => {
+  const usage = { input_tokens: 5, cache_read_input_tokens: 100 };
+  const message = (id, output_tokens) => ({
+    type: "json",
+    data: JSON.stringify({
+      type: "assistant",
+      message: { id, usage: { ...usage, output_tokens } },
+    }),
+  });
+  assert.equal(
+    spentTokens([message("a", 1), message("a", 10), message("b", 2)]),
+    222,
+  );
+});
