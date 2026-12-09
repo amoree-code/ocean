@@ -112,6 +112,24 @@
     },
     {
       "kind": "skill",
+      "name": "dev.ocean.skills.handoff",
+      "version": "3.17.1",
+      "engines": {
+        "ocean": ">=3.17.1"
+      },
+      "source": {
+        "type": "path",
+        "path": "skills/core/handoff"
+      },
+      "integrity": {
+        "sha256": "556116eb9b99c7d64ab923d3d242f43ab10d8827a4a3943a1dd99b6ce644a812"
+      },
+      "spec": {
+        "directory": "handoff"
+      }
+    },
+    {
+      "kind": "skill",
       "name": "dev.ocean.skills.loop",
       "version": "3.17.1",
       "engines": {
@@ -162,24 +180,6 @@
       },
       "spec": {
         "directory": "ocean-memory"
-      }
-    },
-    {
-      "kind": "skill",
-      "name": "dev.ocean.skills.session-handoff",
-      "version": "3.17.1",
-      "engines": {
-        "ocean": ">=3.17.1"
-      },
-      "source": {
-        "type": "path",
-        "path": "skills/core/session-handoff"
-      },
-      "integrity": {
-        "sha256": "912d30e379f5a4ae7486cef723c46bb7752c71268ea4710c99ccf4668c84d49a"
-      },
-      "spec": {
-        "directory": "session-handoff"
       }
     },
     {
