@@ -56,8 +56,20 @@ type StepBase = {
 
 export type WorkflowStep = StepBase &
   (
-    | { kind: "agent"; prompt: string; profile: string | null }
-    | { kind: "command"; run: string; reversible: boolean }
+    | {
+        kind: "agent";
+        prompt: string;
+        profile: string | null;
+        // Names an inbox note the agent's final text is saved to (the agent itself stays read-only).
+        save: string | null;
+      }
+    | {
+        kind: "command";
+        run: string;
+        reversible: boolean;
+        // Keeps the command's output for the agent steps after it, as data.
+        capture: boolean;
+      }
     | { kind: "approval"; ask: string }
     | { kind: "notify"; message: string; to: string }
   );
@@ -271,8 +283,8 @@ function flag(
 
 const BASE_KEYS = ["id", "kind", "confidence", "money", "new_recipient"];
 const KIND_KEYS: Record<StepKind, string[]> = {
-  agent: ["prompt", "profile"],
-  command: ["run", "reversible"],
+  agent: ["prompt", "profile", "save"],
+  command: ["run", "reversible", "capture"],
   approval: ["ask"],
   notify: ["message", "to"],
 };
@@ -319,11 +331,19 @@ function parseStep(
   switch (stepKind) {
     case "agent": {
       const profile = step.profile;
+      const save = step.save;
+      if (save !== undefined && save !== null) {
+        if (typeof save !== "string" || !WORKFLOW_ID.test(save))
+          problems.push(
+            `${where}: save "${String(save)}" must be lowercase letters, digits, -`,
+          );
+      }
       return {
         ...base,
         kind: "agent",
         prompt: str(step, "prompt", where, problems),
         profile: typeof profile === "string" && profile ? profile : null,
+        save: typeof save === "string" && save ? save : null,
       };
     }
     case "command":
@@ -332,6 +352,7 @@ function parseStep(
         kind: "command",
         run: str(step, "run", where, problems),
         reversible: flag(step, "reversible", where, problems),
+        capture: flag(step, "capture", where, problems),
       };
     case "approval":
       return {
