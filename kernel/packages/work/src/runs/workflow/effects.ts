@@ -53,6 +53,32 @@ export const writeInboxNote: WorkflowEffects["notify"] = async (input) => {
   );
 };
 
+// An agent step's final text, kept as `<date>-<workflow>-<name>-<hhmm>.md` next to the notes.
+export const writeWorkflowOutput: WorkflowEffects["save"] = async (input) => {
+  const now = new Date();
+  const hhmm = `${String(now.getHours()).padStart(2, "0")}${String(now.getMinutes()).padStart(2, "0")}`;
+  const file = oceanPath(
+    INBOX_DIR,
+    "workflow-notes",
+    `${localDate()}-${input.workflowId}-${input.name}-${hhmm}.md`,
+  );
+  await mkdir(path.dirname(file), { recursive: true });
+  await writeFile(
+    file,
+    [
+      "---",
+      "type: workflow-note",
+      `workflow: ${input.workflowId}`,
+      `step: ${input.name}`,
+      `date: ${localDate()}`,
+      "---",
+      "",
+      input.text,
+      "",
+    ].join("\n"),
+  );
+};
+
 const CAUSE_TEXT: Record<FailureEscalation["cause"], string> = {
   failed: "failed",
   "retries-exhausted": "failed again after every retry",
