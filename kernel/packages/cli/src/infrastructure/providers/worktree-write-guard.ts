@@ -28,7 +28,7 @@ function resolved(target: string): string {
   }
 }
 
-export function isInside(root: string, target: string): boolean {
+function isInside(root: string, target: string): boolean {
   const relative = path.relative(resolved(root), resolved(target));
   return (
     relative === "" ||
