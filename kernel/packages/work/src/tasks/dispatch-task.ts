@@ -11,6 +11,9 @@ import { claimTask, releaseTask } from "./claim-task.js";
 const exec = promisify(execFile);
 const DISPATCHER = "dispatcher";
 const DIFF_LIMIT = 60_000;
+// Per agent run when its profile sets no `budgetTokens`. Cache reads count, so even a one-file
+// task spends about 100k on its review.
+const DEFAULT_BUDGET_TOKENS = 500_000;
 
 // One agent run as the dispatcher sees it: how it ended and the text it returned.
 export type AgentRun = (input: {
@@ -19,7 +22,8 @@ export type AgentRun = (input: {
   prompt: string;
   taskId: string;
   readOnly: boolean;
-}) => Promise<{ ok: boolean; text: string }>;
+  maxTokens: number;
+}) => Promise<{ ok: boolean; text: string; tokens: number }>;
 
 export type DispatchResult =
   | { dispatched: null }
@@ -107,6 +111,7 @@ export async function dispatchOnce(input: {
   run: AgentRun;
   reviewer?: string;
   base?: string;
+  budgetFor?: (profile: string) => Promise<number | undefined>;
 }): Promise<DispatchResult> {
   const ready = await findReadyTask(input.tasksRoot);
   if (!ready) return { dispatched: null };
@@ -127,6 +132,37 @@ export async function dispatchOnce(input: {
   const suffix = randomUUID().slice(0, 6);
   const branch = `agent/${id.toLowerCase()}-${suffix}`;
   const worktree = path.join(input.worktreesRoot, `${id}-${suffix}`);
+  // One agent run under its budget. Spend is written to the task as it happens, so a failed
+  // dispatch shows what it cost too.
+  const spend: string[] = [];
+  const runUnderBudget = async (
+    profile: string,
+    prompt: string,
+    readOnly: boolean,
+  ): Promise<{ text: string; problem?: string }> => {
+    const maxTokens =
+      (await input.budgetFor?.(profile)) ?? DEFAULT_BUDGET_TOKENS;
+    const { ok, text, tokens } = await input.run({
+      profile,
+      cwd: worktree,
+      prompt,
+      taskId: id,
+      readOnly,
+      maxTokens,
+    });
+    spend.push(`${profile} ${tokens}/${maxTokens}`);
+    await writeFile(
+      file,
+      withField(await readFile(file, "utf8"), "spend", spend.join(", ")),
+    );
+    if (tokens > maxTokens)
+      return {
+        text,
+        problem: `went over its token budget (${tokens} of ${maxTokens})`,
+      };
+    return ok ? { text } : { text, problem: "run did not complete" };
+  };
+
   const fail = async (reason: string): Promise<DispatchResult> => {
     await setDispatch("failed");
     await checkpointTask(id, input.tasksRoot, {
@@ -143,14 +179,13 @@ export async function dispatchOnce(input: {
       await git(input.repo, "rev-parse", input.base ?? "HEAD")
     ).trim();
     await git(input.repo, "worktree", "add", "-b", branch, worktree, base);
-    const developed = await input.run({
-      profile: assignee,
-      cwd: worktree,
-      prompt: developerPrompt(id, ready.source),
-      taskId: id,
-      readOnly: false,
-    });
-    if (!developed.ok) return await fail("the developer run did not complete");
+    const developed = await runUnderBudget(
+      assignee,
+      developerPrompt(id, ready.source),
+      false,
+    );
+    if (developed.problem)
+      return await fail(`the developer ${developed.problem}`);
     if (!(await git(worktree, "status", "--porcelain")).trim())
       return await fail("the developer changed nothing");
     await git(worktree, "add", "-A");
@@ -172,14 +207,12 @@ export async function dispatchOnce(input: {
       0,
       DIFF_LIMIT,
     );
-    const reviewed = await input.run({
-      profile: reviewer,
-      cwd: worktree,
-      prompt: reviewerPrompt(id, ready.source, diff),
-      taskId: id,
-      readOnly: true,
-    });
-    if (!reviewed.ok) return await fail("the reviewer run did not complete");
+    const reviewed = await runUnderBudget(
+      reviewer,
+      reviewerPrompt(id, ready.source, diff),
+      true,
+    );
+    if (reviewed.problem) return await fail(`the reviewer ${reviewed.problem}`);
     const verdict = /^VERDICT:\s*approve/im.test(reviewed.text)
       ? "approve"
       : "changes";

@@ -340,6 +340,7 @@ export async function runAgent(
             clientHome,
             timeoutMs: request.runContract?.budget.timeoutMs,
             maxOutputBytes: request.runContract?.budget.maxOutputBytes,
+            maxTokens: request.runContract?.budget.maxTokens,
             readOnly: plan.readOnly,
             ...(worktreeWrite && !plan.readOnly
               ? { writeScope: path.resolve(request.cwd) }

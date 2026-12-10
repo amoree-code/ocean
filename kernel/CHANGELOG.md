@@ -7,6 +7,7 @@ with `!` (`feat!: …`). Each push to `main` releases what is under Unreleased (
 
 ## Unreleased
 
+- feat(tasks): each dispatched agent run has a token budget (the profile's `budgetTokens`, else 500000); a Claude run is stopped when it goes over, and the spend is written on the task (T-358)
 - feat(tasks): `ocean tasks dispatch once` runs a ready task through a developer and a different reviewer in its own worktree, and pushes nothing (T-358) (#431)
 - feat(runs): a Claude agent with `writePolicy: workspace` writes only inside its own linked git worktree, with no shell, settings or MCP (T-358) (#430)
 - feat(workflows): a command step with `capture: true` hands its output to the agent steps after it as data, and an agent step with `save: <name>` saves the agent's final text as an inbox note, so a read-only provider can still produce a written brief (T-357)

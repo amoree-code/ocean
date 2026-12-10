@@ -21,6 +21,8 @@ export type ProviderRequest = {
   resumeId?: string;
   timeoutMs?: number;
   maxOutputBytes?: number;
+  // Token budget for the run; enforced while it runs by the Claude runner only.
+  maxTokens?: number;
   onEvent?: (event: RuntimeEvent) => void;
   onSpawn?: (pid: number) => void;
   readOnly?: boolean;
