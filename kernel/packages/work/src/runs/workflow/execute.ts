@@ -146,7 +146,7 @@ function readCaptures(store: RouteStore, runId: string): string {
 }
 
 // The final text a provider returned for a session: its last stream-json `result` line.
-function finalText(store: RouteStore, sessionId: string): string {
+export function finalText(store: RouteStore, sessionId: string): string {
   const events = store.listEventsByType(["json"]);
   for (let i = events.length - 1; i >= 0; i--) {
     if (events[i].sessionId !== sessionId) continue;
