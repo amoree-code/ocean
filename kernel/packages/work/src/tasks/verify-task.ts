@@ -83,6 +83,9 @@ const defaultRunner: CommandRunner = async (command, cwd) => {
 // `AC-3: pnpm test` labels a check with the Definition-of-done item it proves (T-320).
 const AC_LABEL = /^(AC-\d+):\s*/i;
 
+// A leading `word:` that is not `AC-n:` (e.g. `P1: pnpm test`): a wrong label, still refused.
+const WRONG_LABEL = /^[A-Za-z][\w-]*:\s+\S/;
+
 export type DeclaredCommand = { command: string; ac?: string };
 
 function labelled(raw: string): DeclaredCommand {
@@ -267,11 +270,19 @@ export async function verifyTask(
       "task",
     );
   // Commands were declared but none may run: that is a failure, never a reason to fall back.
-  if (candidates.length > 0 && taskCommands.length === 0)
+  if (candidates.length > 0 && taskCommands.length === 0) {
+    // A label other than `AC-n:` is read as the program name; say so instead of "not allowed".
+    const wrongLabel = candidates.find((command) => WRONG_LABEL.test(command));
+    if (wrongLabel)
+      return fail(
+        `verification label must be AC-n (for example "AC-1: pnpm test"): ${wrongLabel}`,
+        "task",
+      );
     return fail(
       `declared verification commands are not allowed: ${candidates.join(", ")}`,
       "task",
     );
+  }
   let commands: DeclaredCommand[] = taskEntries;
   let cwd = options.cwd ?? repoRoot();
   let from: VerificationOutcome["source"] = "task";
