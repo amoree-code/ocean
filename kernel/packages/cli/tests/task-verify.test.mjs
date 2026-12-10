@@ -368,6 +368,28 @@ test("declared commands that are all rejected fail and never fall back to projec
   });
 });
 
+test("a wrong label says to use AC-n and still runs nothing", async () => {
+  const { root, tasks } = await projectFixture(["pnpm test"]);
+  await withOceanRoot(root, async () => {
+    await writeTask(
+      tasks,
+      "T-1",
+      "---\nid: T-1\nstate: active\n---\n\n## Verification\n\n```\nP1: pnpm test\n```\n",
+    );
+    let called = false;
+    const outcome = await verifyTask("T-1", tasks, {
+      run: async () => {
+        called = true;
+        return { exitCode: 0 };
+      },
+    });
+    assert.equal(outcome.passed, false);
+    assert.match(outcome.reason, /label must be AC-n.*P1: pnpm test/);
+    assert.doesNotMatch(outcome.reason, /not allowed/);
+    assert.equal(called, false);
+  });
+});
+
 test("hardened allowlist: single &, control characters, and project-only bash/sh/node -e never run", async () => {
   const canary = path.join(
     await mkdtemp(path.join(os.tmpdir(), "ocean-canary-")),
