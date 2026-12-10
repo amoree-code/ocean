@@ -38,7 +38,7 @@ export type DispatchResult =
 
 type Ready = { id: string; assignee: string; source: string };
 
-function frontmatter(source: string): Record<string, string> {
+export function frontmatter(source: string): Record<string, string> {
   const end = source.indexOf("\n---", 4);
   const fields: Record<string, string> = {};
   if (!source.startsWith("---\n") || end < 0) return fields;
@@ -54,7 +54,7 @@ function frontmatter(source: string): Record<string, string> {
 }
 
 // Set (or add) one frontmatter field, and bump `updated`.
-function withField(source: string, key: string, value: string): string {
+export function withField(source: string, key: string, value: string): string {
   const end = source.indexOf("\n---", 4);
   const next = source
     .slice(4, end)
@@ -90,7 +90,7 @@ export async function findReadyTask(tasksRoot: string): Promise<Ready | null> {
   return null;
 }
 
-const git = (cwd: string, ...args: string[]) =>
+export const git = (cwd: string, ...args: string[]) =>
   exec("git", args, { cwd, maxBuffer: 20_000_000 }).then((r) => r.stdout);
 
 function developerPrompt(id: string, source: string): string {
@@ -178,6 +178,10 @@ export async function dispatchOnce(input: {
     const base = (
       await git(input.repo, "rev-parse", input.base ?? "HEAD")
     ).trim();
+    // The branch a PR would target; empty on a detached HEAD.
+    const baseBranch = (
+      await git(input.repo, "rev-parse", "--abbrev-ref", input.base ?? "HEAD")
+    ).trim();
     await git(input.repo, "worktree", "add", "-b", branch, worktree, base);
     const developed = await runUnderBudget(
       assignee,
@@ -203,23 +207,35 @@ export async function dispatchOnce(input: {
       "-m",
       `agent(${id}): ${assignee} change`,
     );
-    const diff = (await git(worktree, "diff", `${base}...HEAD`)).slice(
-      0,
-      DIFF_LIMIT,
-    );
+    const fullDiff = await git(worktree, "diff", `${base}...HEAD`);
+    const truncated = fullDiff.length > DIFF_LIMIT;
+    const diff = fullDiff.slice(0, DIFF_LIMIT);
     const reviewed = await runUnderBudget(
       reviewer,
       reviewerPrompt(id, ready.source, diff),
       true,
     );
     if (reviewed.problem) return await fail(`the reviewer ${reviewed.problem}`);
-    const verdict = /^VERDICT:\s*approve/im.test(reviewed.text)
-      ? "approve"
-      : "changes";
-    await setDispatch("awaiting-approval");
+    // Only the first line counts (a review may quote an earlier verdict), and a reviewer who saw
+    // part of the change cannot approve it.
+    const verdict =
+      !truncated && /^VERDICT:\s*approve/i.test(reviewed.text.trimStart())
+        ? "approve"
+        : "changes";
+    // What the owner approves: this exact commit.
+    const record = {
+      branch,
+      commit: (await git(worktree, "rev-parse", "HEAD")).trim(),
+      verdict,
+      base_branch: baseBranch === "HEAD" ? "" : baseBranch,
+    };
+    let recorded = await readFile(file, "utf8");
+    for (const [key, value] of Object.entries(record))
+      if (value) recorded = withField(recorded, key, value);
+    await writeFile(file, withField(recorded, "dispatch", "awaiting-approval"));
     await checkpointTask(id, input.tasksRoot, {
-      note: `Dispatcher: ${assignee} committed ${branch} in ${worktree}; ${reviewer} says ${verdict}. Not pushed.\n${reviewed.text.slice(0, 1500)}`,
-      next: `Read the review, then approve the push and PR for ${branch} (the owner's call).`,
+      note: `Dispatcher: ${assignee} committed ${branch} in ${worktree}; ${reviewer} says ${verdict}. Not pushed.${truncated ? ` The diff was cut at ${DIFF_LIMIT} characters, so it cannot be approved.` : ""}\n${reviewed.text.slice(0, 1500)}`,
+      next: `Read the review, then the owner runs \`ocean tasks dispatch approve ${id}\` to see what would be pushed, and adds --yes to push and open the PR.`,
     });
     await releaseTask(id, input.tasksRoot, { by });
     return { dispatched: id, outcome: "reviewed", verdict, branch, worktree };
