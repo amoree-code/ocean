@@ -8,6 +8,7 @@ with `!` (`feat!: …`). Each push to `main` releases what is under Unreleased (
 ## Unreleased
 
 - feat(ui): every app page follows the Tide design, with new Skills and Tools pages, Settings pages listed in the side bar, delete and rename for files and meetings, task titles before their numbers, steadier scrolling and no floating orb (#422)
+- fix(workflows): an agent step in a workflow with a guard runs under an approved run contract, so a profile that writes or needs approval no longer fails with "Writable profile runs require an approved run contract"; a workflow without a guard still refuses (T-357)
 - docs(skills): AGENTS.md and the README name the `handoff` skill, not the retired `session-handoff` (#426)
 - feat(skills): the `session-handoff` skill is now `handoff`: it writes a six-part `handoff.md` (goal, where things stand, files involved, what changed, what failed and why, next step) into the open task's folder so the next session finds it (#423)
 - feat(companion): a Meetings page records through `minutes` and shows what it wrote: the transcript, and decisions, actions and words per speaker when the file has them (#421)

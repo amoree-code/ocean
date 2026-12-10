@@ -286,3 +286,27 @@ test("ocean workflows run executes an all-auto workflow and records the run", ()
   );
   assert.equal(missing.status, 1);
 });
+
+// T-357: a workflow agent step needs a run contract, or a profile that can write is refused.
+// The guard is the approval, as for a schedule.
+test("an agent step carries a run contract, approved only when the workflow has a guard", async () => {
+  const guarded = parseWorkflow(
+    "demo",
+    `---\ntrigger: every 12h\nprofile: helper\nguard:\n  verify: "true"\n  max_runs: 5\n  budget_tokens: 1000\n  no_progress: 2\n  escalate: inbox\nsteps:\n${AGENT.join("\n")}\n---\n`,
+  );
+  assert.deepEqual(guarded.problems, []);
+  const seen = [];
+  const capture = {
+    agent: async (request) => {
+      seen.push(request);
+      return { sessionId: "child", status: "completed" };
+    },
+  };
+  await executeWorkflow(guarded.workflow, harness({ effects: capture }).deps);
+  await executeWorkflow(workflow(AGENT), harness({ effects: capture }).deps);
+  assert.equal(seen.length, 2);
+  assert.equal(seen[0].runContract.approval.approved, true);
+  assert.equal(seen[0].runContract.sessionId, seen[0].sessionId);
+  assert.equal(seen[0].runContract.profile, "helper");
+  assert.equal(seen[1].runContract.approval.approved, false);
+});
