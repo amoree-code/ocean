@@ -1,4 +1,6 @@
+import { execFileSync } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
+import path from "node:path";
 import {
   buildProfileFactsDigest,
   profileFactsFile,
@@ -78,6 +80,24 @@ export type AgentRunRequest = {
   onEvent?: (event: RuntimeEvent) => void;
 };
 
+// True only for a linked worktree (its git dir differs from the shared one), never the main checkout.
+export function isLinkedWorktree(cwd: string): boolean {
+  try {
+    const git = (arg: string) =>
+      path.resolve(
+        cwd,
+        execFileSync("git", ["rev-parse", arg], {
+          cwd,
+          encoding: "utf8",
+          stdio: ["ignore", "pipe", "ignore"],
+        }).trim(),
+      );
+    return git("--git-dir") !== git("--git-common-dir");
+  } catch {
+    return false;
+  }
+}
+
 export async function runAgent(
   request: AgentRunRequest,
   deps: AgentRuntimeDeps,
@@ -110,13 +130,23 @@ export async function runAgent(
   if (profile.governance?.approvalRequired && !request.runContract) {
     throw new Error("Profile requires an approved run contract");
   }
+  // A Claude CLI run may write only inside its own linked git worktree: the profile opts in with
+  // writePolicy "workspace", the contract is approved, and Ocean's guard (no shell, no edit
+  // outside cwd) decides every tool call. The main checkout never qualifies.
+  const worktreeWrite =
+    profile.provider === "claude" &&
+    profile.writePolicy === "workspace" &&
+    request.runContract?.approval.approved === true &&
+    isLinkedWorktree(request.cwd);
   // Ocean executes a tool loop's tools itself, so it can enforce writes there; a writable
   // tool-loop run still needs an approved run contract. CLI clients stay read-only.
   const toolLoop = usesToolLoop(profile);
   const plan = buildExecutionPlan(profile, {
     cwd: request.cwd,
     ...runtimeCapabilities,
-    writeAllowed: toolLoop && request.runContract?.approval.approved === true,
+    writeAllowed:
+      (toolLoop && request.runContract?.approval.approved === true) ||
+      worktreeWrite,
   });
   const sessionStore = await deps.openStore();
   const sessionId = request.sessionId ?? randomUUID();
@@ -311,6 +341,9 @@ export async function runAgent(
             timeoutMs: request.runContract?.budget.timeoutMs,
             maxOutputBytes: request.runContract?.budget.maxOutputBytes,
             readOnly: plan.readOnly,
+            ...(worktreeWrite && !plan.readOnly
+              ? { writeScope: path.resolve(request.cwd) }
+              : {}),
             model: plan.model,
             env: plan.childEnv,
             readDirectories: headlessReadDirectories({
