@@ -8,6 +8,15 @@ with `!` (`feat!: …`). Each push to `main` releases what is under Unreleased (
 ## Unreleased
 
 - feat(ui): every app page follows the Tide design, with new Skills and Tools pages, Settings pages listed in the side bar, delete and rename for files and meetings, task titles before their numbers, steadier scrolling and no floating orb (#422)
+- fix(tasks): a verification command with a label other than `AC-n:` (say `P1: pnpm test`) is refused with "label must be AC-n" naming it, instead of "not allowed" (T-361)
+- refactor(runs): two helpers used only in their own file are no longer exported (T-360)
+- fix(tasks): a checkpoint replaces the whole Next action instead of stacking old ones; a dispatched review only approves on its first line and on a diff it saw in full (T-358)
+- feat(tasks): `ocean tasks dispatch approve <id>` shows what a dispatched change would publish, and with `--yes` pushes the reviewed commit and opens the PR; it refuses `main`, a moved branch and unpushed base commits (T-358)
+- feat(tasks): each dispatched agent run has a token budget (the profile's `budgetTokens`, else 500000); a Claude run is stopped when it goes over, and the spend is written on the task (T-358)
+- feat(tasks): `ocean tasks dispatch once` runs a ready task through a developer and a different reviewer in its own worktree, and pushes nothing (T-358) (#431)
+- feat(runs): a Claude agent with `writePolicy: workspace` writes only inside its own linked git worktree, with no shell, settings or MCP (T-358) (#430)
+- feat(workflows): a command step with `capture: true` hands its output to the agent steps after it as data, and an agent step with `save: <name>` saves the agent's final text as an inbox note, so a read-only provider can still produce a written brief (T-357)
+- fix(sessions): a run that fails while it is being prepared (missing skill, provider lookup) is recorded as failed with its real error, instead of the failure handler throwing "Invalid session status transition: created -> failed" and hiding the cause (T-357)
 - fix(workflows): an agent step in a workflow with a guard runs under an approved run contract, so a profile that writes or needs approval no longer fails with "Writable profile runs require an approved run contract"; a workflow without a guard still refuses (T-357)
 - docs(skills): AGENTS.md and the README name the `handoff` skill, not the retired `session-handoff` (#426)
 - feat(skills): the `session-handoff` skill is now `handoff`: it writes a six-part `handoff.md` (goal, where things stand, files involved, what changed, what failed and why, next step) into the open task's folder so the next session finds it (#423)

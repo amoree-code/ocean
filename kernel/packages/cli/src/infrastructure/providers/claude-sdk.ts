@@ -6,9 +6,14 @@ import type {
   RuntimeEvent,
 } from "@ocean/core/domain/process-events.js";
 import type { ProviderRequest } from "@ocean/core/domain/providers/provider.js";
+import { tokenMeter } from "@ocean/work/runs/session-tokens.js";
 import { DEFAULT_MAX_OUTPUT_BYTES } from "../process/cli-process.js";
 import { ownsGroup, superviseProcess } from "../process/process-supervisor.js";
 import { resolveOriginalExecutable } from "./provider-registry.js";
+import {
+  WRITE_MODE_TOOLS,
+  worktreeWriteGuard,
+} from "./worktree-write-guard.js";
 
 // The plan's model, unless it leaves the client's own default ("provider-managed" or absent).
 export function explicitModel(model: string | undefined): string | undefined {
@@ -62,8 +67,22 @@ export function claudeSdkOptions(
     ...(request.resumeId ? { resume: request.resumeId } : {}),
     ...(model ? { model } : {}),
     // Read-only is enforced with Claude Code's own controls, never only asked for in the prompt.
-    ...(request.readOnly
+    // Fail closed: an explicit readOnly:false without a writeScope still stays in plan mode.
+    ...(request.readOnly || (request.readOnly === false && !request.writeScope)
       ? { permissionMode: "plan", extraArgs: { restricted: null } }
+      : {}),
+    // Write mode: Ocean's guard decides every tool call; unlisted tools fall to it (default mode).
+    ...(request.readOnly !== true && request.writeScope
+      ? {
+          permissionMode: "default",
+          canUseTool: worktreeWriteGuard(request.writeScope),
+          // An allow rule in the user's settings approves a call before the guard sees it, so
+          // write mode loads no settings, offers only these built-in tools (no shell) and no MCP.
+          settingSources: [],
+          tools: [...WRITE_MODE_TOOLS],
+          mcpServers: {},
+          strictMcpConfig: true,
+        }
       : {}),
     ...(request.readDirectories?.length
       ? { additionalDirectories: request.readDirectories }
@@ -112,6 +131,8 @@ export async function runClaudeSdk(
   let child: ChildProcess | undefined;
   let failure: string | undefined;
   let errorResult = false;
+  let overTokens = false;
+  const spent = tokenMeter();
   let code: number | null = null;
   try {
     const consumed = (async () => {
@@ -142,6 +163,16 @@ export async function runClaudeSdk(
         events.push(event);
         request.onEvent?.(event);
         if (message.type === "result" && message.is_error) errorResult = true;
+        // A finished turn (`result`) has nothing left to stop.
+        if (
+          request.maxTokens &&
+          message.type !== "result" &&
+          spent(message) > request.maxTokens
+        ) {
+          overTokens = true;
+          supervision.exceedTokens();
+          break;
+        }
       }
     })().catch((error: unknown) => {
       failure = error instanceof Error ? error.message : String(error);
@@ -156,7 +187,8 @@ export async function runClaudeSdk(
   if (supervision.spawnError && !supervision.timedOut)
     throw supervision.spawnError;
   supervision.flush();
-  const stopped = supervision.timedOut || supervision.outputLimitExceeded;
+  const stopped =
+    supervision.timedOut || supervision.outputLimitExceeded || overTokens;
   return {
     exitCode:
       stopped || !child || code === null

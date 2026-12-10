@@ -96,6 +96,8 @@ const rawProfileSchema = z.object({
     .object({ commands: z.array(z.string()).default([]) })
     .default({ commands: [] }),
   contextCompression: z.enum(["none", "ocean-bounded"]).default("none"),
+  // Tokens one dispatched run of this profile may spend (T-358).
+  budgetTokens: z.coerce.number().int().positive().optional(),
   instructions: z.string().default(""),
   // v3 (T-338): a profile as a domain bundle. Names only, never launch config or secrets.
   kind: z.enum(["role", "domain"]).optional(),
@@ -287,6 +289,8 @@ export function profileIdentity(profile: Profile): string {
     verification: profile.verification,
     contextCompression: profile.contextCompression,
     instructions: profile.instructions,
+    // Only when set, so every earlier identity holds.
+    ...(profile.budgetTokens ? { budgetTokens: profile.budgetTokens } : {}),
     // v2-only fields are appended only for v2, so every v1 identity stays what it was and a
     // v1 session can still be resumed after this release.
     ...(profile.schemaVersion >= 2
