@@ -81,7 +81,7 @@ export type AgentRunRequest = {
 };
 
 // True only for a linked worktree (its git dir differs from the shared one), never the main checkout.
-export function isLinkedWorktree(cwd: string): boolean {
+function isLinkedWorktree(cwd: string): boolean {
   try {
     const git = (arg: string) =>
       path.resolve(

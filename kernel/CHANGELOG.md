@@ -7,6 +7,7 @@ with `!` (`feat!: …`). Each push to `main` releases what is under Unreleased (
 
 ## Unreleased
 
+- refactor(runs): two helpers used only in their own file are no longer exported (T-360)
 - fix(tasks): a checkpoint replaces the whole Next action instead of stacking old ones; a dispatched review only approves on its first line and on a diff it saw in full (T-358)
 - feat(tasks): `ocean tasks dispatch approve <id>` shows what a dispatched change would publish, and with `--yes` pushes the reviewed commit and opens the PR; it refuses `main`, a moved branch and unpushed base commits (T-358)
 - feat(tasks): each dispatched agent run has a token budget (the profile's `budgetTokens`, else 500000); a Claude run is stopped when it goes over, and the spend is written on the task (T-358)
