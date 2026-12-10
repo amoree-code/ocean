@@ -7,6 +7,8 @@ with `!` (`feat!: …`). Each push to `main` releases what is under Unreleased (
 
 ## Unreleased
 
+- fix(tasks): a checkpoint replaces the whole Next action instead of stacking old ones; a dispatched review only approves on its first line and on a diff it saw in full (T-358)
+- feat(tasks): `ocean tasks dispatch approve <id>` shows what a dispatched change would publish, and with `--yes` pushes the reviewed commit and opens the PR; it refuses `main`, a moved branch and unpushed base commits (T-358)
 - feat(tasks): each dispatched agent run has a token budget (the profile's `budgetTokens`, else 500000); a Claude run is stopped when it goes over, and the spend is written on the task (T-358)
 - feat(tasks): `ocean tasks dispatch once` runs a ready task through a developer and a different reviewer in its own worktree, and pushes nothing (T-358) (#431)
 - feat(runs): a Claude agent with `writePolicy: workspace` writes only inside its own linked git worktree, with no shell, settings or MCP (T-358) (#430)

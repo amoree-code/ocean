@@ -5,6 +5,8 @@ import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 import { spentTokens } from "@ocean/work/runs/session-tokens.js";
+import { approveDispatch } from "@ocean/work/tasks/approve-dispatch.js";
+import { checkpointTask } from "@ocean/work/tasks/checkpoint-task.js";
 import {
   dispatchOnce,
   findReadyTask,
@@ -164,3 +166,157 @@ test("a running total counts each API message once", () => {
     222,
   );
 });
+
+// A dispatched, reviewed task whose repo has a bare `origin` holding main.
+const dispatched = (body) =>
+  sandbox(READY, async ({ base, repo, tasksRoot }) => {
+    const origin = path.join(base, "origin.git");
+    git(base, "init", "-q", "--bare", origin);
+    git(repo, "remote", "add", "origin", origin);
+    git(repo, "switch", "-q", "-c", "development");
+    git(repo, "push", "-q", "origin", "development");
+    const result = await dispatchOnce({
+      tasksRoot,
+      repo,
+      worktreesRoot: path.join(base, "wt"),
+      run: async (input) => {
+        if (input.profile === "developer")
+          await writeFile(path.join(input.cwd, "new.txt"), "hi\n");
+        return { ok: true, text: "VERDICT: approve", tokens: 1 };
+      },
+    });
+    const prs = [];
+    const approve = (extra = {}) =>
+      approveDispatch({
+        taskId: "T-9",
+        tasksRoot,
+        repo,
+        openPr: async (pr) => {
+          prs.push(pr);
+          return "https://example.test/pr/1";
+        },
+        ...extra,
+      });
+    const remote = () => git(origin, "branch", "--format=%(refname:short)");
+    await body({ ...result, repo, tasksRoot, approve, prs, remote });
+  });
+
+test("approval without yes only shows what would be published", () =>
+  dispatched(async ({ approve, prs, remote }) => {
+    const plan = await approve();
+    assert.equal(plan.pushed, false);
+    assert.equal(plan.base, "development");
+    assert.deepEqual(plan.files, ["new.txt"]);
+    assert.equal(prs.length, 0);
+    assert.equal(remote(), "development");
+  }));
+
+test("approval with yes pushes the reviewed commit and opens one PR", () =>
+  dispatched(async ({ approve, prs, remote, branch, tasksRoot }) => {
+    const result = await approve({ yes: true });
+    assert.equal(result.pr, "https://example.test/pr/1");
+    assert.match(remote(), new RegExp(branch));
+    assert.equal(prs.length, 1);
+    const after = await readFile(taskFile(tasksRoot), "utf8");
+    assert.match(after, /dispatch: pushed/);
+    assert.match(after, /pr: https:\/\/example\.test\/pr\/1/);
+    assert.doesNotMatch(after, /claimed_by:/);
+    await assert.rejects(approve({ yes: true }), /not awaiting approval/);
+  }));
+
+test("approval refuses main, a moved branch and unpushed base commits", () =>
+  dispatched(async ({ approve, prs, remote, repo, worktree }) => {
+    await assert.rejects(approve({ yes: true, base: "main" }), /never targets/);
+    git(repo, "push", "-q", "origin", "main:old");
+    git(repo, "switch", "-q", "--orphan", "other");
+    git(
+      repo,
+      "-c",
+      "user.name=t",
+      "-c",
+      "user.email=t@t",
+      "commit",
+      "-q",
+      "--allow-empty",
+      "-m",
+      "unrelated",
+    );
+    git(repo, "push", "-q", "origin", "other");
+    await assert.rejects(
+      approve({ yes: true, base: "other" }),
+      /not on origin\/other/,
+    );
+    git(
+      worktree,
+      "-c",
+      "user.name=t",
+      "-c",
+      "user.email=t@t",
+      "commit",
+      "-q",
+      "--allow-empty",
+      "-m",
+      "later",
+    );
+    await assert.rejects(approve({ yes: true }), /moved since the review/);
+    assert.equal(prs.length, 0);
+    assert.doesNotMatch(remote(), /agent\//);
+  }));
+
+test("only the first line approves, and never a diff the reviewer saw part of", async () => {
+  for (const [content, review] of [
+    ["hi\n", "VERDICT: changes\nearlier:\nVERDICT: approve"],
+    ["x\n".repeat(40_000), "VERDICT: approve"],
+  ])
+    await sandbox(READY, async ({ base, repo, tasksRoot }) => {
+      const result = await dispatchOnce({
+        tasksRoot,
+        repo,
+        worktreesRoot: path.join(base, "wt"),
+        run: async (input) => {
+          if (input.profile === "developer")
+            await writeFile(path.join(input.cwd, "new.txt"), content);
+          return { ok: true, text: review, tokens: 1 };
+        },
+      });
+      assert.equal(result.verdict, "changes");
+    });
+});
+
+test("approval refuses a change to CI files", () =>
+  sandbox(READY, async ({ base, repo, tasksRoot }) => {
+    const origin = path.join(base, "origin.git");
+    git(base, "init", "-q", "--bare", origin);
+    git(repo, "remote", "add", "origin", origin);
+    git(repo, "switch", "-q", "-c", "development");
+    git(repo, "push", "-q", "origin", "development");
+    await dispatchOnce({
+      tasksRoot,
+      repo,
+      worktreesRoot: path.join(base, "wt"),
+      run: async (input) => {
+        if (input.profile === "developer") {
+          await mkdir(path.join(input.cwd, ".github"), { recursive: true });
+          await writeFile(path.join(input.cwd, ".github", "ci.yml"), "x\n");
+        }
+        return { ok: true, text: "VERDICT: approve", tokens: 1 };
+      },
+    });
+    await assert.rejects(
+      approveDispatch({ taskId: "T-9", tasksRoot, repo, yes: true }),
+      /changes CI files/,
+    );
+    assert.doesNotMatch(git(origin, "branch"), /agent/);
+  }));
+
+test("a checkpoint replaces the whole next action", () =>
+  sandbox("", async ({ tasksRoot }) => {
+    await writeFile(
+      taskFile(tasksRoot),
+      `${task()}\n## Next action\n\nold one\n\nolder one\n\n## Blockers\n\nNone.\n`,
+    );
+    await checkpointTask("T-9", tasksRoot, { note: "n", next: "new one" });
+    const after = await readFile(taskFile(tasksRoot), "utf8");
+    assert.doesNotMatch(after, /old one|older one/);
+    assert.match(after, /## Next action\n\nnew one\n\n## Blockers/);
+  }));
