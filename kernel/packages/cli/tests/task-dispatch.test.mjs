@@ -97,7 +97,7 @@ test("developer writes in a worktree, a different profile reviews, nothing is pu
     const after = await readFile(taskFile(tasksRoot), "utf8");
     assert.match(after, /dispatch: awaiting-approval/);
     assert.match(after, /Not pushed/);
-    assert.match(after, /spend: developer 100\/500000, reviewer 100\/500000/);
+    assert.match(after, /spend: developer 100\/150000, reviewer 100\/150000/);
     assert.doesNotMatch(after, /claimed_by:/);
     assert.equal(await findReadyTask(tasksRoot), null);
   }));
@@ -161,9 +161,10 @@ test("a running total counts each API message once", () => {
       message: { id, usage: { ...usage, output_tokens } },
     }),
   });
+  // Weighted: input 1, cache read 0.1, output 5, each message once: (5+10+50) + (5+10+10).
   assert.equal(
     spentTokens([message("a", 1), message("a", 10), message("b", 2)]),
-    222,
+    90,
   );
 });
 

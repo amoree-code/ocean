@@ -13,9 +13,10 @@ import type { CommandRunner } from "./verify-task.js";
 const exec = promisify(execFile);
 const DISPATCHER = "dispatcher";
 const DIFF_LIMIT = 60_000;
-// Per agent run when its profile sets no `budgetTokens`. Cache reads count, so even a one-file
-// task spends about 100k on its review.
-const DEFAULT_BUDGET_TOKENS = 500_000;
+// Per agent run when its profile sets no `budgetTokens`, in cost-weighted input tokens (a cache
+// read counts a tenth, an output token five: session-tokens.ts). A one-file task costs about 20k
+// for its developer and 25k for its reviewer.
+const DEFAULT_BUDGET_TOKENS = 150_000;
 
 // One agent run as the dispatcher sees it: how it ended and the text it returned.
 export type AgentRun = (input: {

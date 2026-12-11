@@ -74,6 +74,8 @@ export type AgentRunRequest = {
   title?: string;
   taskId?: string;
   handoffId?: string;
+  // See ProviderRequest.lean.
+  lean?: boolean;
   // T-346: where the run came from, for the run record. A run with no source is an owner `ask`.
   run?: RunIdentity;
   // Each provider event as it arrives, after Ocean records it (the companion speaks the answer).
@@ -345,6 +347,7 @@ export async function runAgent(
             ...(worktreeWrite && !plan.readOnly
               ? { writeScope: path.resolve(request.cwd) }
               : {}),
+            ...(request.lean ? { lean: true } : {}),
             model: plan.model,
             env: plan.childEnv,
             readDirectories: headlessReadDirectories({

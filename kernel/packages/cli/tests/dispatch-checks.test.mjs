@@ -185,3 +185,37 @@ test("the sandbox hides the home folder and the internet, and keeps localhost", 
     await rm(worktree, { recursive: true, force: true });
   }
 });
+
+test("a final report is weighted by price: a cache read costs a tenth, output five times", async () => {
+  const { spentTokens } = await import("@ocean/work/runs/session-tokens.js");
+  const result = (usage) => ({
+    type: "json",
+    data: JSON.stringify({ type: "result", usage }),
+  });
+  assert.equal(
+    spentTokens([
+      result({
+        input_tokens: 12,
+        output_tokens: 2368,
+        cache_read_input_tokens: 69754,
+        cache_creation_input_tokens: 0,
+      }),
+    ]),
+    // 12 + 5 * 2368 + 0.1 * 69754 (the 72134 a raw count called it)
+    12 + 11840 + 6975,
+  );
+});
+
+test("a lean read-only run loads no settings, plugins or MCP servers and gets only readers", async () => {
+  const { claudeSdkOptions } = await import(
+    "../dist/infrastructure/providers/claude-sdk.js"
+  );
+  const request = { prompt: "p", cwd: os.tmpdir(), readOnly: true };
+  const lean = claudeSdkOptions({ ...request, lean: true }, "claude");
+  assert.deepEqual(lean.settingSources, []);
+  assert.deepEqual(lean.tools, ["Read", "Grep", "Glob"]);
+  assert.deepEqual(lean.mcpServers, {});
+  assert.equal(lean.permissionMode, "plan");
+  // Without it, a read-only run keeps the user's own Claude Code settings.
+  assert.equal(claudeSdkOptions(request, "claude").settingSources, undefined);
+});

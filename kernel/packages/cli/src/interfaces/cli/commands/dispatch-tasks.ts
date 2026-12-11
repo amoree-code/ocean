@@ -57,6 +57,7 @@ export async function commandDispatch(args: string[]): Promise<void> {
         prompt,
         cwd,
         taskId,
+        lean: true,
         run: { source: "task", label: `dispatch-${taskId}` },
         // Marking the task ready is the owner's approval for this level-1 run.
         runContract: {
