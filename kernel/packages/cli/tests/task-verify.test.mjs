@@ -576,3 +576,24 @@ test("a check never publishes, signs in or installs globally, from any source (T
     });
   }
 });
+
+test("a failed check keeps what the command printed, however much that was", async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "ocean-verify-output-"));
+  try {
+    await writeTask(
+      root,
+      "T-900",
+      taskBody("active").replace("pnpm build && pnpm test", "node noisy.cjs"),
+    );
+    await writeFile(
+      path.join(root, "noisy.cjs"),
+      'process.stdout.write("x".repeat(2_000_000));\nconsole.error(404404);\nprocess.exitCode = 1;\n',
+    );
+    const outcome = await verifyTask("T-900", root, { cwd: root });
+    assert.equal(outcome.passed, false);
+    assert.match(outcome.checks[0].output, /404404$/);
+    assert.ok(outcome.checks[0].output.length <= 4_000);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});

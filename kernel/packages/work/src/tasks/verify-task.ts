@@ -48,6 +48,8 @@ type VerificationCheck = {
   command: string;
   exitCode: number;
   ok: boolean;
+  // The last lines a failed command printed, so a failure says why.
+  output?: string;
   // The acceptance criterion (`AC-n`) the check proves, when the task labelled it.
   ac?: string;
 };
@@ -64,19 +66,30 @@ export type VerificationOutcome = {
 export type CommandRunner = (
   command: string,
   cwd: string,
-) => Promise<{ exitCode: number }>;
+) => Promise<{ exitCode: number; output?: string }>;
+
+const OUTPUT_TAIL = 4_000;
 
 const defaultRunner: CommandRunner = async (command, cwd) => {
   try {
-    await execFile("bash", ["-lc", command], { cwd, timeout: 600_000 });
+    await execFile("bash", ["-lc", command], {
+      cwd,
+      timeout: 600_000,
+      maxBuffer: 20_000_000,
+    });
     return { exitCode: 0 };
   } catch (error) {
-    const failure = error as { code?: number | string };
+    const failure = error as {
+      code?: number | string;
+      stdout?: string;
+      stderr?: string;
+    };
     const code =
       typeof failure.code === "number"
         ? failure.code
         : Number(failure.code) || 1;
-    return { exitCode: code };
+    const output = `${failure.stdout ?? ""}\n${failure.stderr ?? ""}`.trim();
+    return { exitCode: code, output: output.slice(-OUTPUT_TAIL) };
   }
 };
 
@@ -342,11 +355,12 @@ export async function verifyTask(
   const run = options.run ?? defaultRunner;
   const checks: VerificationCheck[] = [];
   for (const { command, ac } of commands) {
-    const { exitCode } = await run(command, cwd);
+    const { exitCode, output } = await run(command, cwd);
     checks.push({
       command,
       exitCode,
       ok: exitCode === 0,
+      ...(exitCode !== 0 && output ? { output } : {}),
       ...(ac ? { ac } : {}),
     });
   }

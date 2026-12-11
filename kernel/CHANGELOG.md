@@ -7,6 +7,7 @@ with `!` (`feat!: …`). Each push to `main` releases what is under Unreleased (
 
 ## Unreleased
 
+- fix(tasks): a failed task verification shows the last lines its command printed, and a command that prints a lot is no longer reported as failed for that alone
 - feat(ui): every app page follows the Tide design, with new Skills and Tools pages, Settings pages listed in the side bar, delete and rename for files and meetings, task titles before their numbers, steadier scrolling and no floating orb (#422)
 - fix(tasks): a verification command with a label other than `AC-n:` (say `P1: pnpm test`) is refused with "label must be AC-n" naming it, instead of "not allowed" (T-361)
 - refactor(runs): two helpers used only in their own file are no longer exported (T-360)
