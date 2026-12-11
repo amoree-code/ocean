@@ -63,6 +63,7 @@ export async function approveDispatch(input: {
   branch: string;
   base: string;
   verdict: string;
+  checks: string;
   title: string;
   body: string;
   files: string[];
@@ -81,6 +82,8 @@ export async function approveDispatch(input: {
     throw new Error(
       `${id} has no recorded agent branch, commit and verdict: dispatch it again`,
     );
+  // Absent on a task dispatched before the checks step.
+  const checks = fields.checks ?? "none";
   const base = input.base ?? fields.base_branch;
   if (!base) throw new Error(`${id} has no base branch: pass --base <branch>`);
   if (base === "main")
@@ -108,7 +111,7 @@ export async function approveDispatch(input: {
 
   // The repository may be public, so nothing from the task file or the review goes in the PR.
   const title = `agent(${id}): ${fields.assignee} change`;
-  const body = `Change made for ${id} by the \`${fields.assignee}\` agent. Review by a different agent: ${verdict}.`;
+  const body = `Change made for ${id} by the \`${fields.assignee}\` agent. Checks: ${checks}. Review by a different agent: ${verdict}.`;
   // --no-renames and -z: both sides of a move, and no quoting, so the check below sees every path.
   const files = (
     await git(
@@ -129,8 +132,16 @@ export async function approveDispatch(input: {
     throw new Error(
       `${branch} changes CI files (${ci.join(", ")}): review and push it yourself`,
     );
-  const plan = { task: id, branch, base, verdict, title, body, files };
+  const plan = { task: id, branch, base, verdict, checks, title, body, files };
   if (!input.yes) return { ...plan, pushed: false };
+  if (checks === "failed" || checks === "blocked")
+    throw new Error(
+      `${id} cannot be approved: its checks ${checks === "failed" ? "failed" : "did not run"}. The task log says why.`,
+    );
+  if (checks === "passed" && fields.checked_commit !== commit)
+    throw new Error(
+      `${id} cannot be approved: the checks ran on another commit. Dispatch it again.`,
+    );
 
   const by = "dispatcher/approve";
   await claimTask(id, input.tasksRoot, { by });

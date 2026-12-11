@@ -224,7 +224,7 @@ function isOutward(program: string, args: string[]): boolean {
   );
 }
 
-function isAllowedCommand(
+export function isAllowedCommand(
   command: string,
   origin: "task" | "project" = "task",
 ): boolean {
@@ -266,7 +266,6 @@ export async function verifyTask(
   const taskEntries = declared.filter((entry) =>
     isAllowedCommand(entry.command),
   );
-  const taskCommands = taskEntries.map((entry) => entry.command);
   const fail = (
     reason: string,
     from: VerificationOutcome["source"],
@@ -282,17 +281,19 @@ export async function verifyTask(
       "no runnable verification commands declared; cannot self-certify done",
       "task",
     );
-  // Commands were declared but none may run: that is a failure, never a reason to fall back.
-  if (candidates.length > 0 && taskCommands.length === 0) {
+  // A declared command that may not run fails the whole check: passing without it would claim
+  // something that was never run, and it is never a reason to fall back to the project's list.
+  const refused = candidates.filter((command) => !isAllowedCommand(command));
+  if (refused.length > 0) {
     // A label other than `AC-n:` is read as the program name; say so instead of "not allowed".
-    const wrongLabel = candidates.find((command) => WRONG_LABEL.test(command));
+    const wrongLabel = refused.find((command) => WRONG_LABEL.test(command));
     if (wrongLabel)
       return fail(
         `verification label must be AC-n (for example "AC-1: pnpm test"): ${wrongLabel}`,
         "task",
       );
     return fail(
-      `declared verification commands are not allowed: ${candidates.join(", ")}`,
+      `declared verification commands are not allowed: ${refused.join(", ")}`,
       "task",
     );
   }

@@ -7,6 +7,10 @@ import {
   projectSubdir,
   resolveWithin,
 } from "@ocean/core/shared/paths.js";
+import {
+  projectVerify,
+  readProjectManifest,
+} from "@ocean/core/shared/project-manifest.js";
 import { runAgent } from "@ocean/work/runs/run-agent.js";
 import { spentTokens } from "@ocean/work/runs/session-tokens.js";
 import { finalText } from "@ocean/work/runs/workflow/execute.js";
@@ -99,9 +103,11 @@ export async function commandDispatch(args: string[]): Promise<void> {
         console.log("Nothing pushed. Add --yes to push and open the PR.");
       return;
     }
+    const manifest = await readProjectManifest(project);
     console.log(
       JSON.stringify(
         await dispatchOnce({
+          checks: manifest ? projectVerify(manifest) : [],
           tasksRoot,
           repo,
           worktreesRoot: path.join(
