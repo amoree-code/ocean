@@ -248,31 +248,28 @@ test("a failed check goes back to the developer, and the fix lands in the same c
           : { exitCode: 0 },
     },
   );
-  return dispatched(
-    options,
-    async ({ rounds, verdict, checks, task }) => {
-      assert.equal(rounds, 1);
-      assert.equal(checks, "passed");
-      assert.equal(verdict, "approve");
-      assert.deepEqual(
-        calls.map((c) => c.profile),
-        ["developer", "reviewer", "developer", "reviewer"],
-      );
-      // The developer is told what failed, the reviewer sees the second diff in full.
-      assert.match(calls[2].prompt, /fix round 1 of 2/);
-      assert.match(calls[2].prompt, /FORMAT-ERROR in f1\.txt/);
-      assert.match(calls[3].prompt, /f2\.txt/);
-      assert.match(task, /fix_rounds: 1/);
-      assert.match(
-        task,
-        /round 0: checks failed, review changes; round 1: checks passed, review approve/,
-      );
-      assert.match(
-        task,
-        /spend: developer 10, reviewer 10, developer 10, reviewer 10 \(of 300000\)/,
-      );
-    },
-  );
+  return dispatched(options, async ({ rounds, verdict, checks, task }) => {
+    assert.equal(rounds, 1);
+    assert.equal(checks, "passed");
+    assert.equal(verdict, "approve");
+    assert.deepEqual(
+      calls.map((c) => c.profile),
+      ["developer", "reviewer", "developer", "reviewer"],
+    );
+    // The developer is told what failed, the reviewer sees the second diff in full.
+    assert.match(calls[2].prompt, /fix round 1 of 2/);
+    assert.match(calls[2].prompt, /FORMAT-ERROR in f1\.txt/);
+    assert.match(calls[3].prompt, /f2\.txt/);
+    assert.match(task, /fix_rounds: 1/);
+    assert.match(
+      task,
+      /round 0: checks failed, review changes; round 1: checks passed, review approve/,
+    );
+    assert.match(
+      task,
+      /spend: developer 10, reviewer 10, developer 10, reviewer 10 \(of 300000\)/,
+    );
+  });
 });
 
 test("two fix rounds at most, and the result is one commit on the base", () => {

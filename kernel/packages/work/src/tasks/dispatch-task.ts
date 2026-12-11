@@ -5,6 +5,7 @@ import path from "node:path";
 import { promisify } from "node:util";
 import { localDate } from "@ocean/core/shared/local-date.js";
 import { resolveWithin } from "@ocean/core/shared/paths.js";
+import type { AgentRole } from "./agent-roles.js";
 import { checkpointTask } from "./checkpoint-task.js";
 import { claimTask, releaseTask } from "./claim-task.js";
 import { type Checks, runChecks } from "./run-checks.js";
@@ -141,6 +142,8 @@ export async function dispatchOnce(input: {
   runCheck?: CommandRunner;
   install?: (worktree: string) => Promise<void>;
   budgetFor?: (profile: string) => Promise<number | undefined>;
+  // What is wrong with a profile for its role (agent-roles.ts); checked before the task is claimed.
+  roleProblems?: (profile: string, role: AgentRole) => Promise<string[]>;
 }): Promise<DispatchResult> {
   const ready = await findReadyTask(input.tasksRoot);
   if (!ready) return { dispatched: null };
@@ -150,6 +153,14 @@ export async function dispatchOnce(input: {
     throw new Error(
       `The reviewer must not be the author: both are ${reviewer}`,
     );
+  for (const [profile, role] of [
+    [assignee, "developer"],
+    [reviewer, "reviewer"],
+  ] as const) {
+    const problems = (await input.roleProblems?.(profile, role)) ?? [];
+    if (problems.length)
+      throw new Error(`Not dispatched: ${problems.join("; ")}`);
+  }
 
   const by = `${DISPATCHER}/${assignee}`;
   await claimTask(id, input.tasksRoot, { by });

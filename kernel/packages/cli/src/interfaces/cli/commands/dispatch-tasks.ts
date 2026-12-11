@@ -14,6 +14,7 @@ import {
 import { runAgent } from "@ocean/work/runs/run-agent.js";
 import { spentTokens } from "@ocean/work/runs/session-tokens.js";
 import { finalText } from "@ocean/work/runs/workflow/execute.js";
+import { roleProblems } from "@ocean/work/tasks/agent-roles.js";
 import { approveDispatch } from "@ocean/work/tasks/approve-dispatch.js";
 import {
   type AgentRun,
@@ -117,6 +118,8 @@ export async function commandDispatch(args: string[]): Promise<void> {
           ),
           run,
           reviewer: flag("--reviewer"),
+          roleProblems: async (name, role) =>
+            roleProblems(role, await defaultAgentRuntime.loadProfile(name)),
           budgetFor: async (name) =>
             (await defaultAgentRuntime.loadProfile(name)).budgetTokens,
         }),
