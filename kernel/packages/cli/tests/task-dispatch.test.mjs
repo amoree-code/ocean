@@ -97,7 +97,7 @@ test("developer writes in a worktree, a different profile reviews, nothing is pu
     const after = await readFile(taskFile(tasksRoot), "utf8");
     assert.match(after, /dispatch: awaiting-approval/);
     assert.match(after, /Not pushed/);
-    assert.match(after, /spend: developer 100\/500000, reviewer 100\/500000/);
+    assert.match(after, /spend: developer 100, reviewer 100 \(of 300000\)/);
     assert.doesNotMatch(after, /claimed_by:/);
     assert.equal(await findReadyTask(tasksRoot), null);
   }));
@@ -137,7 +137,7 @@ test("a developer over its token budget fails the task before any review", () =>
       tasksRoot,
       repo,
       worktreesRoot: path.join(base, "wt"),
-      budgetFor: async () => 1000,
+      budgetFor: async () => 500,
       run: async (input) => {
         calls.push(input);
         await writeFile(path.join(input.cwd, "new.txt"), "hi\n");
@@ -145,11 +145,11 @@ test("a developer over its token budget fails the task before any review", () =>
       },
     });
     assert.equal(result.outcome, "failed");
-    assert.match(result.reason, /over its token budget \(1001 of 1000\)/);
+    assert.match(result.reason, /over the task token budget \(1001 of 1000\)/);
     assert.equal(calls.length, 1);
     assert.equal(calls[0].maxTokens, 1000);
     const after = await readFile(taskFile(tasksRoot), "utf8");
-    assert.match(after, /spend: developer 1001\/1000/);
+    assert.match(after, /spend: developer 1001 \(of 1000\)/);
   }));
 
 test("a running total counts each API message once", () => {
@@ -161,9 +161,10 @@ test("a running total counts each API message once", () => {
       message: { id, usage: { ...usage, output_tokens } },
     }),
   });
+  // Weighted: input 1, cache read 0.1, output 5, each message once: (5+10+50) + (5+10+10).
   assert.equal(
     spentTokens([message("a", 1), message("a", 10), message("b", 2)]),
-    222,
+    90,
   );
 });
 

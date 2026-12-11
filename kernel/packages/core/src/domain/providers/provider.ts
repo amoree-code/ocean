@@ -28,6 +28,10 @@ export type ProviderRequest = {
   readOnly?: boolean;
   // A writable CLI run: file edits only inside this directory (the run's own git worktree).
   writeScope?: string;
+  // A dispatched agent: no user or project settings, no CLAUDE.md, no plugins or MCP servers, and
+  // only the file tools (reads for a reviewer). Each turn re-reads the whole context, so a lean
+  // one is the main lever on what a run costs.
+  lean?: boolean;
   // The execution plan's model. Absent or "provider-managed" leaves the client's own default.
   model?: string;
   // Child-only variables from the execution plan; never written to this process's env.
