@@ -1,7 +1,12 @@
 import type { Dirent } from "node:fs";
 import { readdir, stat } from "node:fs/promises";
 import path from "node:path";
-import { oceanRoot } from "@ocean/core/shared/paths.js";
+import {
+  oceanPath,
+  oceanRoot,
+  PROJECTS_DIR,
+  projectSubdir,
+} from "@ocean/core/shared/paths.js";
 import { projectsWithTasks } from "@ocean/core/shared/project-resolution.js";
 import { listTasks } from "./list-tasks.js";
 
@@ -15,6 +20,8 @@ type OverviewTask = {
   state: string;
   project: string;
   updatedMs: number;
+  // The task file, relative to the workspace root, so the app can open it through /vault/file.
+  file: string;
 };
 
 export type Activity = {
@@ -92,7 +99,9 @@ export async function workspaceOverview(now = Date.now()): Promise<Overview> {
     return cached.value;
   const tasks: OverviewTask[] = [];
   const projects = await projectsWithTasks();
-  for (const project of projects)
+  for (const project of projects) {
+    const projectsDir = oceanPath(PROJECTS_DIR);
+    const folder = path.join(projectsDir, projectSubdir(projectsDir, project));
     for (const task of await listTasks(undefined, project))
       tasks.push({
         id: task.id,
@@ -100,7 +109,12 @@ export async function workspaceOverview(now = Date.now()): Promise<Overview> {
         state: task.state || "todo",
         project,
         updatedMs: Date.parse(task.updatedAt) || 0,
+        file: path
+          .relative(root, path.join(folder, "tasks", task.id, "task.md"))
+          .split(path.sep)
+          .join("/"),
       });
+  }
   const value: Overview = {
     tasks,
     projectCount: new Set(tasks.map((task) => task.project)).size,

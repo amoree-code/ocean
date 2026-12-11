@@ -9,11 +9,34 @@
 //   io.local(now)                     optional: { tasks, projectCount, activity } from the vault
 //   io.files                          optional: true adds the Files page (the owner's vault)
 //   io.meetings                       optional: { status, record, stop } adds the Meetings page
-//   io.openSettings()                 optional: the face has a settings panel (adds Settings to the side nav)
+//   io.app                            optional: { ask, connections, askKeys, talkKeys } gives
+//                                     the app's own Home and side bar (the Tide design)
+//   io.openSettings(category)         optional: the face has a settings panel (adds Settings to the side nav)
+//   io.closeSettings(), io.settingsOpen()  optional: the app shows Settings as a page beside the side bar
+//   io.refreshLocal()                 optional: re-read io.local's tasks now (after one was added or saved)
+//   io.openUrl(url)                   optional: open an https page in the browser (sign-in links)
 //   io.settingsTitle()                optional: tooltip for Settings, e.g. with its shortcut
 // Rules: no token here; the face holds it. Dashboards read the local API; no logic in the UI.
 const REFRESH_MS = 30000;
 const SLOW_MS = 90000;
+
+// Every element under `root` with a name that survives a repaint: its data-k, or its classes
+// and how many like it came before.
+function* scrollKeys(root) {
+  const seen = {};
+  for (const e of root.querySelectorAll("*")) {
+    const name = e.dataset.k || `${e.tagName}.${e.getAttribute("class") || ""}`;
+    seen[name] = (seen[name] || 0) + 1;
+    yield [`${name}#${seen[name]}`, e];
+  }
+}
+// Where each scrolled element stands.
+function scrolls(root) {
+  const out = new Map();
+  for (const [key, e] of scrollKeys(root))
+    if (e.scrollTop || e.scrollLeft) out.set(key, [e.scrollTop, e.scrollLeft]);
+  return out;
+}
 
 class OceanCore {
   constructor(io, data) {
@@ -130,6 +153,14 @@ class OceanCore {
       day: day.ok ? day.json : null,
       cap: this.data.cap ?? null,
       cost,
+      memory: this.slow.memory?.ok ? this.slow.memory.json.records : null,
+      meetingList: this.slow.meetingList?.ok
+        ? this.slow.meetingList.json.meetings
+        : null,
+      clients: this.slow.clients?.ok ? this.slow.clients.json.clients : null,
+      skills: this.slow.skills?.ok ? this.slow.skills.json : null,
+      mcp: this.slow.mcp?.ok ? this.slow.mcp.json : null,
+      connectors: this.slow.connectors?.ok ? this.slow.connectors.json : null,
       tasks: local.tasks || [],
       projectCount: local.projectCount ?? 0,
       activity: local.activity ?? null,
@@ -151,18 +182,45 @@ class OceanCore {
     const m = { host, shadow, root, last: "", seq: 0 };
     this.applyTheme(m);
     shadow.addEventListener("click", (e) => this.onClick(e, m));
-    shadow.addEventListener("input", (e) => vaultInput(this, m, e));
-    shadow.addEventListener("keydown", (e) => vaultKey(this, m, e));
+    shadow.addEventListener(
+      "input",
+      (e) =>
+        pagesInput(this, m, e) ||
+        meetInput(this, m, e) ||
+        vaultInput(this, m, e),
+    );
+    shadow.addEventListener(
+      "keydown",
+      (e) =>
+        pagesKey(this, m, e) || meetKey(this, m, e) || vaultKey(this, m, e),
+    );
     shadow.addEventListener("pointerdown", (e) => this.onDown(e, m));
     shadow.addEventListener("dblclick", (e) => {
       const z = e.target.closest?.(".rz");
       if (z) this.lay("hauto", z.dataset.id);
     });
+    if (this.io.app) {
+      // Escape leaves full screen and arranging. A click does not focus a button in the app,
+      // so the key arrives at the document.
+      m.escape = (e) => {
+        if (e.key !== "Escape") return;
+        if (m.tp?.task || m.tp?.mem) {
+          m.tp.task = null;
+          m.tp.mem = null;
+          return this.paintNow(m, true);
+        }
+        if (!(m.orbit?.full || m.orbit?.arrange)) return;
+        m.orbit = { ...m.orbit, full: false, arrange: false };
+        this.refresh(m);
+      };
+      document.addEventListener("keydown", m.escape);
+    }
     this.mounts.add(m);
     return m;
   }
 
   destroyMount(m) {
+    if (m.escape) document.removeEventListener("keydown", m.escape);
     this.mounts.delete(m);
   }
 
@@ -203,8 +261,15 @@ class OceanCore {
   }
   // Each view keeps its own page; nothing is stored, so it opens on Home.
   async viewModel(m) {
+    const model = await this.model();
+    this.lastModel = model;
+    return this.faceOf(m, model);
+  }
+
+  // The data plus what this window is showing right now.
+  faceOf(m, model) {
     return {
-      ...(await this.model()),
+      ...model,
       page: m.page,
       profile: m.profile,
       theme: this.themeOf(),
@@ -213,8 +278,20 @@ class OceanCore {
       vault: m.vault,
       meetings: !!this.io.meetings,
       meet: m.meet,
+      orbit: m.orbit,
+      tp: m.tp,
+      home: this.data.orbit,
+      rail: this.data.rail,
+      app: this.io.app
+        ? {
+            askKeys: this.io.app.askKeys?.() || "",
+            talkKeys: this.io.app.talkKeys?.() || "",
+          }
+        : null,
       settings: typeof this.io.openSettings === "function",
+      settingsOpen: !!this.io.settingsOpen?.(),
       settingsTitle: this.io.settingsTitle?.() || "Settings",
+      settingsPages: this.io.settingsPages?.() || [],
     };
   }
 
@@ -251,6 +328,7 @@ class OceanCore {
     if (page === (m.page || "home")) return;
     m.page = page;
     m.edit = null;
+    m.orbit = { ...m.orbit, full: false, arrange: false };
     m.last = "";
     m.root.textContent = "";
     if (page === "files") vaultOpenPage(this, m);
@@ -271,28 +349,16 @@ class OceanCore {
     // Never repaint under a drag or while something is being typed.
     const typing = /^(INPUT|TEXTAREA)$/.test(m.shadow.activeElement?.tagName);
     if (m.drag || (typing && !force)) return;
-    const keep = {};
-    m.root.querySelectorAll("[data-k]").forEach((e) => {
-      keep[e.dataset.k] = [e.scrollTop, e.scrollLeft];
-    });
-    const cols = [...m.root.querySelectorAll(".main,.col")].map(
-      (e) => e.scrollTop,
-    );
+    const keep = scrolls(m.root);
     // A forced repaint (the vault's own) keeps the caret where it was.
     const at = typing ? m.shadow.activeElement : null;
     const caret = at && [at.selectionStart, at.selectionEnd, at.scrollTop];
     m.root.innerHTML = html;
     m.last = html;
-    m.root.querySelectorAll("[data-k]").forEach((e) => {
-      const s = keep[e.dataset.k];
-      if (s) {
-        e.scrollTop = s[0];
-        e.scrollLeft = s[1];
-      }
-    });
-    [...m.root.querySelectorAll(".main,.col")].forEach((e, i) => {
-      if (cols[i]) e.scrollTop = cols[i];
-    });
+    for (const [key, e] of scrollKeys(m.root)) {
+      const at = keep.get(key);
+      if (at) [e.scrollTop, e.scrollLeft] = at;
+    }
     const next = at && m.root.querySelector(`.${at.classList[0]}`);
     if (next) {
       next.focus();
@@ -336,13 +402,52 @@ class OceanCore {
         this.api("/cost?by=day&days=14"),
         this.api("/cost?by=client&days=7"),
       ]);
-      this.slow = { health, costDay, costClient };
+      // The app's Home also shows memory, meetings and connections; Obsidian does not ask.
+      const [memory, meetingList, clients, skills, mcp, connectors] = this.io
+        .app
+        ? await Promise.all([
+            this.api("/memory"),
+            this.api("/meetings"),
+            this.api("/clients"),
+            this.api("/skills"),
+            this.api("/mcp"),
+            this.api("/connectors"),
+          ])
+        : [];
+      this.slow = {
+        health,
+        costDay,
+        costClient,
+        memory,
+        meetingList,
+        clients,
+        skills,
+        mcp,
+        connectors,
+      };
       this.slowAt = Date.now();
       this._model = null;
       for (const m of [...this.mounts]) this.paintNow(m);
     } finally {
       this.slowBusy = false;
     }
+  }
+
+  // Redraws from the last answers, without asking the service again: for clicks that only
+  // change what is on screen.
+  paintCached(m) {
+    if (!m.host.isConnected || !this.lastModel) return this.refresh(m);
+    m.seq++;
+    this.paint(
+      m,
+      renderHome(
+        this.faceOf(m, this.lastModel),
+        this.data.layout,
+        m.edit,
+        this.data.templates,
+      ),
+      true,
+    );
   }
 
   async paintNow(m, force) {
@@ -363,6 +468,49 @@ class OceanCore {
     }
   }
 
+  redraw() {
+    for (const m of this.mounts) m.last = "";
+    return this.refreshAll();
+  }
+
+  // Which cards the app's Home shows, and in what order.
+  async arrange(m, id, change) {
+    this.data.orbit = change.reset
+      ? undefined
+      : orbitArrange(this.data.orbit, id, change);
+    await this.save();
+    return this.redraw();
+  }
+
+  // A card dragged onto another takes its place. Pointer events: the app's window takes
+  // the browser's own drag and drop for files.
+  dragCard(e, m, card) {
+    const x = e.clientX;
+    const y = e.clientY;
+    const move = (ev) => {
+      m.drag = true;
+      card.classList.add("lifted");
+      card.style.transform = `translate(${ev.clientX - x}px, ${ev.clientY - y}px)`;
+    };
+    const up = async (ev) => {
+      removeEventListener("pointermove", move);
+      removeEventListener("pointerup", up);
+      removeEventListener("pointercancel", up);
+      const target = m.shadow
+        .elementsFromPoint(ev.clientX, ev.clientY)
+        .map((el) => el.closest(".planet"))
+        .find((el) => el && el !== card);
+      m.drag = false;
+      card.classList.remove("lifted");
+      card.style.transform = "";
+      if (target && ev.type === "pointerup")
+        await this.arrange(m, card.dataset.card, { onto: target.dataset.card });
+    };
+    addEventListener("pointermove", move);
+    addEventListener("pointerup", up);
+    addEventListener("pointercancel", up);
+  }
+
   // ---- clicks inside the shadow root ---------------------------------------
   async lay(op, id, arg) {
     await this.saveLayout(layoutOp(this.data.layout, op, id, arg));
@@ -377,6 +525,8 @@ class OceanCore {
   }
 
   onDown(e, m) {
+    const card = m.orbit?.arrange && e.target.closest?.(".planet");
+    if (card && !e.target.closest("button")) return this.dragCard(e, m, card);
     if (!m.edit) return;
     const t = e.target;
     const rz = t.closest?.(".rz"),
@@ -575,9 +725,42 @@ class OceanCore {
 
   async onClick(e, m) {
     const nav = e.target.closest?.("[data-page]");
-    if (nav) return this.openPage(m, nav.dataset.page);
+    if (nav) {
+      if (this.io.settingsOpen?.()) {
+        this.io.closeSettings?.();
+        m.last = "";
+        if (nav.dataset.page === (m.page || "home")) return this.refresh(m);
+      }
+      return this.openPage(m, nav.dataset.page);
+    }
+    const sp = e.target.closest?.("[data-settings]");
+    if (sp) {
+      this.io.openSettings?.(sp.dataset.settings);
+      return this.paintCached(m);
+    }
+    const tp = e.target.closest?.("[data-tp]");
+    if (tp) return pagesAct(this, m, tp.dataset.tp);
     const vault = e.target.closest?.("[data-vault]");
     if (vault) return vaultAct(this, m, vault.dataset.vault, vault.dataset.arg);
+    // The app's Home: the open area, the day, full screen, and arranging the cards.
+    const orbit = e.target.closest?.("[data-orbit]");
+    if (orbit) {
+      const [key, value, arg] = orbit.dataset.orbit.split(":");
+      if (key === "move") return this.arrange(m, value, { by: Number(arg) });
+      if (key === "hide") return this.arrange(m, value, { hide: true });
+      if (key === "show") return this.arrange(m, value, { hide: false });
+      if (key === "reset") return this.arrange(m, null, { reset: true });
+      m.orbit = {
+        ...m.orbit,
+        [key]:
+          key === "day"
+            ? Number(value)
+            : key === "full" || key === "arrange"
+              ? value === "on"
+              : value,
+      };
+      return this.refresh(m);
+    }
     const meet = e.target.closest?.("[data-meet]");
     if (meet) return meetAct(this, m, meet.dataset.meet, meet.dataset.arg);
     const prof = !m.edit && e.target.closest?.("[data-prof]");
@@ -588,7 +771,20 @@ class OceanCore {
         id = lo.dataset.id;
       if (op === "theme") return this.cycleTheme();
       if (op === "case") return this.cycleCase();
-      if (op === "settings") return this.io.openSettings?.();
+      if (op === "settings") {
+        this.io.openSettings?.();
+        this.paintCached(m);
+        const nav = m.root.querySelector(".nav");
+        if (nav) nav.scrollTop = nav.scrollHeight;
+        return;
+      }
+      if (op === "ask") return this.io.app?.ask();
+      if (op === "rail") {
+        this.data.rail = !this.data.rail;
+        await this.save();
+        return this.redraw();
+      }
+      if (op === "connections") return this.openPage(m, "links");
       if (op === "edit") {
         this.startEdit(m);
         return this.refresh(m);
