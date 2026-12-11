@@ -8,11 +8,30 @@ import { getTask } from "@ocean/work/sessions/handoff-service.js";
 import {
   archiveDoneTasks,
   completeTask,
+  completionIssues,
 } from "@ocean/work/tasks/archive-tasks.js";
 
 const task = (id, state = "done", checklist = "[x]") =>
   `---\nid: ${id}\nproject: ocean\nstate: ${state}\n---\n\n## Definition of done\n\n- ${checklist} acceptance criterion\n\n## Verification\n\n\`\`\`\npnpm test\n\`\`\`\n\n## Blockers\n\nNone.\n`;
 const passingCheck = async () => ({ exitCode: 0 });
+
+const withBlockers = (line) => task("T-100").replace("None.\n", `${line}\n`);
+
+test("completionIssues accepts Blockers lines that start with None", () => {
+  for (const line of ["None — X is merged", "None.", "None", "- none (done)"]) {
+    assert.deepEqual(completionIssues(withBlockers(line)), [], line);
+  }
+});
+
+test("completionIssues refuses Blockers lines that only begin with the letters none", () => {
+  for (const line of ["Nonexistent API", "None of the vendors answered"]) {
+    assert.deepEqual(
+      completionIssues(withBlockers(line)),
+      ["unresolved blockers"],
+      line,
+    );
+  }
+});
 
 test("archives verified done tasks and leaves other states live", async () => {
   const root = await mkdtemp(path.join(os.tmpdir(), "ocean-task-archive-"));
