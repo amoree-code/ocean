@@ -55,6 +55,8 @@ const shared = [
   read("src/charts.js"),
   read("src/vault.js"),
   read("src/meetings.js"),
+  read("src/tide.js"),
+  read("src/pages.js"),
   read("src/render.js"),
   read("src/core.js"),
 ];
@@ -69,7 +71,7 @@ const bundle = [
   HEADER,
   "(() => {",
   ...shared,
-  "window.OceanHome = { OceanCore, REFRESH_MS, renderHome };",
+  "window.OceanHome = { OceanCore, REFRESH_MS, renderHome, keyLabel };",
   "})();",
   "",
 ].join("\n");

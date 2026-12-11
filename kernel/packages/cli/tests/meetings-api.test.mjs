@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdir, mkdtemp, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, readFile, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
@@ -47,15 +47,25 @@ async function setup() {
     routes: meetingRoutes(),
   });
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
-  const call = async (route) => {
+  const call = async (route, body) => {
     const response = await fetch(
       `http://127.0.0.1:${server.address().port}${route}`,
-      { headers: { authorization: "Bearer t" } },
+      {
+        method: body ? "POST" : "GET",
+        headers: {
+          authorization: "Bearer t",
+          "content-type": "application/json",
+        },
+        body: body ? JSON.stringify(body) : undefined,
+      },
     );
     return { status: response.status, body: await response.json() };
   };
   return {
+    dir,
     put,
+    rename: (id, title) => call("/meetings/rename", { id, title }),
+    remove: (id) => call("/meetings/delete", { id }),
     list: () => call("/meetings"),
     open: (id) => call(`/meetings/file?id=${encodeURIComponent(id)}`),
     close: () => {
@@ -107,6 +117,42 @@ test("meetings: one opens with its transcript, decisions and actions", async () 
     for (const id of ["../design.md", "a/b.md", ".hidden.md", "/etc/x.md"])
       assert.equal((await api.open(id)).status, 400, id);
     assert.equal((await api.open("gone.md")).status, 404);
+  } finally {
+    await api.close();
+  }
+});
+
+test("meetings: a rename changes only the title line; a delete moves the file to .trash", async () => {
+  const api = await setup();
+  try {
+    await api.put("design.md", FULL);
+    await api.put("bare.md", "## Transcript\n\n[0:01] hi\n");
+    await api.put(
+      "secret.md",
+      "---\ntitle: Secret\nsensitivity: restricted\n---\n",
+    );
+    assert.equal(
+      (await api.rename("design.md", "  Tide  review ")).status,
+      200,
+    );
+    const text = await readFile(path.join(api.dir, "design.md"), "utf8");
+    assert.equal(
+      text,
+      FULL.replace("title: Design review", 'title: "Tide review"'),
+    );
+    assert.equal((await api.rename("bare.md", "Bare")).status, 200);
+    assert.equal((await api.open("bare.md")).body.title, "Bare");
+    assert.equal((await api.rename("design.md", " ")).status, 400);
+    assert.equal((await api.rename("../design.md", "x")).status, 400);
+    assert.equal((await api.rename("secret.md", "x")).status, 404);
+
+    assert.equal((await api.remove("design.md")).status, 200);
+    assert.equal((await api.open("design.md")).status, 404);
+    const trash = await readdir(path.join(api.dir, ".trash"));
+    assert.equal(trash.length, 1);
+    assert.match(trash[0], /-design\.md$/);
+    assert.equal((await api.remove("design.md")).status, 404);
+    assert.equal((await api.remove("secret.md")).status, 404);
   } finally {
     await api.close();
   }

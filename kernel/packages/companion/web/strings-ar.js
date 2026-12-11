@@ -3,6 +3,32 @@
 // tests/i18n.test.mjs fails when a UI string has no entry here or an entry is no longer used.
 (() => {
   const t = {
+    Notifications: "الإشعارات",
+    "Search results": "نتائج البحث",
+    "On screen": "على الشاشة",
+    "How Ocean appears": "شلون يطلع أوشن",
+    Ocean: "أوشن",
+    "Ocean stays out of sight until you press the hotkey or say its name. Off also stops voice conversations.":
+      "أوشن يبقى مخفي لحد ما تدوس الاختصار أو تنادي اسمه. الإطفاء يوقف المحادثة بالصوت هم.",
+    When: "متى",
+    "Hidden until called": "مخفي لحد ما تناديه",
+    "When called": "من تناديه",
+    "The floating bar sits at the bottom of the screen. Edge glow only is the quietest: when you speak, Ocean answers out loud with no bar. Typing always opens the bar.":
+      "الشريط العايم يطلع جوة الشاشة. التوهج بس هو الأهدأ: من تحچي، أوشن يجاوب بصوته بدون شريط. الكتابة دايماً تفتح الشريط.",
+    "Floating bar and edge glow": "شريط عايم وتوهج بالحواف",
+    "Floating bar": "شريط عايم",
+    "Edge glow only": "توهج بالحواف بس",
+    "Stay quiet over full-screen apps": "لا تطلع فوق التطبيقات بملء الشاشة",
+    "Off lets the bar and the glow appear over full-screen apps and videos too.":
+      "إذا طفيته، الشريط والتوهج يطلعون حتى فوق التطبيقات والفيديوهات بملء الشاشة.",
+    "Hidden until called. No voice, nothing connected, no start on login.":
+      "مخفي لحد ما تناديه. بلا صوت، ولا شي مربوط، وما يشتغل ويا الدخول.",
+    "Hidden until called, the approval card, theme follows macOS.":
+      "مخفي لحد ما تناديه، بطاقة الموافقة، والمظهر يتبع ماك.",
+    "Hidden until called, voice in and out, notifications, start on login.":
+      "مخفي لحد ما تناديه، صوت داخل وطالع، إشعارات، ويشتغل ويا الدخول.",
+    "Ocean stays hidden until you call it by hotkey or by name.":
+      "أوشن يبقى مخفي لحد ما تناديه بالاختصار أو باسمه.",
     General: "عام",
     Appearance: "المظهر",
     Background: "الخلفية",
@@ -61,29 +87,6 @@
     "Files in the snippets folder. Each one has its own switch. They change looks only: the page has no network and no token.":
       "ملفات من مجلد المقتطفات. كل واحد إله مفتاح. تغيّر الشكل بس: الصفحة ما إلها شبكة ولا رمز وصول.",
     "Custom CSS": "CSS مخصص",
-    Eye: "العين",
-    "Where the eye lives. The floating eye stays on top of every app; drag it anywhere, it sticks to the nearest edge.":
-      "وين تكون العين. العين العايمة تبقى فوق كل التطبيقات؛ اسحبها لأي مكان وتلزق بأقرب حافة.",
-    Where: "المكان",
-    "Where the eye starts. Choosing a corner moves it back there.":
-      "وين تبدي العين. اختيار زاوية يرجّعها إلها.",
-    "Opacity while idle": "الشفافية وقت الراحة",
-    "The eye is always fully visible when something needs you.":
-      "العين تبين كاملة دائماً من يكون أكو شي يحتاجك.",
-    "Off shows the eye over full-screen apps and videos too.":
-      "الإطفاء يخلي العين تبين حتى فوق التطبيقات بملء الشاشة والفيديوات.",
-    "Hide while idle": "اخفيها وقت الراحة",
-    "The eye appears when something happens (a run, an item, an error) and goes away when all is quiet.":
-      "العين تطلع من يصير شي (تشغيل، طلب، خطأ) وتختفي من يهدأ كلشي.",
-    "Speak when something needs you": "تحجي من يكون أكو شي يحتاجك",
-    Bubbles: "الفقاعات",
-    "Speak when a run finishes": "تحجي من يخلص تشغيل",
-    "Speak about errors": "تحجي عن الأخطاء",
-    "A failed run, or the Ocean service going away.":
-      "تشغيل فشل، أو خدمة Ocean انقطعت.",
-    "At most one bubble every": "أكثر شي فقاعة وحدة كل",
-    "Errors always speak. Bubbles also keep the quiet hours set under Approvals.":
-      "الأخطاء دائماً تحجي. والفقاعات تلتزم بساعات الهدوء المضبوطة بالموافقات.",
     "Not connected": "مو متصل",
     Connecting: "دا يتصل",
     "Ocean is paused": "Ocean متوقف",
@@ -115,10 +118,6 @@
     "{0} WAITING": "{0} بالانتظار",
     Off: "مطفي",
     On: "مفعّل",
-    "Menu bar": "شريط القائمة",
-    "Floating eye": "عين عايمة",
-    "Floating eye with bubbles": "عين عايمة مع فقاعات",
-    "Eye size": "حجم العين",
     "{0} needs a sign-in": "{0} يحتاج تسجيل دخول",
     "Connect Ocean to the AI tools you use. Nothing is ticked: pick the ones you want, or skip this step.":
       "اربط اوشن بأدوات الذكاء الاصطناعي اللي تستخدمها. ماكو شي معلّم: اختار اللي تريده، او تخطَّ هذي الخطوة.",
@@ -135,12 +134,6 @@
     Small: "صغير",
     Medium: "متوسط",
     Large: "كبير",
-    "Screen corner": "زاوية الشاشة",
-    "Top left": "أعلى اليسار",
-    "Top right": "أعلى اليمين",
-    "Bottom left": "أسفل اليسار",
-    "Bottom right": "أسفل اليمين",
-    "Hide in full-screen apps": "أخفِ العين بتطبيقات ملء الشاشة",
     "Approval card": "بطاقة الموافقة",
     "Notification banner": "شريط الإشعار",
     "Quiet hours": "ساعات الهدوء",
@@ -155,12 +148,6 @@
     Minimal: "أدنى",
     Balanced: "متوازن",
     Everything: "كل شي",
-    "Menu bar eye only. No voice, nothing connected, no start on login.":
-      "عين شريط القائمة بس. بدون صوت، بدون ربط، بدون تشغيل عند الدخول.",
-    "Floating eye with text bubbles, the approval card, theme follows macOS.":
-      "عين عايمة مع فقاعات نصية وبطاقة الموافقة، والسمة تتبع macOS.",
-    "Floating eye, voice in and out, notifications, start on login.":
-      "عين عايمة، صوت إدخال وإخراج، إشعارات، وتشغيل عند الدخول.",
     "Could not save: {0}": "تعذّر الحفظ: {0}",
     Settings: "الإعدادات",
     Shortcuts: "الاختصارات",
@@ -241,7 +228,6 @@
     Apply: "تطبيق",
     Cancel: "إلغاء",
     "Search settings": "ابحث بالإعدادات",
-    "Close settings": "إغلاق الإعدادات",
     Export: "تصدير",
     "Exported to {0}": "تم التصدير إلى {0}",
     "That file is too large to be a settings export.":
@@ -283,8 +269,6 @@
     "Pick a theme. It applies right away.": "اختار سمة. تنطبق فوراً.",
     "Fonts, custom colours and motion are in Settings > Appearance.":
       "الخطوط والألوان المخصصة والحركة موجودة بالإعدادات > المظهر.",
-    "The eye": "العين",
-    "Where should the eye live?": "وين تريد العين تكون؟",
     "Checking macOS…": "جاري الفحص من macOS…",
     "macOS login item: on": "عنصر تسجيل الدخول بـ macOS: مفعّل",
     "macOS login item: off": "عنصر تسجيل الدخول بـ macOS: مطفي",
@@ -309,7 +293,6 @@
     Next: "التالي",
     "Open Settings": "افتح الإعدادات",
     // T-347 S6: approvals, the card and the summon bar.
-    Approvals: "الموافقات",
     "A small card in the top-right corner, over other apps, with Approve and Reject.":
       "بطاقة صغيرة بالزاوية العليا، فوق باقي التطبيقات، بيها موافقة ورفض.",
     "When something needs you": "من يحتاجك شي",

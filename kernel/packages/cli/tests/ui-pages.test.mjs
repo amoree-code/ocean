@@ -6,9 +6,9 @@ import { test } from "node:test";
 const source = (name) =>
   readFileSync(new URL(`../../ui/src/${name}`, import.meta.url), "utf8");
 
-const { renderHome, PAGES } = new Function(
+const { renderHome, PAGES, orbitArrange, orbitLayout } = new Function(
   "ORB",
-  `${source("risk.js")}\n${source("charts.js")}\n${source("vault.js")}\n${source("meetings.js")}\n${source("render.js")}\nreturn { renderHome, PAGES };`,
+  `${source("risk.js")}\n${source("charts.js")}\n${source("vault.js")}\n${source("meetings.js")}\n${source("tide.js")}\n${source("pages.js")}\n${source("render.js")}\nreturn { renderHome, PAGES, orbitArrange, orbitLayout };`,
 )('<svg class="ocean-orb" data-state="idle"></svg>');
 
 const model = {
@@ -24,15 +24,31 @@ const panels = (html) =>
   [...html.matchAll(/class="pn [^"]*" data-id="(\w+)"/g)].map((x) => x[1]);
 
 test("every page is in the side nav and marks itself current", () => {
-  for (const page of Object.keys(PAGES)) {
-    const html = renderHome({ ...model, files: true, meetings: true, page });
-    for (const id of Object.keys(PAGES))
-      assert.ok(html.includes(`data-page="${id}"`), `${page}: no ${id} entry`);
-    assert.equal(html.match(/aria-current="page"/g).length, 1);
-    assert.match(
-      html,
-      new RegExp(`data-page="${page}" [^>]*aria-current="page"`),
-    );
+  // Obsidian has every page but the app's own (Connections, Skills, Tools); the app has all.
+  const faces = [
+    [{}, Object.keys(PAGES).filter((id) => PAGES[id].face !== "app")],
+    [{ app: {} }, Object.keys(PAGES)],
+  ];
+  for (const [face, pages] of faces) {
+    for (const page of pages) {
+      const html = renderHome({
+        ...model,
+        ...face,
+        files: true,
+        meetings: true,
+        page,
+      });
+      for (const id of pages)
+        assert.ok(
+          html.includes(`data-page="${id}"`),
+          `${page}: no ${id} entry`,
+        );
+      assert.equal(html.match(/aria-current="page"/g).length, 1);
+      assert.match(
+        html,
+        new RegExp(`data-page="${page}" [^>]*aria-current="page"`),
+      );
+    }
   }
 });
 
@@ -173,4 +189,97 @@ test("Meetings is the app's, records only when minutes is installed, and escapes
   });
   assert.ok(!html.includes("<img>") && !html.includes("<script>"));
   assert.ok(!html.includes("<aside"), "no empty side panel");
+});
+
+test("the app's Home is the orbit; Obsidian keeps the panels", () => {
+  const app = {
+    ...model,
+    app: { askKeys: "⌃⌥K", talkKeys: "⌃⌥V" },
+    profiles: [{ name: "developer" }, { name: "researcher" }],
+  };
+  const html = renderHome(app);
+  assert.equal(html.match(/class="planet"/g).length, 12);
+  assert.match(html, /data-page="links"/);
+  assert.match(html, /Ask Ocean to do anything[\s\S]*⌃⌥K/);
+  assert.match(html, /data-act="approve" data-id="a1"/);
+  assert.deepEqual(panels(html), []);
+
+  const spend = renderHome({ ...app, orbit: { open: "spend" } });
+  assert.match(spend, /data-orbit="open:spend" aria-pressed="true"/);
+  assert.match(spend, /Cost report unavailable/);
+  assert.ok(!spend.includes('data-act="approve"'));
+
+  const obsidian = renderHome(model);
+  assert.ok(!obsidian.includes('data-page="links"'));
+  assert.ok(!obsidian.includes("planet"));
+  assert.ok(panels(obsidian).length > 0);
+});
+
+test("the owner arranges the orbit's cards, and an area opens full screen", () => {
+  const first = orbitLayout().shown;
+  assert.equal(first.length, 12);
+  assert.deepEqual(
+    orbitLayout(orbitArrange(undefined, "spend", { onto: "need" })).shown[0],
+    "spend",
+  );
+  assert.equal(
+    orbitLayout(orbitArrange(undefined, "need", { by: 1 })).shown[1],
+    "need",
+  );
+  const without = orbitArrange(undefined, "meet", { hide: true });
+  assert.ok(!orbitLayout(without).shown.includes("meet"));
+  assert.deepEqual(
+    orbitLayout(orbitArrange(without, "meet", { hide: false })).shown,
+    first,
+  );
+  // A card a newer version adds still shows; one it no longer has is dropped.
+  assert.deepEqual(
+    orbitLayout({ order: ["gone", "spend"] }).shown.slice(0, 2),
+    ["spend", "need"],
+  );
+  let one = {};
+  for (const id of first) one = orbitArrange(one, id, { hide: true });
+  assert.equal(orbitLayout(one).shown.length, 1);
+
+  const app = { ...model, app: {}, home: without };
+  assert.equal(renderHome(app).match(/class="planet"/g).length, 11);
+  const arranging = renderHome({ ...app, orbit: { arrange: true } });
+  assert.match(arranging, /data-orbit="show:meet"/);
+  assert.equal(arranging.match(/data-orbit="hide:/g).length, 11);
+  const full = renderHome({ ...app, orbit: { full: true, open: "spend" } });
+  assert.match(full, /class="orbit full"/);
+  assert.match(full, /data-orbit="full:off">Close/);
+  assert.ok(!full.includes('class="planet"'));
+
+  // One side bar on every page; it folds only when the owner folds it.
+  const side = (m) => m.match(/<nav class="nav[^"]*"[\s\S]*?<\/nav>/)[0];
+  assert.match(side(renderHome(app)), /class="nav app"/);
+  assert.match(
+    side(renderHome({ ...app, rail: true })),
+    /class="nav app rail"/,
+  );
+  assert.match(side(renderHome({ ...app, page: "work" })), /data-lo="rail"/);
+});
+
+test("a run silent for a day is stuck, on Work and on the app's Home", () => {
+  const at = (hours) => new Date(model.now - hours * 36e5).toISOString();
+  const run = (runId, hours) => ({
+    runId,
+    state: "running",
+    source: "ask",
+    startedAt: at(hours),
+    updatedAt: at(hours),
+  });
+  const runs = { runs: [run("aaaaaaaa-1111", 1), run("bbbbbbbb-2222", 50)] };
+  const work = renderHome({ ...model, runs, page: "work" });
+  assert.match(work, /Running now · 1 · 1 stuck/i);
+  assert.match(work, /ask · bbbbbbbb</i);
+  assert.ok(!work.includes("bbbbbbbb-2222"));
+  const home = renderHome({
+    ...model,
+    runs,
+    app: {},
+    orbit: { open: "run" },
+  });
+  assert.match(home, /1 look stuck/);
 });

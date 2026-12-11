@@ -114,9 +114,24 @@ pub fn place_summoned(app: &AppHandle, window: &WebviewWindow, size: (f64, f64),
     };
     let area = monitor.work_area();
     let at = bottom_centre(size, rect(area.position, area.size, monitor.scale_factor()));
-    show_glow(app, &monitor, fullscreen);
+    if look(app) != "bar" {
+        show_glow(app, &monitor, fullscreen);
+    }
     let _ = window.set_position(LogicalPosition::new(at.0, at.1));
     presence::set_fullscreen_aux(window, fullscreen);
+}
+
+/// How Ocean appears when called (setting `presence.look`): "both", "bar" or "glow".
+pub fn look(app: &AppHandle) -> String {
+    let values = app.state::<crate::settings::Settings>().values();
+    look_of(values.get("presence.look").and_then(serde_json::Value::as_str))
+}
+
+pub fn look_of(value: Option<&str>) -> String {
+    match value {
+        Some(v @ ("bar" | "glow")) => v.to_string(),
+        _ => "both".to_string(),
+    }
 }
 
 fn glow_window(app: &AppHandle) -> Option<WebviewWindow> {
@@ -271,5 +286,13 @@ mod tests {
         assert_eq!(bottom_centre((760.0, 440.0), RIGHT), (2020.0, 436.0));
         let short = Rect { x: 0.0, y: 25.0, w: 800.0, h: 400.0 };
         assert_eq!(bottom_centre((760.0, 440.0), short), (20.0, 25.0));
+    }
+
+    #[test]
+    fn look_defaults_to_both() {
+        assert_eq!(look_of(None), "both");
+        assert_eq!(look_of(Some("bar")), "bar");
+        assert_eq!(look_of(Some("glow")), "glow");
+        assert_eq!(look_of(Some("floating")), "both");
     }
 }

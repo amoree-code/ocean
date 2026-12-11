@@ -39,6 +39,7 @@ globalThis.OceanSettingsUI = function createSettingsUI({
   let status;
   let bar;
   let search;
+  let heading;
   const snippetCss = new Map(); // name -> text, cached per rescan
   let recording = null; // {id, stop} while the shortcut recorder listens
   let shortcutState = { active: {}, failed: {}, paused: false }; // from Rust
@@ -1207,37 +1208,16 @@ globalThis.OceanSettingsUI = function createSettingsUI({
   function refreshRow(id) {
     const old = pane?.querySelector(`.row[data-id="${id}"]`);
     if (old) old.replaceWith(row(S.byId[id]));
-    renderNav();
   }
 
   // ---------- panel ----------
-  function renderNav() {
-    const nav = panel?.querySelector("nav");
-    if (!nav) return;
-    nav.replaceChildren(
-      ...S.CATEGORIES.map((c) => {
-        const count = S.REGISTRY.filter(
-          (d) => d.category === c.id && !d.hidden && S.isChanged(values, d.id),
-        ).length;
-        const b = el("button", {
-          className: c.id === category && !query ? "on" : "",
-          textContent: T(c.label),
-        });
-        if (count) b.append(el("span", { className: "dot on" }));
-        b.onclick = () => {
-          category = c.id;
-          query = "";
-          search.value = "";
-          render();
-        };
-        return b;
-      }),
-    );
-  }
-
   function render() {
     if (!panel) return;
-    renderNav();
+    // The side bar picks the page; the header names it. Export, import and reset sit on General.
+    panel.dataset.category = query ? "" : category;
+    heading.textContent = query
+      ? T("Search results")
+      : T(S.CATEGORIES.find((c) => c.id === category).label);
     const defs = S.search(query, values, {
       changedOnly,
       category,
@@ -1334,10 +1314,6 @@ globalThis.OceanSettingsUI = function createSettingsUI({
       changedOnly = only.checked;
       render();
     };
-    const close = el("button", { className: "x", textContent: "×" });
-    close.setAttribute("aria-label", T("Close settings"));
-    close.onclick = () => toggle(false);
-
     const exportBtn = el("button", { textContent: T("Export") });
     exportBtn.onclick = async () => {
       try {
@@ -1394,6 +1370,7 @@ globalThis.OceanSettingsUI = function createSettingsUI({
     status.setAttribute("role", "status");
     bar = el("div", { className: "bar" });
     pane = el("main", { className: "pane" });
+    heading = el("strong", { className: "title" });
     panel = el(
       "div",
       { id: "settings", hidden: true, dir: I18N.dir() },
@@ -1403,12 +1380,11 @@ globalThis.OceanSettingsUI = function createSettingsUI({
         el(
           "header",
           {},
-          el("strong", { className: "title", textContent: T("Settings") }),
+          heading,
           el("div", { className: "searchbox" }, search),
           el("label", { className: "only" }, only, T("Changed only")),
-          close,
         ),
-        el("div", { className: "body" }, el("nav"), pane),
+        el("div", { className: "body" }, pane),
         el(
           "footer",
           {},
@@ -1419,25 +1395,38 @@ globalThis.OceanSettingsUI = function createSettingsUI({
         ),
       ),
     );
-    panel.setAttribute("role", "dialog");
-    panel.setAttribute("aria-modal", "true");
+    // A page beside the dashboard's side bar (T-355): the side bar stays usable.
+    panel.classList.add("as-page");
+    panel.setAttribute("role", "region");
     panel.setAttribute("aria-label", T("Settings"));
-    panel.onclick = (e) => {
-      if (e.target === panel) toggle(false);
-    };
     document.body.append(panel);
     paintPanelColours();
   }
 
+  // The page starts where the dashboard's side bar ends, which moves when names are hidden.
+  function dock() {
+    const nav = document
+      .getElementById("home")
+      ?.shadowRoot?.querySelector(".nav");
+    const left = nav ? Math.round(nav.getBoundingClientRect().right) : 0;
+    panel.style.left = `${left}px`;
+  }
   function toggle(force) {
+    const was = open;
     open = typeof force === "boolean" ? force : !open;
     panel.hidden = !open;
     if (open) {
+      dock();
       paintPanelColours();
       render();
       search.focus();
     }
+    // The side bar marks Settings as the current page.
+    if (was !== open) core.refreshAll();
   }
+  window.addEventListener("resize", () => open && dock());
+  // Hide names re-renders the side bar inside the dashboard's shadow root: check twice a second.
+  setInterval(() => open && dock(), 500);
 
   // ---------- start ----------
   return {
@@ -1505,6 +1494,13 @@ globalThis.OceanSettingsUI = function createSettingsUI({
       actionHandler = fn;
     },
     paint: paintPanelColours,
+    // The settings pages the dashboard lists under its Settings entry.
+    pages: () =>
+      S.CATEGORIES.filter((c) => !c.linked).map((c) => ({
+        id: c.id,
+        label: T(c.label),
+        current: c.id === category && !query,
+      })),
     openSettings(id) {
       if (id) category = id;
       query = "";
@@ -1512,6 +1508,7 @@ globalThis.OceanSettingsUI = function createSettingsUI({
       toggle(true);
     },
     closeSettings: () => toggle(false),
+    isOpen: () => open,
     // The shared dashboard's THEME chip changes data.theme: mirror it into the settings.
     followCoreTheme() {
       const t = core.themeOf();

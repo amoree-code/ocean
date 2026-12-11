@@ -96,18 +96,40 @@ function renderVault(v) {
   const dir = v.dir || "";
   const file = v.file;
   const join = (name) => (dir ? `${dir}/${name}` : name);
+  const svg = (d) =>
+    `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+  const MARK = {
+    back: svg('<path d="M10 3.5 5.5 8l4.5 4.5"/>'),
+    dir: svg(
+      '<path d="M2 4.5a1 1 0 0 1 1-1h3.2l1.5 1.5H13a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1z"/>',
+    ),
+    doc: svg('<path d="M4 2h5l3 3v9H4z"/><path d="M9 2v3h3M6 8.5h4M6 11h3"/>'),
+  };
   const row = (op, arg, mark, name, on) =>
-    `<button type="button" class="vr${on ? " on" : ""}" data-vault="${op}" data-arg="${vEsc(arg)}" title="${vEsc(arg)}"><span class="vm">${mark}</span><span dir="auto">${vEsc(name)}</span></button>`;
+    `<button type="button" class="vr${on ? " on" : ""}" data-vault="${op}" data-arg="${vEsc(arg)}" title="${vEsc(arg)}"><span class="vm ${mark}">${MARK[mark]}</span><span dir="auto">${vEsc(name)}</span></button>`;
+  const q = (v.q || "").toLowerCase();
+  const hit = (name) => !q || name.toLowerCase().includes(q);
   const list = v.list
     ? [
         dir
-          ? row("dir", dir.split("/").slice(0, -1).join("/"), "←", "Back")
+          ? row("dir", dir.split("/").slice(0, -1).join("/"), "back", "Back")
           : "",
-        ...v.list.folders.map((name) => row("dir", join(name), "▸", name)),
-        ...v.list.files.map((name) =>
-          row("open", join(name), "·", name, file?.path === join(name)),
-        ),
-      ].join("") || `<div class="vnone">This folder has no notes.</div>`
+        ...v.list.folders
+          .filter(hit)
+          .map((name) => row("dir", join(name), "dir", name)),
+        ...v.list.files
+          .filter(hit)
+          .map((name) =>
+            row(
+              "open",
+              join(name),
+              "doc",
+              name.replace(/\.md$/i, ""),
+              file?.path === join(name),
+            ),
+          ),
+      ].join("") ||
+      `<div class="vnone">${q ? "Nothing here matches." : "This folder has no notes."}</div>`
     : `<div class="vnone">${v.listError ? vEsc(v.listError) : "Loading…"}</div>`;
   const naming =
     v.naming === undefined
@@ -121,14 +143,26 @@ function renderVault(v) {
     ? `<div class="vwarn" role="alert"><span>${vEsc(v.error)}</span>${dirty ? button("discard", "Discard my changes") : ""}</div>`
     : "";
   const edit = v.mode === "edit";
+  const renaming =
+    file && v.renaming !== undefined
+      ? `<div class="vnew"><input class="vrename" value="${vEsc(v.renaming)}" spellcheck="false" dir="ltr" aria-label="New path of the note"><button type="button" class="vb on" data-vault="move">Rename</button><button type="button" class="vb" data-vault="unrename">Cancel</button></div>`
+      : "";
+  const deleting =
+    file && v.deleting
+      ? `<div class="vwarn" role="alert"><span>Delete ${vEsc(file.path)}? A copy is kept in the trash.</span><button type="button" class="vb on" data-vault="delete">Delete</button><button type="button" class="vb" data-vault="undelete">Keep</button></div>`
+      : "";
+  const ask = file
+    ? `<div class="vask"><button type="button" class="vaskf" data-tp="ask:About ${vEsc(file.path)}: ">Ask Ocean about this note</button></div>`
+    : "";
   const main = file
-    ? `<div class="vhead"><span class="vpath" dir="ltr">${vEsc(file.path)}</span><span class="vstate${dirty ? " dirty" : ""}" role="status">${state}</span>${dirty ? button("save", "Save") : ""}${button("edit", "Edit", edit)}${button("read", "Read", !edit)}</div>${warn}
+    ? `<div class="vhead"><span class="vpath" dir="ltr">${vEsc(file.path)}</span><span class="vstate${dirty ? " dirty" : ""}" role="status">${state}</span>${dirty ? button("save", "Save") : ""}${button("edit", "Edit", edit)}${button("read", "Read", !edit)}${dirty ? "" : button("rename", "Rename") + button("askdelete", "Delete")}</div>${renaming}${deleting}${warn}
 ${
   edit
     ? `<textarea class="vdoc" data-k="vedit:${vEsc(file.path)}" dir="auto" spellcheck="false" aria-label="${vEsc(file.path)}">\n${vEsc(v.draft)}</textarea>`
     : `<div class="vdoc read" data-k="vread:${vEsc(file.path)}">${vaultMarkdown(vaultParts(v.draft).body)}</div>`
 }`
     : `${warn}<div class="vdoc empty">Pick a note, or make a new one.</div>`;
+  const tail = ask;
   const props = file
     ? [
         ...vaultParts(v.draft).fields.slice(0, 8),
@@ -151,7 +185,7 @@ ${
             : `<div class="vnone">No note links here.</div>`
       }</section></aside>`
     : "";
-  return `<div class="vault"><div class="vlist"><div class="vtop"><b dir="ltr">${vEsc(dir || "Ocean vault")}</b><button type="button" class="vb on" data-vault="new">New file</button></div>${naming}<div class="vrows" data-k="vlist:${vEsc(dir)}">${list}</div></div><div class="vmain">${main}</div>${side}</div>`;
+  return `<div class="vault"><div class="vlist"><div class="vtop"><b dir="ltr">${vEsc(dir || "Ocean vault")}</b><button type="button" class="vb on" data-vault="new">New file</button></div><input type="search" class="vfind" value="${vEsc(v.q || "")}" placeholder="Find in this folder" spellcheck="false" aria-label="Find in this folder">${naming}<div class="vrows" data-k="vlist:${vEsc(dir)}">${list}</div></div><div class="vmain">${main}${tail}</div>${side}</div>`;
 }
 
 // ---- one view's state -----------------------------------------------------
@@ -179,6 +213,8 @@ async function vaultOpenPage(core, m) {
 
 async function vaultOpen(core, m, path, mode = "read") {
   const v = vaultState(m);
+  v.renaming = undefined;
+  v.deleting = false;
   v.opening = path;
   const r = await vaultGet(core, "/vault/file", "path", path);
   // A later click wins.
@@ -253,6 +289,49 @@ async function vaultCreate(core, m) {
   return vaultOpen(core, m, path, "edit");
 }
 
+// Rename and delete keep a copy in the trash on the service side.
+async function vaultMove(core, m) {
+  const v = vaultState(m);
+  let to = (v.renaming || "").trim().replace(/^\/+/, "");
+  if (!to || !v.file) return;
+  if (!/\.md$/i.test(to)) to += ".md";
+  if (to === v.file.path) {
+    v.renaming = undefined;
+    return vaultPaint(core, m);
+  }
+  const r = await core.api("/vault/move", "POST", {
+    path: v.file.path,
+    to,
+    expectedHash: v.file.sha256,
+  });
+  if (!r.ok) {
+    v.error = `Not renamed: ${vaultError(r)}`;
+    return vaultPaint(core, m);
+  }
+  v.renaming = undefined;
+  await vaultList(core, m, to.split("/").slice(0, -1).join("/"));
+  return vaultOpen(core, m, to);
+}
+
+async function vaultDelete(core, m) {
+  const v = vaultState(m);
+  if (!v.file) return;
+  const r = await core.api("/vault/delete", "POST", {
+    path: v.file.path,
+    expectedHash: v.file.sha256,
+  });
+  v.deleting = false;
+  if (!r.ok) {
+    v.error = `Not deleted: ${vaultError(r)}`;
+    return vaultPaint(core, m);
+  }
+  v.file = null;
+  v.draft = "";
+  v.links = null;
+  await vaultList(core, m, v.dir || "");
+  return vaultPaint(core, m);
+}
+
 function vaultAct(core, m, op, arg) {
   const v = vaultState(m);
   // Unsaved text is never dropped by opening something else.
@@ -266,6 +345,12 @@ function vaultAct(core, m, op, arg) {
   if (op === "open") return vaultOpen(core, m, arg);
   if (op === "save") return vaultSave(core, m);
   if (op === "create") return vaultCreate(core, m);
+  if (op === "move") return vaultMove(core, m);
+  if (op === "delete") return vaultDelete(core, m);
+  if (op === "rename") v.renaming = v.file?.path;
+  if (op === "unrename") v.renaming = undefined;
+  if (op === "askdelete") v.deleting = true;
+  if (op === "undelete") v.deleting = false;
   if (op === "discard") return vaultOpen(core, m, v.file.path, v.mode);
   if (op === "edit" || op === "read") v.mode = op;
   if (op === "new") v.naming = `${v.dir || VAULT_DRAFTS}/`;
@@ -283,6 +368,11 @@ function vaultAct(core, m, op, arg) {
 function vaultInput(core, m, e) {
   const t = e.target;
   if (t.matches?.("input.vname")) vaultState(m).naming = t.value;
+  if (t.matches?.("input.vrename")) vaultState(m).renaming = t.value;
+  if (t.matches?.("input.vfind")) {
+    vaultState(m).q = t.value;
+    return vaultPaint(core, m);
+  }
   if (!t.matches?.("textarea.vdoc")) return;
   const v = vaultState(m);
   const was = vaultDirty(v);
@@ -300,5 +390,9 @@ function vaultKey(core, m, e) {
   if (e.key === "Enter" && e.target.matches?.("input.vname")) {
     e.preventDefault();
     return vaultCreate(core, m);
+  }
+  if (e.key === "Enter" && e.target.matches?.("input.vrename")) {
+    e.preventDefault();
+    return vaultMove(core, m);
   }
 }

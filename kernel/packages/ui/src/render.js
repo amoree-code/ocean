@@ -517,6 +517,25 @@ const PAGES = {
     icon: '<path d="M8 2.5 14 5.5 8 8.5 2 5.5zM2 8.5l6 3 6-3M2 11l6 3 6-3"/>',
     cols: [["rules"]],
   },
+  // The app's own pages (T-355): Obsidian has its own settings for these.
+  links: {
+    label: "Connections",
+    face: "app",
+    icon: '<path d="M7 9a2.5 2.5 0 0 0 3.5 0l2-2A2.5 2.5 0 0 0 9 3.5l-.7.7M9 7a2.5 2.5 0 0 0-3.5 0l-2 2A2.5 2.5 0 0 0 7 12.5l.7-.7"/>',
+    cols: [],
+  },
+  skills: {
+    label: "Skills",
+    face: "app",
+    icon: '<path d="M3 3h4a1 1 0 0 1 1 1v9a1 1 0 0 0-1-1H3zM13 3H9a1 1 0 0 0-1 1v9a1 1 0 0 1 1-1h4z"/>',
+    cols: [],
+  },
+  tools: {
+    label: "Tools",
+    face: "app",
+    icon: '<path d="M6 1.5v3M10 1.5v3M4 4.5h8V7a4 4 0 0 1-8 0zM8 11v3.5"/>',
+    cols: [],
+  },
 };
 const icon = (paths) =>
   `<svg class="ic" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">${paths}</svg>`;
@@ -525,13 +544,90 @@ const greeting = (now) => {
   return h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
 };
 
+// The line under the greeting.
+function homeLine(m) {
+  const need = m.queue?.items ?? [];
+  if (!m.queue) return "The approval queue is not reachable.";
+  if (!need.length) return "Nothing is waiting for you.";
+  return need.length === 1
+    ? "One thing needs you."
+    : `${need.length} things need you.`;
+}
+
 function renderHome(m, rawLayout, edit, userTpls) {
   let html = renderUpper(m, rawLayout, edit, userTpls);
   if (m.letterCase === "sentence") html = sentenceHtml(html);
   // The vault goes in last: its names and text are the owner's and never change case.
   return html
+    .replace(TIDE_SLOT, () => renderTide(m, homeLine(m)))
+    .replace(PAGE_SLOT, () => renderAppPage(m, m.page))
     .replace(VAULT_SLOT, () => renderVault(m.vault || {}))
     .replace(MEETINGS_SLOT, () => renderMeetings(m.meet || {}));
+}
+
+// The app's side bar: grouped, the same on every page, folded only when the owner folds it.
+const NAV_GROUPS = [
+  ["", ["home", "day", "approvals"]],
+  ["Work", ["work", "files", "meetings", "memory"]],
+  ["Set up", ["profiles", "links", "skills", "tools"]],
+];
+const SETTINGS_ICONS = {
+  general:
+    '<path d="M2 4.5h12M2 11.5h12"/><circle cx="6" cy="4.5" r="1.7"/><circle cx="10" cy="11.5" r="1.7"/>',
+  appearance:
+    '<circle cx="8" cy="8" r="6"/><path d="M8 2v12M8 5h4M8 8h6M8 11h4"/>',
+  presence:
+    '<rect x="2" y="3" width="12" height="8.500" rx="1.500"/><path d="M5.500 14h5"/>',
+  approvals: '<path d="M4 11V7a4 4 0 0 1 8 0v4l1 1.500H3zM6.500 14.500h3"/>',
+  voice:
+    '<rect x="6" y="1.500" width="4" height="8" rx="2"/><path d="M3.500 7.500a4.500 4.500 0 0 0 9 0M8 12v2.500"/>',
+  shortcuts:
+    '<rect x="1.500" y="4" width="13" height="8" rx="1.500"/><path d="M4 7h0M7 7h0M10 7h0M12 7h0M5 9.500h6"/>',
+  ai: '<path d="m8 1.500 1.700 4.800L14.500 8l-4.800 1.700L8 14.500 6.300 9.700 1.500 8l4.800-1.700z"/>',
+};
+function appNav(m, { brand, pageItem, offered, navItem, settings }) {
+  const folded = Boolean(m.rail);
+  const groups = NAV_GROUPS.map(([title, ids]) => {
+    const items = ids.filter(offered).map(pageItem).join("");
+    // Settings opens into its own pages, right under its entry.
+    const pages = (m.settingsOpen ? m.settingsPages || [] : [])
+      .map((p) =>
+        navItem(
+          `data-settings="${p.id}" title="${esc(p.label)}"${p.current ? ' aria-current="page"' : ""}`,
+          SETTINGS_ICONS[p.id] || "",
+          esc(p.label),
+        ).replace('class="ni"', 'class="ni nsub"'),
+      )
+      .join("");
+    const extra = title === "Set up" ? settings + pages : "";
+    return `${title ? `<span class="ngroup"><span class="nl">${title}</span></span>` : ""}${items}${extra}`;
+  }).join("");
+  const label = folded ? "Show names" : "Hide names";
+  const fold = navItem(
+    `data-lo="rail" title="${label}" aria-pressed="${folded}"`,
+    folded
+      ? '<path d="m6 3.5 4.5 4.5L6 12.5"/>'
+      : '<path d="M10 3.5 5.500 8l4.5 4.5"/>',
+    label,
+  ).replace('class="ni"', 'class="ni nfold"');
+  const current = profileOrder(m).current;
+  const who = current
+    ? `<button type="button" class="who-card" data-page="profiles" title="Profile: ${esc(profileTitle(current))}">${profileIcon(current)}<span class="nl"><b>${esc(profileTitle(current))}</b><small>Switch profile</small></span></button>`
+    : "";
+  return `<nav class="nav app${folded ? " rail" : ""}" aria-label="Ocean">${brand}${groups}<span class="ngap"></span>${fold}${who}</nav>`;
+}
+
+// A run still marked running a day after its last word has stopped without saying so.
+function runStuck(r, now) {
+  return now - Date.parse(r.updatedAt) >= 864e5;
+}
+// A run without a name is called by what started it, not by its whole id.
+function runName(r) {
+  return (
+    r.label ||
+    r.workflowId ||
+    `${r.source || "run"} · ${String(r.runId).slice(0, 8)}`
+  );
 }
 
 function renderUpper(m, rawLayout, edit, userTpls) {
@@ -594,27 +690,30 @@ function renderUpper(m, rawLayout, edit, userTpls) {
         : /done|succe|complet/.test(s)
           ? "done"
           : "run";
-  const liveRuns = (runs || []).filter((r) =>
+  const openRuns = (runs || []).filter((r) =>
     ["run", "wait"].includes(RK(r.state)),
   );
+  const liveRuns = openRuns.filter((r) => !runStuck(r, now));
+  const stuckRuns = openRuns.length - liveRuns.length;
   const lastDone = (runs || []).find((r) => RK(r.state) === "done");
-  const runRows = liveRuns.length
-    ? liveRuns
+  const runRows = openRuns.length
+    ? openRuns
         .map((r) => {
-          const k = RK(r.state);
+          const stuck = runStuck(r, now);
+          const k = stuck ? "wait" : RK(r.state);
           const el = Math.max(
             0,
             Math.round((now - Date.parse(r.startedAt)) / 1000),
           );
           const mm = String(Math.floor(el / 60)).padStart(2, "0"),
             ss = String(el % 60).padStart(2, "0");
-          return `<div class="rn ${k}"><div class="r1">${orb()}<b class="rt">${esc(r.label || r.workflowId || r.runId)}</b>${chip(k, k === "run" ? "RUNNING" : "WAITING")}<span class="m mono dim">${mm}:${ss} · ${money(r.costUsd)}</span></div>
+          return `<div class="rn ${k}"><div class="r1">${orb()}<b class="rt">${esc(runName(r))}</b>${chip(k, stuck ? "STUCK" : k === "run" ? "RUNNING" : "WAITING")}<span class="m mono dim">${stuck ? `silent ${ago(r.updatedAt, now)}` : `${mm}:${ss}`} · ${money(r.costUsd)}</span></div>
 <div class="r2 mono dim"><span>${esc((r.profile || "").toUpperCase())}</span><span>${esc(r.reason || r.source || "")}</span></div></div>`;
         })
         .join("")
     : empty(runs ? "No run in progress" : "Run ledger is not reachable");
   const lastRow = lastDone
-    ? `<div class="h"><span class="dim">LAST DONE</span><span>${esc(lastDone.label || lastDone.runId)}</span><span class="dim">${ago(lastDone.updatedAt, now)} · ${money(lastDone.costUsd)}</span></div>`
+    ? `<div class="h"><span class="dim">LAST DONE</span><span>${esc(runName(lastDone))}</span><span class="dim">${ago(lastDone.updatedAt, now)} · ${money(lastDone.costUsd)}</span></div>`
     : "";
 
   // 03 next in queue
@@ -1005,7 +1104,7 @@ ${on("health", "last") ? `<div${fa("health", "last", "guard mono")}><span class=
     },
     runs: {
       n: "02",
-      title: `RUNNING NOW${runs ? " · " + liveRuns.length : ""}`,
+      title: `RUNNING NOW${runs ? ` · ${liveRuns.length}` : ""}${stuckRuns ? ` · ${stuckRuns} STUCK` : ""}`,
       tag: live(runs),
       inner: runRows + lastRow,
       key: "runs",
@@ -1195,39 +1294,32 @@ ${on("health", "last") ? `<div${fa("health", "last", "guard mono")}><span class=
   const gear = `<circle cx="8" cy="8" r="2.2"/><circle cx="8" cy="8" r="4.6"/><path d="M8 1.2v1.6M8 13.2v1.6M1.2 8h1.6M13.2 8h1.6M3.2 3.2l1.1 1.1M11.7 11.7l1.1 1.1M3.2 12.8l1.1-1.1M11.7 4.3l1.1-1.1"/>`;
   const navItem = (attrs, paths, label, badge = "") =>
     `<button type="button" class="ni" ${attrs}>${icon(paths)}<span class="nl">${label}</span>${badge}</button>`;
-  const nav = `<nav class="nav" aria-label="Ocean"><div class="brand">${orb(need.length ? "needs-you" : "idle")}<b class="nl">Ocean</b></div>${Object.entries(
-    PAGES,
-  )
-    .filter(([id]) => offered(id))
-    .map(([id, p]) =>
-      navItem(
-        `data-page="${id}" title="${p.label}"${id === page ? ' aria-current="page"' : ""}`,
-        p.icon,
-        p.label,
-        id === "approvals" && need.length
-          ? `<i class="badge">${need.length}</i>`
-          : "",
-      ),
-    )
-    .join("")}${
-    m.settings
-      ? navItem(
-          `data-lo="settings" title="${esc(m.settingsTitle || "Settings")}"`,
-          gear,
-          "Settings",
-        )
-      : ""
-  }</nav>`;
+  const plug = `<path d="M6 1.5v3M10 1.5v3M4 4.5h8V7a4 4 0 0 1-8 0zM8 11v3.5"/>`;
+  const pageItem = (id) =>
+    navItem(
+      `data-page="${id}" title="${PAGES[id].label}"${id === page && !m.settingsOpen ? ' aria-current="page"' : ""}`,
+      PAGES[id].icon,
+      PAGES[id].label,
+      id === "approvals" && need.length
+        ? `<i class="badge">${need.length}</i>`
+        : "",
+    );
+  const settings = m.settings
+    ? navItem(
+        `data-lo="settings" title="${esc(m.settingsTitle || "Settings")}"${m.settingsOpen && !(m.app && m.settingsPages?.length) ? ' aria-current="page"' : ""}`,
+        gear,
+        "Settings",
+      )
+    : "";
+  const brand = `<div class="brand">${orb(need.length ? "needs-you" : "idle")}<b class="nl">Ocean</b></div>`;
+  let nav = `<nav class="nav" aria-label="Ocean">${brand}${Object.keys(PAGES).filter(offered).map(pageItem).join("")}${settings}</nav>`;
+  if (m.app) nav = appNav(m, { brand, pageItem, offered, navItem, settings });
+  if (m.app && home)
+    return `<div class="cq"><div class="shell">${nav}<div class="view">${TIDE_SLOT}</div></div></div>`;
+  if (m.app && TIDE_PAGES.includes(page))
+    return `<div class="cq"><div class="shell">${nav}<div class="view">${PAGE_SLOT}</div></div></div>`;
   const title = home ? greeting(now) : PAGES[page].label;
-  const subtitle = !home
-    ? PAGES[page].sub
-    : !m.queue
-      ? "The approval queue is not reachable."
-      : need.length === 0
-        ? "Nothing is waiting for you."
-        : need.length === 1
-          ? "One thing needs you."
-          : `${need.length} things need you.`;
+  const subtitle = home ? homeLine(m) : PAGES[page].sub;
   const acts =
     ed || !home
       ? ""
@@ -1242,13 +1334,13 @@ ${on("health", "last") ? `<div${fa("health", "last", "guard mono")}><span class=
           `<div class="col">${ids.map((id) => box(id, false)).join("")}</div>`,
       );
   return `<div class="cq"><div class="shell">${nav}<div class="view"><div class="oh${ed ? " editing" : ""}${m.letterCase === "sentence" ? " sc" : ""}">
-<div class="top"><div class="who"><div class="mono dim">${dateStr} · OCEAN · ${m.status ? "CONNECTED" : "OFFLINE"}</div><h1>${title}</h1><div class="dim">${subtitle}</div></div>
+<div class="top"><div class="who">${m.app ? "" : `<div class="mono dim">${dateStr} · OCEAN · ${m.status ? "CONNECTED" : "OFFLINE"}</div>`}<h1>${title}</h1><div class="dim">${subtitle}</div></div>
 ${home ? `<div class="strip mono">${strip}</div>` : ""}${acts}</div>
 ${tb}
 <div class="main${home ? "" : ` page n${columns.length} on-${page}`}"${home ? ` style="${cw}"` : ""}>
 ${page === "files" ? VAULT_SLOT : page === "meetings" ? MEETINGS_SLOT : columns.join("\n")}
 ${ed ? `<div class="cdiv" data-c="0" title="Drag to change the left column width"></div><div class="cdiv r" data-c="1" title="Drag to change the right column width"></div>` : ""}
 </div>
-<div class="foot mono"><span class="tchip" data-lo="theme" title="Switch theme: auto follows Obsidian">THEME · ${esc(String(m.theme || "auto").toUpperCase())}</span><span class="tchip" data-lo="case" title="Switch labels between UPPERCASE and Sentence case">LETTERS · ABC</span><span style="margin-inline-start:auto"><span class="live">● LIVE</span> = real number · <span class="samp">◌ NOT WIRED / PLANNED</span> = no data yet</span><span>V3</span></div>
+${m.app ? "" : `<div class="foot mono"><span class="tchip" data-lo="theme" title="Switch theme: auto follows Obsidian">THEME · ${esc(String(m.theme || "auto").toUpperCase())}</span><span class="tchip" data-lo="case" title="Switch labels between UPPERCASE and Sentence case">LETTERS · ABC</span><span style="margin-inline-start:auto"><span class="live">● LIVE</span> = real number · <span class="samp">◌ NOT WIRED / PLANNED</span> = no data yet</span><span>V3</span></div>`}
 </div></div></div></div>`;
 }

@@ -20,8 +20,7 @@
     "appearance.theme": 2,
     "appearance.textSize": 2,
     "presence.mode": 3,
-    "presence.size": 3,
-    "presence.corner": 3,
+    "presence.look": 3,
     "presence.hideInFullscreen": 3,
     "approvals.card": 7,
     "approvals.banner": 7,
@@ -232,19 +231,14 @@
 
     function stepEye() {
       const out = [
-        ...heading(T("The eye"), T("Where should the eye live?")),
-        optionCards("presence.mode", 2),
+        ...heading(
+          T("How Ocean appears"),
+          T("Ocean stays hidden until you call it by hotkey or by name."),
+        ),
+        optionCards("presence.look", 3),
       ];
-      const mode = value("presence.mode");
-      if (mode === "floating" || mode === "bubbles") {
-        out.push(
-          el("h3", { textContent: T("Eye size") }),
-          optionCards("presence.size", 3),
-          el("h3", { textContent: T("Screen corner") }),
-          optionCards("presence.corner", 2),
-          field("presence.hideInFullscreen"),
-        );
-      }
+      if (value("presence.mode") !== "off")
+        out.push(field("presence.hideInFullscreen"));
       return out;
     }
 
