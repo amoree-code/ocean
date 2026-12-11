@@ -75,7 +75,9 @@ export function completionIssues(source: string): string[] {
       .map((line) => line.trim())
       .filter(Boolean);
     const open = entries.filter((line) => {
-      if (/^(?:[-*]\s*)?(?:none|no blockers?)\.?$/i.test(line)) return false;
+      if (/^(?:[-*]\s*)?no blockers?\.?$/i.test(line)) return false;
+      if (/^(?:[-*]\s*)?none(?:\s*$|\s*[.,;:!()\-–—])/i.test(line))
+        return false;
       const checkbox = line.match(/^[-*]\s+\[([ xX])\]\s+.+$/);
       if (checkbox) return checkbox[1].toLowerCase() !== "x";
       return true;
