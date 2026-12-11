@@ -8,6 +8,9 @@ export type WriteDecision =
 const FILE_WRITERS = new Set(["Write", "Edit", "MultiEdit", "NotebookEdit"]);
 const READERS = new Set(["Read", "Grep", "Glob", "LS", "TodoWrite"]);
 
+// A lean read-only run gets the readers and nothing else.
+export const READ_MODE_TOOLS = ["Read", "Grep", "Glob"] as const;
+
 // The only built-in tools a write-mode run is given; the guard still checks each call.
 export const WRITE_MODE_TOOLS = [...READERS, ...FILE_WRITERS] as const;
 

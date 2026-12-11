@@ -13,10 +13,11 @@ import type { CommandRunner } from "./verify-task.js";
 const exec = promisify(execFile);
 const DISPATCHER = "dispatcher";
 const DIFF_LIMIT = 60_000;
-// Per profile when it sets no `budgetTokens`. Cache reads count, so even a one-file task spends
-// about 100k on its review. A task's budget is its developer's plus its reviewer's, shared by
-// every run of every round.
-const DEFAULT_BUDGET_TOKENS = 500_000;
+// Per profile when it sets no `budgetTokens`, in cost-weighted input tokens (a cache read counts a
+// tenth, an output token five: session-tokens.ts). A one-file task costs about 20k for its
+// developer and 25k for its reviewer. A task's budget is its developer's plus its reviewer's,
+// shared by every run of every round.
+const DEFAULT_BUDGET_TOKENS = 150_000;
 // How often the findings go back to the developer before the owner sees the result.
 const MAX_FIX_ROUNDS = 2;
 

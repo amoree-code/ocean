@@ -11,6 +11,7 @@ import { DEFAULT_MAX_OUTPUT_BYTES } from "../process/cli-process.js";
 import { ownsGroup, superviseProcess } from "../process/process-supervisor.js";
 import { resolveOriginalExecutable } from "./provider-registry.js";
 import {
+  READ_MODE_TOOLS,
   WRITE_MODE_TOOLS,
   worktreeWriteGuard,
 } from "./worktree-write-guard.js";
@@ -80,6 +81,15 @@ export function claudeSdkOptions(
           // write mode loads no settings, offers only these built-in tools (no shell) and no MCP.
           settingSources: [],
           tools: [...WRITE_MODE_TOOLS],
+          mcpServers: {},
+          strictMcpConfig: true,
+        }
+      : {}),
+    // A read-only lean run (the reviewer). A write-mode run is already lean, above.
+    ...(request.lean && !request.writeScope
+      ? {
+          settingSources: [],
+          tools: [...READ_MODE_TOOLS],
           mcpServers: {},
           strictMcpConfig: true,
         }
