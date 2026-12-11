@@ -16,14 +16,16 @@ import { spentTokens } from "@ocean/work/runs/session-tokens.js";
 import { finalText } from "@ocean/work/runs/workflow/execute.js";
 import { roleProblems } from "@ocean/work/tasks/agent-roles.js";
 import { approveDispatch } from "@ocean/work/tasks/approve-dispatch.js";
+import { completeTask } from "@ocean/work/tasks/archive-tasks.js";
 import {
   type AgentRun,
   dispatchOnce,
 } from "@ocean/work/tasks/dispatch-task.js";
+import { finishDispatch } from "@ocean/work/tasks/finish-dispatch.js";
 import { defaultAgentRuntime } from "../../../composition/runtime.js";
 
 const USAGE =
-  "Usage: ocean tasks dispatch once [--project <id>] [--repo <path>] [--reviewer <profile>]\n       ocean tasks dispatch approve <task-id> [--yes] [--base <branch>] [--project <id>] [--repo <path>]";
+  "Usage: ocean tasks dispatch once [--project <id>] [--repo <path>] [--reviewer <profile>]\n       ocean tasks dispatch approve <task-id> [--yes] [--base <branch>] [--project <id>] [--repo <path>]\n       ocean tasks dispatch finish <task-id> [--project <id>] [--repo <path>]";
 
 // A task marked `assignee: <profile>` + `dispatch: ready` is developed in its own worktree and
 // reviewed by a different profile. Nothing is pushed until the owner runs `approve <id> --yes`.
@@ -33,7 +35,10 @@ export async function commandDispatch(args: string[]): Promise<void> {
     return at >= 0 ? args[at + 1] : undefined;
   };
   const [action, taskId] = args;
-  if (action !== "once" && !(action === "approve" && taskId)) {
+  if (
+    action !== "once" &&
+    !((action === "approve" || action === "finish") && taskId)
+  ) {
     console.error(USAGE);
     process.exitCode = 1;
     return;
@@ -92,6 +97,18 @@ export async function commandDispatch(args: string[]): Promise<void> {
     };
   };
   try {
+    if (action === "finish") {
+      const result = await finishDispatch({
+        taskId,
+        tasksRoot,
+        repo,
+        complete: async (id) => {
+          await completeTask(id, tasksRoot);
+        },
+      });
+      console.log(JSON.stringify(result, null, 2));
+      return;
+    }
     if (action === "approve") {
       const result = await approveDispatch({
         taskId,
