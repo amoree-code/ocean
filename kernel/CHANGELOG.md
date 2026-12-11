@@ -7,6 +7,7 @@ with `!` (`feat!: …`). Each push to `main` releases what is under Unreleased (
 
 ## Unreleased
 
+- feat(tasks): the roles of the agent cycle are written down and enforced: a developer profile must be writable in its worktree and run no commands, a reviewer or chief-of-staff profile must write nothing, and a dispatch whose profile breaks its role stops before the task is claimed; each row of the role table has a test (#440)
 - fix(tasks): agent spend is counted by price (a cache read a tenth of an input token, an output token five) instead of raw tokens, and the read-only reviewer runs lean (no user settings, plugins or MCP servers), so a one-file review no longer reads ~30k of context on every call; the default budget is 150k weighted tokens per profile (#439)
 - feat(tasks): a dispatched change whose checks failed or whose review asks for changes goes back to the developer for up to two fix rounds, folded into the same single commit, under one token budget for the whole task (developer's plus reviewer's); a fix round that fails or overspends is dropped and the last reviewed commit stands (#438)
 - feat(tasks): `ocean tasks dispatch once` runs the project's `verify` commands on the agent's change in a macOS sandbox (empty HOME, localhost-only network) before review; a change whose checks failed or did not run cannot be approved, and a refused verify command now fails `tasks verify` instead of being skipped (#437)
