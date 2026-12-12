@@ -374,6 +374,9 @@ export async function dispatchOnce(input: {
       checks: checks.state,
       checked_commit: head,
       fix_rounds: String(rounds),
+      // The total the budget counted, so the approval preview shows the same figure.
+      // Machine-readable twin of the `spend` breakdown: keep the two in step.
+      spent_tokens: String(spent),
       base_branch: baseBranch === "HEAD" ? "" : baseBranch,
     };
     let recorded = await readFile(file, "utf8");
