@@ -127,6 +127,49 @@ test("a branch with work after the reviewed commit is kept", () =>
     assert.notEqual(git(repo, "branch", "--list", branch), "");
   }));
 
+const lateCommit = async (worktree) => {
+  await writeFile(path.join(worktree, "late.txt"), "late\n");
+  git(worktree, "add", "-A");
+  git(
+    worktree,
+    "-c",
+    "user.name=t",
+    "-c",
+    "user.email=t@t",
+    "commit",
+    "-q",
+    "-m",
+    "late",
+  );
+};
+
+test("follow-up commits that are already in the remote base do not stop the cleanup", () =>
+  pushed(async ({ finish, worktree, branch, repo, task }) => {
+    await lateCommit(worktree);
+    git(worktree, "push", "-q", "origin", `${branch}:development`);
+    const result = await finish({
+      prMerged: async () => true,
+      complete: async () => {},
+    });
+    assert.equal(existsSync(worktree), false);
+    assert.equal(git(repo, "branch", "--list", branch), "");
+    assert.equal(result.closed, true);
+    assert.match(await task(), /dispatch: merged/);
+  }));
+
+test("a rewritten branch is kept even when its head is in the remote base", () =>
+  pushed(async ({ finish, worktree, branch, repo }) => {
+    git(worktree, "reset", "-q", "--hard", "HEAD~1");
+    await lateCommit(worktree);
+    git(worktree, "push", "-q", "origin", `${branch}:development`);
+    await assert.rejects(
+      finish({ prMerged: async () => true }),
+      /moved since the reviewed commit/,
+    );
+    assert.ok(existsSync(worktree));
+    assert.notEqual(git(repo, "branch", "--list", branch), "");
+  }));
+
 test("a task whose completion is refused is cleaned up but reported open", () =>
   pushed(async ({ finish, worktree }) => {
     const result = await finish({
