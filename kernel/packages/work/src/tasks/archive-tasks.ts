@@ -195,6 +195,7 @@ export async function archiveDoneTasks(
       } catch {
         continue; // not archived
       }
+      named.add(entry.name);
       if (!apply) continue;
       for (const artifact of await readdir(sourceDirectory, {
         withFileTypes: true,
@@ -218,7 +219,6 @@ export async function archiveDoneTasks(
         if ((error as NodeJS.ErrnoException).code !== "ENOTEMPTY") throw error;
       }
       result.repaired.push(entry.name);
-      named.add(entry.name);
       continue;
     }
     const source = await readFile(taskFile, "utf8");
