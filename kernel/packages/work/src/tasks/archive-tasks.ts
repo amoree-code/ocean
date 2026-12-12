@@ -164,11 +164,16 @@ export async function archiveDoneTasks(
     repaired: [],
   };
   const archiveRoot = resolveWithin(root, "archive");
+  const named = new Set<string>();
   let entries: Dirent[];
   try {
     entries = await readdir(root, { withFileTypes: true });
   } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === "ENOENT") return result;
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") {
+      for (const id of options.only ?? [])
+        result.skipped.push({ id, reason: "task not found" });
+      return result;
+    }
     throw error;
   }
 
@@ -179,6 +184,7 @@ export async function archiveDoneTasks(
     try {
       await access(taskFile);
     } catch {
+      if (options.only && !options.only.has(entry.name)) continue;
       const archivedDirectory = resolveWithin(
         archiveRoot,
         WORKSPACE_ARCHIVE_NAMESPACE,
@@ -212,13 +218,23 @@ export async function archiveDoneTasks(
         if ((error as NodeJS.ErrnoException).code !== "ENOTEMPTY") throw error;
       }
       result.repaired.push(entry.name);
+      named.add(entry.name);
       continue;
     }
     const source = await readFile(taskFile, "utf8");
     const id = field(source, "id") || entry.name;
     const state = field(source, "state");
-    if (state !== "done" && state !== "cancelled") continue;
     if (options.only && !options.only.has(id)) continue;
+    if (options.only) named.add(id);
+    if (state !== "done" && state !== "cancelled") {
+      if (options.only) {
+        result.skipped.push({
+          id,
+          reason: `not archivable: state is ${state || "unknown"}`,
+        });
+      }
+      continue;
+    }
     if (state === "done") {
       const issues = completionIssues(source);
       if (issues.length) {
@@ -259,6 +275,9 @@ export async function archiveDoneTasks(
     await mkdir(path.dirname(destinationDirectory), { recursive: true });
     await rename(sourceDirectory, destinationDirectory);
     result.moved.push(id);
+  }
+  for (const id of options.only ?? []) {
+    if (!named.has(id)) result.skipped.push({ id, reason: "task not found" });
   }
   return result;
 }

@@ -74,6 +74,38 @@ test("archives verified done tasks and leaves other states live", async () => {
   await access(path.join(root, "T-003", "task.md"));
 });
 
+test("named ids archive only those tasks and report unknown or non-archivable ids", async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "ocean-task-archive-ids-"));
+  for (const [id, state] of [
+    ["T-001", "done"],
+    ["T-002", "done"],
+    ["T-003", "active"],
+  ]) {
+    await mkdir(path.join(root, id), { recursive: true });
+    await writeFile(path.join(root, id, "task.md"), task(id, state));
+  }
+
+  const result = await archiveDoneTasks(root, true, {
+    run: passingCheck,
+    only: new Set(["T-001", "T-003", "T-404"]),
+  });
+  assert.deepEqual(result.moved, ["T-001"]);
+  assert.deepEqual(
+    result.skipped.sort((a, b) => a.id.localeCompare(b.id)),
+    [
+      { id: "T-003", reason: "not archivable: state is active" },
+      { id: "T-404", reason: "task not found" },
+    ],
+  );
+  await access(path.join(root, "archive", "Ocean", "T-001", "task.md"));
+  await access(path.join(root, "T-002", "task.md"));
+  await access(path.join(root, "T-003", "task.md"));
+
+  const all = await archiveDoneTasks(root, true, { run: passingCheck });
+  assert.deepEqual(all.moved, ["T-002"]);
+  assert.deepEqual(all.skipped, []);
+});
+
 test("archives cancelled tasks alongside done ones", async () => {
   const root = await mkdtemp(
     path.join(os.tmpdir(), "ocean-task-archive-cancelled-"),

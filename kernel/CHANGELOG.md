@@ -7,6 +7,7 @@ with `!` (`feat!: …`). Each push to `main` releases what is under Unreleased (
 
 ## Unreleased
 
+- feat(tasks): `ocean tasks archive <id>...` archives only the named tasks and says why a named id was not archived (unknown, or not done or cancelled); without ids it behaves as before (#446)
 - fix(tasks): `ocean tasks dispatch finish` also cleans up a branch that has follow-up commits (a changelog line, a CI fix) once the whole branch is in the remote base and the reviewed commit is still under them; a squash merge or a rewritten branch is still kept (#445)
 - feat(tasks): `ocean tasks dispatch approve <id>` shows what the dispatched task cost on the approval preview, taken from the same spend the budget counted, and "not recorded" when the task has no figure (T-365) (#444)
 - fix(tasks): `tasks complete` no longer counts a Blockers line that starts with "None" as an unresolved blocker (#443)
