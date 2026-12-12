@@ -25,7 +25,7 @@ async function pushed(body) {
   await mkdir(path.dirname(file), { recursive: true });
   await writeFile(
     file,
-    "---\nid: T-9\nupdated: 2026-01-01\nassignee: developer\ndispatch: ready\n---\n\n## Log\n\n- start\n",
+    "---\nid: T-9\nupdated: 2026-01-01\nassignee: developer\ndispatch: ready\n---\n\n## Scope\n\n- [ ] later\n\n## Definition of done\n\n- [ ] first\n- [ ] second\n\n## Log\n\n- start\n",
   );
   git(base, "init", "-q", "--bare", origin);
   git(repo, "init", "-q", "-b", "development");
@@ -197,4 +197,42 @@ test("a task that was never pushed has nothing to finish", () =>
       finish({ prMerged: async () => true }),
       /no pushed dispatch/,
     );
+  }));
+
+test("unticked definition-of-done items are listed, and left unticked", () =>
+  pushed(async ({ finish, task }) => {
+    const result = await finish({
+      prMerged: async () => true,
+      complete: async () => {
+        throw new Error("unchecked acceptance criteria");
+      },
+    });
+    assert.deepEqual(result.unconfirmed, ["first", "second"]);
+    assert.match(await task(), /- \[ \] first\n- \[ \] second/);
+  }));
+
+test("finishing again with done ticks only the definition of done and closes", () =>
+  pushed(async ({ finish, task }) => {
+    await finish({ prMerged: async () => true });
+    const result = await finish({
+      prMerged: async () => true,
+      done: true,
+      complete: async () => {},
+    });
+    assert.equal(result.closed, true);
+    assert.equal(result.unconfirmed, undefined);
+    const source = await task();
+    assert.match(source, /- \[x\] first\n- \[x\] second/);
+    assert.match(source, /- \[ \] later/);
+    assert.match(source, /owner confirmed the definition of done \(2 items\)/);
+    assert.equal(source.match(/is merged; removed/g).length, 1);
+  }));
+
+test("done changes nothing while the PR is not merged", () =>
+  pushed(async ({ finish, task }) => {
+    await assert.rejects(
+      finish({ prMerged: async () => false, done: true }),
+      /not merged yet/,
+    );
+    assert.match(await task(), /- \[ \] first/);
   }));

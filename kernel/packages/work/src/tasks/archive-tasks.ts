@@ -63,6 +63,23 @@ function section(source: string, heading: string): string | undefined {
   );
 }
 
+// The Definition of done's unticked boxes: what is left for someone to confirm.
+export function uncheckedCriteria(source: string): string[] {
+  return [
+    ...(section(source, "Definition of done") ?? "").matchAll(
+      /^\s*[-*]\s+\[ \]\s+(.+?)\s*$/gm,
+    ),
+  ].map((match) => match[1] as string);
+}
+
+// Ticks the Definition of done's boxes and no others, so open work elsewhere still blocks.
+export function tickCriteria(source: string): string {
+  const definition = section(source, "Definition of done");
+  if (definition === undefined) return source;
+  const ticked = definition.replace(/^(\s*[-*]\s+)\[ \](?=\s)/gm, "$1[x]");
+  return source.replace(definition, () => ticked);
+}
+
 export function completionIssues(source: string): string[] {
   const issues: string[] = [];
   if (/^\s*-\s+"?\[ \] /m.test(source)) issues.push("unchecked work");

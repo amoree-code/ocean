@@ -25,7 +25,7 @@ import { finishDispatch } from "@ocean/work/tasks/finish-dispatch.js";
 import { defaultAgentRuntime } from "../../../composition/runtime.js";
 
 const USAGE =
-  "Usage: ocean tasks dispatch once [--project <id>] [--repo <path>] [--reviewer <profile>]\n       ocean tasks dispatch approve <task-id> [--yes] [--base <branch>] [--project <id>] [--repo <path>]\n       ocean tasks dispatch finish <task-id> [--project <id>] [--repo <path>]";
+  "Usage: ocean tasks dispatch once [--project <id>] [--repo <path>] [--reviewer <profile>]\n       ocean tasks dispatch approve <task-id> [--yes] [--base <branch>] [--project <id>] [--repo <path>]\n       ocean tasks dispatch finish <task-id> [--done] [--project <id>] [--repo <path>]";
 
 // A task marked `assignee: <profile>` + `dispatch: ready` is developed in its own worktree and
 // reviewed by a different profile. Nothing is pushed until the owner runs `approve <id> --yes`.
@@ -102,11 +102,16 @@ export async function commandDispatch(args: string[]): Promise<void> {
         taskId,
         tasksRoot,
         repo,
+        done: args.includes("--done"),
         complete: async (id) => {
           await completeTask(id, tasksRoot);
         },
       });
       console.log(JSON.stringify(result, null, 2));
+      if (result.unconfirmed)
+        console.log(
+          "Still open. Check the unconfirmed items, then run finish again with --done.",
+        );
       return;
     }
     if (action === "approve") {
