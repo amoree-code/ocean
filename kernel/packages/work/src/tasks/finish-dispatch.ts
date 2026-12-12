@@ -29,9 +29,29 @@ export type FinishResult = {
   why?: string;
 };
 
+// Follow-up commits (a changelog line, a CI fix) are safe to drop once the whole branch is in the
+// remote base and the reviewed commit is still under them. A squash merge or a rewritten branch
+// fails the check, so it is kept for the owner to look at.
+async function followUpsMerged(
+  repo: string,
+  head: string,
+  commit: string,
+  base: string | undefined,
+): Promise<boolean> {
+  if (!base) return false;
+  try {
+    await git(repo, "fetch", "--quiet", "origin", base);
+    await git(repo, "merge-base", "--is-ancestor", commit, head);
+    await git(repo, "merge-base", "--is-ancestor", head, `origin/${base}`);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 // After the owner merged the PR: remove the agent's worktree and local branch and close the task,
 // so nothing is left behind. It changes nothing until the PR is merged on the remote, removes only
-// the branch the reviewed commit is still on, and never touches the remote (no push, no delete).
+// a branch that is still at the reviewed commit or whose later commits are already in the base, and never touches the remote (no push, no delete).
 export async function finishDispatch(input: {
   taskId: string;
   tasksRoot: string;
@@ -74,10 +94,14 @@ export async function finishDispatch(input: {
     (out) => out.trim(),
     () => null,
   );
-  // Work added after the reviewed commit is not the owner's merged change: keep it.
-  if (head && head !== commit)
+  // Work added after the reviewed commit is kept, unless it is already in the remote base.
+  if (
+    head &&
+    head !== commit &&
+    !(await followUpsMerged(repo, head, commit, fields.base_branch))
+  )
     throw new Error(
-      `${branch} has moved since the reviewed commit: left in place, remove it by hand`,
+      `${branch} has moved since the reviewed commit and the new work is not in ${fields.base_branch || "its base"} yet: left in place, remove it by hand`,
     );
   if (worktree) await git(repo, "worktree", "remove", "--force", worktree);
   if (head) await git(repo, "branch", "-D", branch);
