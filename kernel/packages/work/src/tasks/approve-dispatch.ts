@@ -64,6 +64,7 @@ export async function approveDispatch(input: {
   base: string;
   verdict: string;
   checks: string;
+  cost: string;
   title: string;
   body: string;
   files: string[];
@@ -132,7 +133,23 @@ export async function approveDispatch(input: {
     throw new Error(
       `${branch} changes CI files (${ci.join(", ")}): review and push it yourself`,
     );
-  const plan = { task: id, branch, base, verdict, checks, title, body, files };
+  // Absent on a task dispatched before the cost was recorded: never shown as zero.
+  // A zero means usage was never reported, so it is also "not recorded".
+  const cost =
+    /^\d+$/.test(fields.spent_tokens ?? "") && Number(fields.spent_tokens) > 0
+      ? `${fields.spent_tokens} tokens`
+      : "not recorded";
+  const plan = {
+    task: id,
+    branch,
+    base,
+    verdict,
+    checks,
+    cost,
+    title,
+    body,
+    files,
+  };
   if (!input.yes) return { ...plan, pushed: false };
   if (checks === "failed" || checks === "blocked")
     throw new Error(

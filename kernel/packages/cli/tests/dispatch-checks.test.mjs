@@ -71,6 +71,7 @@ async function dispatched({ changes = ["new.txt"], ...options }, body) {
       ...result,
       prompts,
       approve,
+      file,
       task: await readFile(file, "utf8"),
       origin,
     });
@@ -106,6 +107,15 @@ test("a passed check can be approved", () =>
       assert.equal((await approve(true)).pushed, true);
     },
   ));
+
+test("the preview shows the spend the dispatcher counted, or says it was not recorded", () =>
+  dispatched({ runCheck: pass }, async ({ approve, file, task }) => {
+    // One token each for the developer and the reviewer.
+    assert.match(task, /spent_tokens: 2/);
+    assert.equal((await approve()).cost, "2 tokens");
+    await writeFile(file, task.replace(/^spent_tokens: .*\n/m, ""));
+    assert.equal((await approve()).cost, "not recorded");
+  }));
 
 test("a change to a package file stops before anything runs", () => {
   let ran = 0;
