@@ -106,6 +106,25 @@ test("named ids archive only those tasks and report unknown or non-archivable id
   assert.deepEqual(all.skipped, []);
 });
 
+test("a dry run does not report a named half-archived task as not found", async () => {
+  const root = await mkdtemp(
+    path.join(os.tmpdir(), "ocean-task-archive-half-"),
+  );
+  await mkdir(path.join(root, "T-004"), { recursive: true });
+  await mkdir(path.join(root, "archive", "Ocean", "T-004"), {
+    recursive: true,
+  });
+  await writeFile(
+    path.join(root, "archive", "Ocean", "T-004", "task.md"),
+    task("T-004"),
+  );
+
+  const preview = await archiveDoneTasks(root, false, {
+    only: new Set(["T-004"]),
+  });
+  assert.deepEqual(preview.skipped, []);
+});
+
 test("archives cancelled tasks alongside done ones", async () => {
   const root = await mkdtemp(
     path.join(os.tmpdir(), "ocean-task-archive-cancelled-"),
