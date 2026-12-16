@@ -7,6 +7,9 @@ with `!` (`feat!: …`). Each push to `main` releases what is under Unreleased (
 
 ## Unreleased
 
+- feat(ui): Ocean Home in Obsidian shows the same Home and pages as the Companion app (it replaces the panel dashboard and CUSTOMIZE); typing in a search box no longer loses the cursor after one letter
+- feat(ui): the Work board uses Ocean's task states and shows finished tasks; stuck runs are one banner with Clear all; Profiles can suggest a profile from a typed job
+- fix(companion): a stuck run has a Clear button that ends it, Retry shows only on workflow runs, and a test build no longer rewrites the login item
 - feat(tasks): `ocean tasks dispatch finish <id> --done` records the owner's confirmation of the definition of done and closes the task; without it the unticked items are listed, and a cleaned-up task that stayed open can be finished again (#448)
 - fix(tasks): a dry run of `ocean tasks archive <id>` no longer reports a half-archived task as "task not found" (T-366)
 - feat(tasks): `ocean tasks archive <id>...` archives only the named tasks and says why a named id was not archived (unknown, or not done or cancelled); without ids it behaves as before (#446)
