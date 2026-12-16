@@ -7,6 +7,7 @@ with `!` (`feat!: …`). Each push to `main` releases what is under Unreleased (
 
 ## Unreleased
 
+- fix(ui): the light theme's red and green match the Tide reference (`#b42318`, `#14703f`) in the app and Obsidian (#450)
 - feat(tasks): `ocean tasks dispatch finish <id> --done` records the owner's confirmation of the definition of done and closes the task; without it the unticked items are listed, and a cleaned-up task that stayed open can be finished again (#448)
 - fix(tasks): a dry run of `ocean tasks archive <id>` no longer reports a half-archived task as "task not found" (T-366)
 - feat(tasks): `ocean tasks archive <id>...` archives only the named tasks and says why a named id was not archived (unknown, or not done or cancelled); without ids it behaves as before (#446)
