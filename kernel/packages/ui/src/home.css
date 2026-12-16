@@ -2118,9 +2118,9 @@ textarea.vdoc {
   --color-dim: #52525b;
   --color-faint: #d6d5e0;
   --color-line: #e5e4ee;
-  --color-signal-red: #b3262e;
-  --color-signal-red-wash: rgba(179, 38, 46, 0.12);
-  --color-status-ok: #11703f;
+  --color-signal-red: #b42318;
+  --color-signal-red-wash: rgba(180, 35, 24, 0.12);
+  --color-status-ok: #14703f;
   --color-status-warn: #8a5200;
   --color-status-info: #245499;
   --color-glass: rgba(242, 241, 247, 0.97);

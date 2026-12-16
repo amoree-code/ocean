@@ -7,6 +7,7 @@ with `!` (`feat!: …`). Each push to `main` releases what is under Unreleased (
 
 ## Unreleased
 
+- fix(ui): the light theme's red and green match the Tide reference (`#b42318`, `#14703f`) in the app and Obsidian (#450)
 - feat(ui): Ocean Home in Obsidian shows the same Home and pages as the Companion app (it replaces the panel dashboard and CUSTOMIZE); typing in a search box no longer loses the cursor after one letter
 - feat(ui): the Work board uses Ocean's task states and shows finished tasks; stuck runs are one banner with Clear all; Profiles can suggest a profile from a typed job
 - fix(companion): a stuck run has a Clear button that ends it, Retry shows only on workflow runs, and a test build no longer rewrites the login item
