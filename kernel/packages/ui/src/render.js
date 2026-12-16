@@ -557,6 +557,9 @@ function homeLine(m) {
 function renderHome(m, rawLayout, edit, userTpls) {
   let html = renderUpper(m, rawLayout, edit, userTpls);
   if (m.letterCase === "sentence") html = sentenceHtml(html);
+  // A host without an ask window hides the buttons that only open one.
+  if (m.app?.ask === false)
+    html = html.replace('class="shell"', 'class="shell noask"');
   // The vault goes in last: its names and text are the owner's and never change case.
   return html
     .replace(TIDE_SLOT, () => renderTide(m, homeLine(m)))

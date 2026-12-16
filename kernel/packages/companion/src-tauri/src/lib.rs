@@ -148,8 +148,11 @@ fn apply_settings(app: &AppHandle, values: &serde_json::Map<String, Value>) {
     {
         let on = values.get("general.startOnLogin").and_then(Value::as_bool).unwrap_or(false);
         if let (Some(dir), Ok(exe)) = (autostart::agents_dir(), std::env::current_exe()) {
-            if let Err(error) = autostart::set(&dir, &exe, on) {
-                log::line(&format!("start on login: {error}"));
+            // A test build leaves the installed app's login item alone.
+            if !(on && autostart::is_build_output(&exe)) {
+                if let Err(error) = autostart::set(&dir, &exe, on) {
+                    log::line(&format!("start on login: {error}"));
+                }
             }
         }
     }

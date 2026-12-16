@@ -162,6 +162,8 @@ class OceanCore {
       mcp: this.slow.mcp?.ok ? this.slow.mcp.json : null,
       connectors: this.slow.connectors?.ok ? this.slow.connectors.json : null,
       tasks: local.tasks || [],
+      done: local.done || [],
+      doneCount: local.doneCount ?? 0,
       projectCount: local.projectCount ?? 0,
       activity: local.activity ?? null,
     };
@@ -199,7 +201,7 @@ class OceanCore {
       const z = e.target.closest?.(".rz");
       if (z) this.lay("hauto", z.dataset.id);
     });
-    if (this.io.app) {
+    if (this.tide) {
       // Escape leaves full screen and arranging. A click does not focus a button in the app,
       // so the key arrives at the document.
       m.escape = (e) => {
@@ -217,6 +219,11 @@ class OceanCore {
     }
     this.mounts.add(m);
     return m;
+  }
+
+  // The new Home and pages: the app, and a host that asks for them (Obsidian).
+  get tide() {
+    return Boolean(this.io.app || this.io.tide);
   }
 
   destroyMount(m) {
@@ -282,10 +289,11 @@ class OceanCore {
       tp: m.tp,
       home: this.data.orbit,
       rail: this.data.rail,
-      app: this.io.app
+      app: this.tide
         ? {
-            askKeys: this.io.app.askKeys?.() || "",
-            talkKeys: this.io.app.talkKeys?.() || "",
+            ask: !!this.io.app,
+            askKeys: this.io.app?.askKeys?.() || "",
+            talkKeys: this.io.app?.talkKeys?.() || "",
           }
         : null,
       settings: typeof this.io.openSettings === "function",
@@ -359,7 +367,13 @@ class OceanCore {
       const at = keep.get(key);
       if (at) [e.scrollTop, e.scrollLeft] = at;
     }
-    const next = at && m.root.querySelector(`.${at.classList[0]}`);
+    // A page's field is found by its key: most have no class of their own.
+    const key = at?.dataset?.tpin;
+    const next =
+      at &&
+      m.root.querySelector(
+        key ? `[data-tpin="${key}"]` : `.${at.classList[0]}`,
+      );
     if (next) {
       next.focus();
       next.setSelectionRange(caret[0], caret[1]);
@@ -403,8 +417,7 @@ class OceanCore {
         this.api("/cost?by=client&days=7"),
       ]);
       // The app's Home also shows memory, meetings and connections; Obsidian does not ask.
-      const [memory, meetingList, clients, skills, mcp, connectors] = this.io
-        .app
+      const [memory, meetingList, clients, skills, mcp, connectors] = this.tide
         ? await Promise.all([
             this.api("/memory"),
             this.api("/meetings"),

@@ -173,10 +173,10 @@ function orbitAreas(m) {
   const finished = runs.filter((r) => FINISHED.test(r.state));
   const finishedAt = finished.map((r) => Date.parse(r.updatedAt));
   const sched = (m.schedule || []).filter((s) => s.enabled);
-  const plan = (m.day?.morning || []).flatMap((s) =>
+  const plan = openPlan(m).flatMap((s) =>
     s.items.map((item) => [item, sentence(s.title)]),
   );
-  const planned = total((m.day?.morning || []).map((s) => s.total));
+  const planned = total(openPlan(m).map((s) => s.total));
   const actions = m.actions?.items || [];
   const tasks = m.tasks || [];
   const state = (...s) => tasks.filter((t) => s.includes(t.state));
