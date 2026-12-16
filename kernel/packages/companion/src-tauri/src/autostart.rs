@@ -40,6 +40,12 @@ pub fn is_enabled(agents_dir: &Path) -> bool {
     agent_path(agents_dir).is_file()
 }
 
+/// A build output (`target/debug`, `target/release`, `target/bundle`), not an installed app.
+/// Pointing the login item at one makes macOS announce a new background item on every switch.
+pub fn is_build_output(exe: &Path) -> bool {
+    exe.components().any(|part| part.as_os_str() == "target")
+}
+
 /// Writes or removes the plist so it matches `enabled`. Idempotent; a missing file on disable
 /// is fine.
 pub fn set(agents_dir: &Path, exe: &Path, enabled: bool) -> Result<(), String> {
@@ -78,6 +84,12 @@ mod tests {
         assert!(text.contains("<string>/Apps/Ocean &amp; Co/&lt;x&gt;</string>"));
         assert!(text.contains("<key>RunAtLoad</key>\n\t<true/>"));
         assert!(text.contains(LABEL));
+    }
+
+    #[test]
+    fn a_build_output_is_told_apart_from_an_installed_app() {
+        assert!(is_build_output(Path::new("/src/companion/src-tauri/target/bundle/Ocean.app/Contents/MacOS/ocean-companion")));
+        assert!(!is_build_output(Path::new("/Applications/Ocean.app/Contents/MacOS/ocean-companion")));
     }
 
     #[test]

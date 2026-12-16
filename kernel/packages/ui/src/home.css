@@ -3635,3 +3635,224 @@ span.tpill {
   padding-inline-start: 10px;
   border-inline-start: 2px solid var(--color-accent);
 }
+
+/* Work and Profiles: compact numbers, the stuck banner, board cards, the profile finder. */
+.tstats.tight {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+.tstats.tight .tstat {
+  flex-direction: row;
+  align-items: baseline;
+  gap: 8px;
+  padding: 10px 14px;
+}
+.tstats.tight .tstat b {
+  font-size: 19px;
+}
+.tbanner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  border: 1px solid var(--color-status-warn);
+  border-radius: 14px;
+  background: var(--color-panel);
+}
+.tboard {
+  grid-template-columns: repeat(6, minmax(170px, 1fr));
+}
+.tboard-col.paused .tboard-h span::before {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-inline-end: 8px;
+  border-radius: 50%;
+  border: 1px solid var(--color-dim);
+}
+.ttask-h {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.ttask-p {
+  color: var(--color-dim);
+}
+.tprof-main {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+.tneed {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 18px;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-card);
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--color-accent) 18%, var(--color-panel)),
+    var(--color-panel) 70%
+  );
+}
+.tneed label {
+  font-size: 17px;
+  font-weight: 600;
+}
+.tneed input {
+  padding: 12px 14px;
+  border: 1px solid var(--color-line);
+  border-radius: 12px;
+  background: var(--color-ink);
+  color: var(--color-paper);
+  font: inherit;
+  font-size: 15px;
+}
+.tneed input:focus {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 1px;
+}
+.tmatches {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 10px;
+}
+.tmatch {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--color-line);
+  border-radius: 14px;
+  background: var(--color-panel);
+  color: var(--color-paper);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.tmatch > span:not(.pi) {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+.tmatch i {
+  font-style: normal;
+  font-weight: 600;
+  color: var(--color-accent);
+}
+.tmatch.best {
+  border-color: var(--pc);
+  box-shadow: 0 0 0 1px var(--pc);
+}
+.tsec {
+  margin: 0;
+  color: var(--color-dim);
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.tfavs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+}
+.tfav {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+  padding: 14px;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-card);
+  background: linear-gradient(
+    160deg,
+    color-mix(in srgb, var(--pc) 28%, var(--color-panel)),
+    var(--color-panel) 75%
+  );
+  color: var(--color-paper);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.tfav .tspark {
+  width: 100%;
+  height: 28px;
+}
+.tfav.on,
+.tfav:hover {
+  border-color: var(--pc);
+}
+.tprof-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.tprof.on {
+  border-color: var(--pc);
+  box-shadow: 0 0 0 1px var(--pc);
+}
+.tprof-d {
+  max-height: calc(100vh - 120px);
+  overflow-y: auto;
+  border-top: 3px solid var(--pc);
+}
+.tprof-d button.tpill {
+  cursor: pointer;
+}
+.tprof-d summary {
+  cursor: pointer;
+  color: var(--color-dim);
+}
+@container (max-width: 1100px) {
+  .tstats.tight {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* Focus, hover and pressed states of the pages' controls. */
+.tsearch:focus-within {
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 1px var(--color-accent);
+}
+.tp .tsearch input:focus-visible {
+  outline: 0;
+}
+.tsearch input::-webkit-search-cancel-button {
+  cursor: pointer;
+}
+.tp button {
+  user-select: none;
+  -webkit-user-select: none;
+}
+button.tpill:hover,
+button.tstat:hover,
+.tmatch:hover {
+  border-color: color-mix(in srgb, var(--color-accent) 55%, var(--color-line));
+}
+button.tpill[aria-pressed="false"]:hover {
+  background: color-mix(in srgb, var(--color-accent) 18%, var(--color-raised));
+}
+.tprof:hover {
+  border-color: color-mix(in srgb, var(--pc) 70%, var(--color-line));
+}
+.ttask:hover,
+.tprof:hover,
+.tfav:hover,
+.tmatch:hover {
+  filter: brightness(1.08);
+}
+
+/* No ask window here (Obsidian): no ask bar and no empty "Ask Ocean" buttons. */
+.noask .orbit .task,
+.noask [data-tp="ask:"] {
+  display: none;
+}

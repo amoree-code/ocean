@@ -109,6 +109,18 @@ const runWord = (r, now) =>
     ? "Stuck"
     : String(r.state || "").replace(/^\w/, (c) => c.toUpperCase());
 
+// The morning plan is written once a day; a task closed since then is left out of it.
+function openPlan(m) {
+  const done = new Set((m.done || []).map((t) => t.id));
+  for (const t of m.tasks || []) done.delete(t.id);
+  return (m.day?.morning || []).map((s) => {
+    const items = s.items.filter(
+      (i) => !done.has(String(i).match(/\b[A-Z]{1,6}-\d+\b/)?.[0]),
+    );
+    return { ...s, items, total: s.total - (s.items.length - items.length) };
+  });
+}
+
 // ---- My day ----
 function pageDay(m) {
   const now = m.now;
@@ -173,7 +185,7 @@ function pageDay(m) {
         )
         .join("")
     : tnone("Nothing has run and nothing is scheduled for the rest of today.");
-  const focus = (m.day?.morning || []).map((sec) =>
+  const focus = openPlan(m).map((sec) =>
     tcard(
       sec.title,
       sec.items.length
@@ -324,14 +336,20 @@ function pageApprovals(m) {
   );
 }
 
-// ---- Work: the page used most. Runs, the task board and what runs next. ----
+// ---- Work: the page used most. The task board first, then what runs and what is next. ----
+// The columns carry Ocean's own state names, so the app says what the task file says.
 const BOARD = [
-  ["active", "Doing", ["active", "in-progress", "doing"]],
-  ["todo", "Next", ["todo", "open", "planned", "ready"]],
-  ["in-qa", "In review", ["in-qa", "review", "qa"]],
-  ["blocked", "Blocked", ["blocked", "waiting", "paused"]],
+  ["active", "Active", ["active", "in-progress", "doing"]],
+  ["todo", "Todo", ["todo", "open", "planned", "ready"]],
+  ["in-qa", "In QA", ["in-qa", "review", "qa"]],
+  ["blocked", "Blocked", ["blocked", "waiting"]],
+  ["paused", "Paused", ["paused"]],
   ["done", "Done", ["done", "closed", "complete", "completed"]],
 ];
+const stuckRuns = (m) =>
+  (m.runs?.runs || []).filter(
+    (r) => RUNNING.test(r.state) && runStuck(r, m.now),
+  );
 function pageWork(m) {
   const now = m.now;
   const S = tpState(m);
@@ -339,7 +357,7 @@ function pageWork(m) {
   const running = runs.filter(
     (r) => RUNNING.test(r.state) && !runStuck(r, now),
   );
-  const stuck = runs.filter((r) => RUNNING.test(r.state) && runStuck(r, now));
+  const stuck = stuckRuns(m);
   const today = runs.filter(
     (r) => FINISHED.test(r.state) && Date.parse(r.updatedAt) >= dayStart(now),
   );
@@ -350,7 +368,7 @@ function pageWork(m) {
   const spend = (m.cost?.days || []).slice(-7).reduce((a, d) => a + d.cost, 0);
   const stat = (n, label, tone, op) =>
     `<button type="button" class="tstat ${tone}" data-tp="${op}"><b>${n}</b><small>${label}</small></button>`;
-  const stats = `<div class="tstats">${[
+  const stats = `<div class="tstats tight">${[
     stat(running.length, "Running", "info", "runs:live"),
     stat(
       (m.queue?.items || []).length,
@@ -358,8 +376,7 @@ function pageWork(m) {
       "warn",
       "page:approvals",
     ),
-    stat(stuck.length, "Stuck", stuck.length ? "bad" : "", "runs:stuck"),
-    stat(today.length, "Done today", "ok", "runs:done"),
+    stat(today.length, "Runs done today", "ok", "runs:done"),
     stat(
       failed.length,
       "Failed this week",
@@ -374,17 +391,22 @@ function pageWork(m) {
     ),
   ].join("")}</div>`;
 
+  // Runs that never said they ended: one line for all of them, not a card each.
+  const banner = stuck.length
+    ? `<div class="tbanner" role="status"><span><b>${plural(stuck.length, "run")} stopped without finishing.</b> Clearing marks ${stuck.length === 1 ? "it" : "them"} cancelled.</span><span class="tools">${tbtn("Show", "runs:stuck", "line small")}${S.confirmClear ? tbtn(`Yes, clear ${stuck.length}`, "clearstuck", "pri small") + tbtn("Keep", "clearstuck:off", "line small") : tbtn("Clear all", "clearstuck:ask", "small")}</span></div>`
+    : "";
+
   // Runs: the filter chosen from the numbers above.
   const filter = S.runs || "live";
-  const pick =
+  const shown = (
     {
-      live: running.concat(stuck),
+      live: running,
       stuck,
       done: today,
       failed,
       all: runs.slice(0, 30),
-    }[filter] || running;
-  const shown = (pick.length ? pick : runs.slice(0, 6)).slice(0, 12);
+    }[filter] || running
+  ).slice(0, 12);
   const runCard = (r) => {
     const tone = runTone(r, now);
     const start = Date.parse(r.startedAt);
@@ -394,25 +416,31 @@ function pageWork(m) {
       Math.round(((RUNNING.test(r.state) ? now : stop) - start) / 6e4),
     );
     const span = mins < 60 ? `${mins} min` : `${Math.round(mins / 60)} h`;
-    const bar = tone === "info" ? "go" : tone;
+    // Only a workflow run can be retried; a stuck run is still open, so it is ended instead.
+    const button = (op, text) =>
+      `<button type="button" class="tbtn line small" data-act="${op}" data-id="${esc(r.runId)}">${text}</button>`;
     const act =
-      tone === "bad" || tone === "warn"
-        ? `<button type="button" class="tbtn line" data-act="retry" data-id="${esc(r.runId)}">Retry</button>`
-        : tone === "info"
-          ? `<button type="button" class="tbtn line" data-act="cancel" data-id="${esc(r.runId)}">Stop</button>`
-          : "";
-    return `<article class="trun">${trow(r.source === "schedule" ? "clock" : "bolt", runName(r), `${profileTitle(r.profile || "default")} · ${r.source || "run"} · ${span}${r.costUsd ? ` · $${r.costUsd.toFixed(2)}` : ""}${r.taskId ? ` · ${r.taskId}` : ""}`, tChip(runWord(r, now), tone) + act)}<div class="tbar ${bar}"><i></i></div></article>`;
+      tone === "warn"
+        ? button("cancel", "Clear")
+        : tone === "bad" && r.source === "workflow"
+          ? button("retry", "Retry")
+          : tone === "info"
+            ? button("cancel", "Stop")
+            : "";
+    return `<article class="trun">${trow(r.source === "schedule" ? "clock" : "bolt", runName(r), `${profileTitle(r.profile || "default")} · ${r.source || "run"} · ${span}${r.costUsd ? ` · $${r.costUsd.toFixed(2)}` : ""}${r.taskId ? ` · ${r.taskId}` : ""}`, tChip(runWord(r, now), tone) + act)}${tone === "info" ? '<div class="tbar go"><i></i></div>' : ""}</article>`;
   };
-  const runTitle = {
-    live: "Running now",
-    stuck: "Stuck",
-    done: "Done today",
-    failed: "Failed this week",
-    all: "Recent runs",
-  }[filter];
   const runsCard = tcard(
-    pick.length ? runTitle : "Recent runs",
-    shown.length ? shown.map(runCard).join("") : tnone("Nothing has run yet."),
+    {
+      live: "Running now",
+      stuck: "Stuck",
+      done: "Done today",
+      failed: "Failed this week",
+      all: "Recent runs",
+    }[filter],
+    shown.length
+      ? shown.map(runCard).join("")
+      : tnone(filter === "live" ? "Nothing is running." : "No runs here."),
+    filter === "live" ? "" : tbtn("Back to running", "runs:live", "line small"),
   );
 
   // Coming up.
@@ -429,23 +457,28 @@ function pageWork(m) {
               "doc",
               s.id,
               `${when(s.nextRunAt, now)} · ${profileTitle(s.profile || "default")} · ${every(s.intervalMs)}`,
-              tbtn("Ask now", `ask:Run ${s.id} now`),
+              tbtn("Ask now", `ask:Run ${s.id} now`, "line small"),
             ),
           )
           .join("")
       : tnone("Nothing is scheduled."),
   );
 
-  // The board: every task, by state, one project or all.
-  const tasks = m.tasks || [];
+  // The board: every task, by state, one project or all. Finished ones come from the archive.
+  const archived = m.done || [];
+  const tasks = (m.tasks || []).concat(archived);
   const projects = [...new Set(tasks.map((x) => x.project))].sort();
   const project = projects.includes(S.project) ? S.project : "";
   const q = (S.q || "").toLowerCase();
   const mine = tasks.filter(
     (x) =>
+      x.state !== "cancelled" &&
       (!project || x.project === project) &&
       (!q || `${x.id} ${x.title}`.toLowerCase().includes(q)),
   );
+  // With no filter the Done number is the whole archive, not only the cards fetched.
+  const unseen =
+    project || q ? 0 : Math.max(0, (m.doneCount || 0) - archived.length);
   const col = ([key, label, states]) => {
     const list = mine
       .filter(
@@ -454,19 +487,20 @@ function pageWork(m) {
           (key === "todo" && !BOARD.some((b) => b[2].includes(x.state))),
       )
       .sort((a, b) => (b.updatedMs || 0) - (a.updatedMs || 0));
+    const total = list.length + (key === "done" ? unseen : 0);
     const cap = key === "done" && !S.allDone ? 8 : 60;
     const cards = list
       .slice(0, cap)
       .map(
         (x) =>
-          `<button type="button" class="ttask${S.task?.id === x.id && S.task?.project === x.project ? " on" : ""}" data-tp="task:${esc(x.project)}/${esc(x.id)}"><b dir="auto">${esc(x.title)}</b><span class="tid">${esc(x.id)}${project ? "" : ` · ${esc(x.project)}`}</span><small>${x.updatedMs ? `Updated ${ago(new Date(x.updatedMs).toISOString(), now)} ago` : ""}</small></button>`,
+          `<button type="button" class="ttask${S.task?.id === x.id && S.task?.project === x.project ? " on" : ""}" data-tp="task:${esc(x.project)}/${esc(x.id)}"><span class="ttask-h"><span class="tid">${esc(x.id)}</span><small>${x.updatedMs ? ago(new Date(x.updatedMs).toISOString(), now) : ""}</small></span><b dir="auto">${esc(x.title)}</b>${project ? "" : `<small class="ttask-p">${esc(x.project)}</small>`}</button>`,
       )
       .join("");
     const more =
       list.length > cap
-        ? tbtn(`Show all ${list.length}`, "alldone", "line small")
+        ? tbtn(`Show ${list.length}`, "alldone", "line small")
         : "";
-    return `<div class="tboard-col ${key}"><div class="tboard-h"><span>${label}</span><i>${list.length}</i></div><div class="tboard-list" data-k="board-${key}">${cards || '<p class="tnone">None</p>'}${more}</div></div>`;
+    return `<div class="tboard-col ${key}"><div class="tboard-h"><span>${label}</span><i>${total}</i></div><div class="tboard-list" data-k="board-${key}">${cards || '<p class="tnone">None</p>'}${more}</div></div>`;
   };
   const projectChips = [""]
     .concat(projects)
@@ -490,9 +524,9 @@ function pageWork(m) {
       "Work",
       paused
         ? "Ocean is paused: nothing new starts until you resume."
-        : "What Ocean is doing, what you are working on and what comes next.",
+        : "Your tasks, what is running and what comes next.",
       `${paused ? tbtn("Resume all", "resume", "pri") : tbtn("Pause all", "pause")}${tbtn("Ask Ocean", "ask:", "pri")}`,
-      `${stats}<div class="tcols tc-work"><div class="tcol">${runsCard}</div><div class="tcol">${coming}</div></div>${board}`,
+      `${stats}${banner}${board}<div class="tcols tc-work"><div class="tcol">${runsCard}</div><div class="tcol">${coming}</div></div>`,
       "tp-work",
     ) + taskDrawer(m)
   );
@@ -529,6 +563,30 @@ function taskDrawer(m) {
 }
 
 // ---- Profiles ----
+// The profiles whose own words match what the person typed, best first. A trigger counts for
+// more than a word of the description; nothing is sent anywhere.
+function profilesFor(list, text) {
+  const words = text.toLowerCase().match(/[\p{L}\p{N}]{3,}/gu) || [];
+  if (!words.length) return [];
+  const said = ` ${text.toLowerCase()} `;
+  return list
+    .map((p) => {
+      const hits = (p.triggers || []).filter((t) =>
+        new RegExp(
+          `(^|[^\\p{L}\\p{N}])${String(t).toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`,
+          "u",
+        ).test(said),
+      );
+      const about = `${p.name} ${p.description}`.toLowerCase();
+      const score =
+        hits.length * 3 +
+        words.filter((w) => w.length > 3 && about.includes(w)).length;
+      return { p, score, hits };
+    })
+    .filter((x) => x.score > 0)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 3);
+}
 function pageProfiles(m) {
   const now = m.now;
   const S = tpState(m);
@@ -536,12 +594,15 @@ function pageProfiles(m) {
   const order = profileOrder(m);
   const runs = m.runs?.runs || [];
   const q = (S.pq || "").toLowerCase();
+  const kinds = [...new Set(list.map((p) => p.kind).filter(Boolean))].sort();
+  const kind = kinds.includes(S.kind) ? S.kind : "";
   const shown = list.filter(
     (p) =>
-      !q ||
-      `${p.name} ${p.description} ${(p.skills || []).join(" ")} ${(p.triggers || []).join(" ")}`
-        .toLowerCase()
-        .includes(q),
+      (!kind || p.kind === kind) &&
+      (!q ||
+        `${p.name} ${p.description} ${(p.skills || []).join(" ")} ${(p.triggers || []).join(" ")}`
+          .toLowerCase()
+          .includes(q)),
   );
   const chosen =
     list.find((p) => p.name === m.profile) ||
@@ -551,11 +612,45 @@ function pageProfiles(m) {
   const runsOf = (name) => runs.filter((r) => r.profile === name);
   const costOf = (name) =>
     runsOf(name).reduce((a, r) => a + (r.costUsd || 0), 0);
+  const tint = (name) => `style="--pc:${profileLook(name)[1]}"`;
+  const use = (name, text = "") => `ask:Use the ${name} profile: ${text}`;
+
+  // Say what you need; see who would take it.
+  const need = S.need || "";
+  const found = profilesFor(list, need);
+  const answer = !need.trim()
+    ? '<small class="tdim">Type a job in your own words, for example "fix a slow database query".</small>'
+    : found.length
+      ? `<div class="tmatches">${found.map(({ p, hits }, i) => `<button type="button" class="tmatch${i ? "" : " best"}" ${tint(p.name)} data-tp="${esc(use(p.name, need))}">${profileIcon(p.name)}<span><b>${esc(profileTitle(p.name))}</b><small>${hits.length ? `matches ${esc(hits.slice(0, 3).join(", "))}` : "close by description"}</small></span><i>${i ? "Use" : "Start"}</i></button>`).join("")}</div>`
+      : `<small class="tdim">No profile names that. ${tbtn("Ask Ocean anyway", `ask:${need}`, "line small")}</small>`;
+  const asker = `<section class="tneed"><label for="tneed">What do you want to do?</label><input id="tneed" class="tneed-in" data-tpin="need" value="${esc(need)}" placeholder="Describe the job…" autocomplete="off" spellcheck="false" dir="auto">${answer}</section>`;
+
+  // The ones actually used come first.
+  const used = list
+    .filter((p) => runsOf(p.name).length)
+    .sort((a, b) => runsOf(b.name).length - runsOf(a.name).length)
+    .slice(0, 4);
+  const favourites =
+    used.length && !q && !kind
+      ? `<h3 class="tsec">You use most</h3><div class="tfavs">${used.map((p) => `<button type="button" class="tfav${p === chosen ? " on" : ""}" ${tint(p.name)} data-prof="${esc(p.name)}">${profileIcon(p.name)}<b>${esc(profileTitle(p.name))}</b><small>${plural(runsOf(p.name).length, "run")}</small>${tSpark(
+          countPerDay(
+            runsOf(p.name).map((x) => Date.parse(x.startedAt)),
+            days,
+          ),
+        )}</button>`).join("")}</div>`
+      : "";
+  const chips = [""]
+    .concat(kinds)
+    .map(
+      (k) =>
+        `<button type="button" class="tpill" data-tp="kind:${esc(k)}" aria-pressed="${k === kind}">${esc(k ? `${k[0].toUpperCase()}${k.slice(1)}s` : "All")}</button>`,
+    )
+    .join("");
   const grid = shown
-    .map((p) => {
-      const n = runsOf(p.name).length;
-      return `<button type="button" class="tprof${p === chosen ? " on" : ""}" data-prof="${esc(p.name)}">${profileIcon(p.name)}<b>${esc(profileTitle(p.name))}</b><small dir="auto">${esc(p.description || "")}</small><span class="tprof-f"><span>${plural((p.skills || []).length, "skill")}</span><span>${plural(n, "run")}</span>${p.name === order.current ? tChip("In use", "ok") : ""}</span></button>`;
-    })
+    .map(
+      (p) =>
+        `<button type="button" class="tprof${p === chosen ? " on" : ""}" ${tint(p.name)} data-prof="${esc(p.name)}">${profileIcon(p.name)}<b>${esc(profileTitle(p.name))}</b><small dir="auto">${esc(p.description || "")}</small>${p.name === order.current ? tChip("In use", "ok") : ""}</button>`,
+    )
     .join("");
   let detail = "";
   if (chosen) {
@@ -566,17 +661,24 @@ function pageProfiles(m) {
     );
     const ok = r.filter((x) => FINISHED.test(x.state)).length;
     const bad = r.filter((x) => /fail|error/.test(x.state)).length;
-    const pills = (items, empty) =>
-      items?.length
-        ? `<div class="tpills">${items.map((x) => `<span class="tpill">${esc(x)}</span>`).join("")}</div>`
-        : `<small class="tdim">${empty}</small>`;
-    detail = `<aside class="tcard tprof-d"><div class="tprof-dh">${profileIcon(chosen.name, "pbig")}<div><h2>${esc(profileTitle(chosen.name))}</h2><small>${esc(chosen.kind || "profile")}</small></div></div><p dir="auto">${esc(chosen.description || "")}</p><div class="tqa">${tbtn("Use now", `ask:Use the ${chosen.name} profile: `, "pri")}${tbtn("Ask it something", `ask:${profileTitle(chosen.name)}, `, "line")}</div><div class="tfigs"><span><b>${r.length}</b><small>runs</small></span><span><b>${ok}</b><small>done</small></span><span><b>${bad}</b><small>failed</small></span><span><b>$${costOf(chosen.name).toFixed(2)}</b><small>cost</small></span></div>${per.some(Boolean) ? `<h3>Runs, two weeks</h3>${barChart(per, dayLetters(days), "Runs per day")}` : ""}<h3>Picked automatically when</h3>${pills(chosen.triggers, "Only when you choose it.")}<h3>Skills</h3>${pills(chosen.skills, "No skills.")}<h3>Connections</h3>${pills([...(chosen.connectors || []), ...(chosen.composio || []), ...(chosen.mcp || [])], "None.")}${chosen.instructions ? `<h3>How it works</h3><p class="tdim" dir="auto">${esc(chosen.instructions)}</p>` : ""}</aside>`;
+    const pills = (items) =>
+      `<div class="tpills">${items.map((x) => `<span class="tpill">${esc(x)}</span>`).join("")}</div>`;
+    const part = (title, items) =>
+      items?.length ? `<h3>${title}</h3>${pills(items)}` : "";
+    const starts = (chosen.triggers || [])
+      .slice(0, 6)
+      .map(
+        (t) =>
+          `<button type="button" class="tpill" data-tp="${esc(use(chosen.name, `${t} `))}">${esc(t)} →</button>`,
+      )
+      .join("");
+    detail = `<aside class="tcard tprof-d" ${tint(chosen.name)}><div class="tprof-dh">${profileIcon(chosen.name, "pbig")}<div><h2>${esc(profileTitle(chosen.name))}</h2><small>${esc(chosen.kind || "profile")}</small></div></div><p dir="auto">${esc(chosen.description || "")}</p><div class="tqa">${tbtn("Use now", use(chosen.name), "pri")}</div>${starts ? `<h3>Start with</h3><div class="tpills">${starts}</div>` : ""}${r.length ? `<div class="tfigs"><span><b>${r.length}</b><small>runs</small></span><span><b>${ok}</b><small>done</small></span><span><b>${bad}</b><small>failed</small></span><span><b>$${costOf(chosen.name).toFixed(2)}</b><small>cost</small></span></div>` : '<small class="tdim">Not used yet.</small>'}${per.some(Boolean) ? `<h3>Runs, two weeks</h3>${barChart(per, dayLetters(days), "Runs per day")}` : ""}${part("Skills", chosen.skills)}${part("Connections", [...(chosen.connectors || []), ...(chosen.composio || []), ...(chosen.mcp || [])])}${chosen.instructions ? `<details><summary>How it works</summary><p class="tdim" dir="auto">${esc(chosen.instructions)}</p></details>` : ""}</aside>`;
   }
   return tpage(
     "Profiles",
     `${plural(list.length, "way")} Ocean can work for you. It picks one on its own from what you ask.`,
     tsearch("pq", S.pq, "Find a profile or skill"),
-    `<div class="tprofiles"><div class="tprof-grid">${grid || tnone("No profile matches.")}</div>${detail}</div>`,
+    `<div class="tprofiles"><div class="tprof-main">${asker}${favourites}<div class="tprof-bar"><h3 class="tsec">${kind || q ? `${shown.length} found` : "All profiles"}</h3><div class="tpills">${chips}</div></div><div class="tprof-grid">${grid || tnone("No profile matches.")}</div></div>${detail}</div>`,
   );
 }
 
@@ -854,7 +956,8 @@ async function tpOpenTask(core, m, key) {
     key.slice(0, key.lastIndexOf("/")),
     key.slice(key.lastIndexOf("/") + 1),
   ];
-  const task = (core.lastModel?.tasks || []).find(
+  const model = core.lastModel || {};
+  const task = (model.tasks || []).concat(model.done || []).find(
     (x) => x.id === id && x.project === project,
   ) || { id, project };
   // Obsidian opens the note itself.
@@ -896,7 +999,8 @@ async function pagesAct(core, m, spec) {
     case "page":
       return core.openPage(m, arg);
     case "ask":
-      return core.io.app?.ask(arg);
+      // Without an ask window (Obsidian) the sentence is copied, to paste into an assistant.
+      return core.io.app ? core.io.app.ask(arg) : core.io.copy?.(arg);
     case "settings":
       return core.io.openSettings?.(arg);
     case "why":
@@ -918,6 +1022,27 @@ async function pagesAct(core, m, spec) {
     case "project":
       S.project = arg;
       return tpPaint(core, m);
+    case "kind":
+      S.kind = arg;
+      return tpPaint(core, m);
+    case "clearstuck": {
+      if (arg) {
+        S.confirmClear = arg === "ask";
+        return tpPaint(core, m);
+      }
+      S.confirmClear = false;
+      let failed = 0;
+      for (const run of stuckRuns(core.lastModel || m)) {
+        const r = await core.api(
+          `/runs/${encodeURIComponent(run.runId)}/cancel`,
+          "POST",
+          {},
+        );
+        if (!r.ok) failed++;
+      }
+      if (failed) S.note = `${plural(failed, "run")} could not be cleared`;
+      return core.refreshAll();
+    }
     case "alldone":
       S.allDone = true;
       return tpPaint(core, m);
@@ -1099,7 +1224,7 @@ function pagesInput(core, m, e) {
   else if (key === "memPath" && S.mem) S.mem.newPath = v;
   else S[key] = v;
   // Search fields filter as you type; editors keep their text without a repaint.
-  if (["q", "pq", "mq", "sq"].includes(key)) tpPaint(core, m);
+  if (["q", "pq", "mq", "sq", "need"].includes(key)) tpPaint(core, m);
   return true;
 }
 
