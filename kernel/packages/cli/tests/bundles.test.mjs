@@ -32,7 +32,11 @@ async function unzip(buffer) {
   const zip = path.join(dir, "bundle.zip");
   await writeFile(zip, buffer);
   const out = path.join(dir, "out");
-  execFileSync("unzip", ["-q", zip, "-d", out]);
+  // Windows has no unzip on PATH; its tar is bsdtar and reads zip.
+  if (process.platform === "win32") {
+    await mkdir(out);
+    execFileSync("tar", ["-xf", zip, "-C", out]);
+  } else execFileSync("unzip", ["-q", zip, "-d", out]);
   return out;
 }
 
