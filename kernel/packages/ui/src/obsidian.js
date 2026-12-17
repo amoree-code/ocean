@@ -49,6 +49,7 @@ module.exports = class OceanHome extends Plugin {
         local: (now) => ({
           ...this.vaultTasks(),
           activity: this.vaultActivity(now),
+          recent: this.vaultRecent(),
         }),
       },
       this.data,
@@ -287,6 +288,18 @@ module.exports = class OceanHome extends Plugin {
       done: done.slice(0, 30),
       doneCount: done.length,
     };
+  }
+
+  // The notes touched last, newest first. Task records are the Work page's, not notes to read.
+  vaultRecent() {
+    return this.app.vault
+      .getMarkdownFiles()
+      .filter(
+        (f) => !/\/tasks\/(?:archive\/)?(?:[^/]+\/)*task\.md$/.test(f.path),
+      )
+      .sort((a, b) => b.stat.mtime - a.stat.mtime)
+      .slice(0, 4)
+      .map((f) => ({ path: f.path, name: f.basename, mtime: f.stat.mtime }));
   }
 
   vaultActivity(now) {

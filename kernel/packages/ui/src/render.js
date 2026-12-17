@@ -562,7 +562,11 @@ function renderHome(m, rawLayout, edit, userTpls) {
     html = html.replace('class="shell"', 'class="shell noask"');
   // The vault goes in last: its names and text are the owner's and never change case.
   return html
-    .replace(TIDE_SLOT, () => renderTide(m, homeLine(m)))
+    .replace(TIDE_SLOT, () =>
+      m.app?.ask === false
+        ? renderObsidianHome(m, homeLine(m))
+        : renderTide(m, homeLine(m)),
+    )
     .replace(PAGE_SLOT, () => renderAppPage(m, m.page))
     .replace(VAULT_SLOT, () => renderVault(m.vault || {}))
     .replace(MEETINGS_SLOT, () => renderMeetings(m.meet || {}));

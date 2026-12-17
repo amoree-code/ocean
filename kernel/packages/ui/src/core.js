@@ -6,7 +6,7 @@
 //   io.notify(text)                   short toast
 //   io.openLink(target)               open a task or note path
 //   io.isLight()                      true when the host is in a light theme ("auto" follows it)
-//   io.local(now)                     optional: { tasks, projectCount, activity } from the vault
+//   io.local(now)                     optional: { tasks, projectCount, activity, recent } from the vault
 //   io.files                          optional: true adds the Files page (the owner's vault)
 //   io.meetings                       optional: { status, record, stop } adds the Meetings page
 //   io.app                            optional: { ask, connections, askKeys, talkKeys } gives
@@ -163,6 +163,7 @@ class OceanCore {
       connectors: this.slow.connectors?.ok ? this.slow.connectors.json : null,
       tasks: local.tasks || [],
       done: local.done || [],
+      recent: local.recent || [],
       doneCount: local.doneCount ?? 0,
       projectCount: local.projectCount ?? 0,
       activity: local.activity ?? null,

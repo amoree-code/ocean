@@ -1001,6 +1001,14 @@ async function pagesAct(core, m, spec) {
     case "ask":
       // Without an ask window (Obsidian) the sentence is copied, to paste into an assistant.
       return core.io.app ? core.io.app.ask(arg) : core.io.copy?.(arg);
+    case "askhome": {
+      // Obsidian's Home field: the sentence is copied, to paste into an assistant.
+      const text = (S.askHome || "").trim();
+      if (!text) return;
+      S.askHome = "";
+      await core.io.copy?.(text);
+      return tpPaint(core, m);
+    }
     case "settings":
       return core.io.openSettings?.(arg);
     case "why":
@@ -1234,6 +1242,11 @@ function pagesKey(core, m, e) {
   if (e.key === "Enter" && key === "newTask") {
     e.preventDefault();
     pagesAct(core, m, "addtask");
+    return true;
+  }
+  if (e.key === "Enter" && key === "askHome") {
+    e.preventDefault();
+    pagesAct(core, m, "askhome");
     return true;
   }
   if (e.key === "Escape") {
