@@ -7,6 +7,7 @@ with `!` (`feat!: …`). Each push to `main` releases what is under Unreleased (
 
 ## Unreleased
 
+- feat(companion): the voice bar shows a small state label over what was heard, large, with a longer waveform, and the glow shows how to call Ocean (the summon keys, and the name when the wake word is on) (#451)
 - fix(ui): the light theme's red and green match the Tide reference (`#b42318`, `#14703f`) in the app and Obsidian (#450)
 - feat(ui): Ocean Home in Obsidian shows the same Home and pages as the Companion app (it replaces the panel dashboard and CUSTOMIZE); typing in a search box no longer loses the cursor after one letter
 - feat(ui): the Work board uses Ocean's task states and shows finished tasks; stuck runs are one banner with Clear all; Profiles can suggest a profile from a typed job
