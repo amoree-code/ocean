@@ -628,7 +628,10 @@
 
       const dots = el(
         "ol",
-        { className: "ob-dots", "aria-label": T("Step {0} of {1}", index + 1, list.length) },
+        {
+          className: "ob-dots",
+          "aria-label": T("Step {0} of {1}", index + 1, list.length),
+        },
         list.map((_s, i) =>
           el("li", { className: i === index ? "on" : i < index ? "done" : "" }),
         ),

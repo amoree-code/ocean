@@ -26,7 +26,9 @@
   function headline(view) {
     if (view.state === "offline") return T("Not connected");
     if (view.state === "needs-you")
-      return view.count === 1 ? T("1 needs you") : T("{0} need you", view.count);
+      return view.count === 1
+        ? T("1 needs you")
+        : T("{0} need you", view.count);
     return T(view.label);
   }
 

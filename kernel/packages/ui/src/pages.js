@@ -573,7 +573,9 @@ function profilesFor(list, text) {
     .map((p) => {
       const hits = (p.triggers || []).filter((t) =>
         new RegExp(
-          `(^|[^\\p{L}\\p{N}])${String(t).toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`,
+          `(^|[^\\p{L}\\p{N}])${String(t)
+            .toLowerCase()
+            .replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`,
           "u",
         ).test(said),
       );
@@ -632,12 +634,17 @@ function pageProfiles(m) {
     .slice(0, 4);
   const favourites =
     used.length && !q && !kind
-      ? `<h3 class="tsec">You use most</h3><div class="tfavs">${used.map((p) => `<button type="button" class="tfav${p === chosen ? " on" : ""}" ${tint(p.name)} data-prof="${esc(p.name)}">${profileIcon(p.name)}<b>${esc(profileTitle(p.name))}</b><small>${plural(runsOf(p.name).length, "run")}</small>${tSpark(
-          countPerDay(
-            runsOf(p.name).map((x) => Date.parse(x.startedAt)),
-            days,
-          ),
-        )}</button>`).join("")}</div>`
+      ? `<h3 class="tsec">You use most</h3><div class="tfavs">${used
+          .map(
+            (p) =>
+              `<button type="button" class="tfav${p === chosen ? " on" : ""}" ${tint(p.name)} data-prof="${esc(p.name)}">${profileIcon(p.name)}<b>${esc(profileTitle(p.name))}</b><small>${plural(runsOf(p.name).length, "run")}</small>${tSpark(
+                countPerDay(
+                  runsOf(p.name).map((x) => Date.parse(x.startedAt)),
+                  days,
+                ),
+              )}</button>`,
+          )
+          .join("")}</div>`
       : "";
   const chips = [""]
     .concat(kinds)
@@ -957,9 +964,9 @@ async function tpOpenTask(core, m, key) {
     key.slice(key.lastIndexOf("/") + 1),
   ];
   const model = core.lastModel || {};
-  const task = (model.tasks || []).concat(model.done || []).find(
-    (x) => x.id === id && x.project === project,
-  ) || { id, project };
+  const task = (model.tasks || [])
+    .concat(model.done || [])
+    .find((x) => x.id === id && x.project === project) || { id, project };
   // Obsidian opens the note itself.
   if (!core.io.app && task.file) return core.io.openLink(task.file);
   S.task = { id, project, title: task.title, mode: "read" };
