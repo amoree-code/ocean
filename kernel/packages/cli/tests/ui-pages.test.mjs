@@ -8,7 +8,7 @@ const source = (name) =>
 
 const { renderHome, PAGES, orbitArrange, orbitLayout } = new Function(
   "ORB",
-  `${source("risk.js")}\n${source("charts.js")}\n${source("vault.js")}\n${source("meetings.js")}\n${source("tide.js")}\n${source("pages.js")}\n${source("render.js")}\nreturn { renderHome, PAGES, orbitArrange, orbitLayout };`,
+  `${source("risk.js")}\n${source("charts.js")}\n${source("vault.js")}\n${source("meetings.js")}\n${source("tide.js")}\n${source("obsidian-home.js")}\n${source("pages.js")}\n${source("render.js")}\nreturn { renderHome, PAGES, orbitArrange, orbitLayout };`,
 )('<svg class="ocean-orb" data-state="idle"></svg>');
 
 const model = {
@@ -282,4 +282,115 @@ test("a run silent for a day is stuck, on Work and on the app's Home", () => {
     orbit: { open: "run" },
   });
   assert.match(home, /1 look stuck/);
+});
+
+test("Obsidian's Home is the flat one: tiles, needs you, projects, recent notes, real numbers only", () => {
+  const now = model.now;
+  const obsidian = {
+    ...model,
+    app: { ask: false, askKeys: "", talkKeys: "" },
+    queue: {
+      items: [
+        {
+          actionId: "a1",
+          action: { op: "send_email", target: "<b>x</b>", reversible: true },
+        },
+        {
+          actionId: "a2",
+          action: { op: "delete", target: "branches", reversible: false },
+        },
+      ],
+    },
+    tasks: [
+      {
+        id: "T-1",
+        title: "a",
+        state: "active",
+        project: "Ocean",
+        updatedMs: now,
+      },
+      {
+        id: "T-2",
+        title: "b",
+        state: "in-qa",
+        project: "Ocean",
+        updatedMs: now,
+      },
+      {
+        id: "T-3",
+        title: "c",
+        state: "todo",
+        project: "Ocean",
+        updatedMs: now,
+      },
+      {
+        id: "T-4",
+        title: "d",
+        state: "done",
+        project: "Ocean",
+        updatedMs: now - 864e5,
+      },
+    ],
+    done: [
+      {
+        id: "T-0",
+        title: "e",
+        state: "done",
+        project: "Ocean",
+        updatedMs: now - 2 * 864e5,
+      },
+    ],
+    doneCount: 5,
+    recent: [
+      {
+        path: "Design review.md",
+        name: "Design <review>",
+        mtime: now - 12 * 60000,
+      },
+      { path: "Old.md", name: "Old", mtime: now - 30 * 3600000 },
+      { path: "Older.md", name: "Older", mtime: now - 5 * 864e5 },
+    ],
+  };
+  const html = renderHome(obsidian);
+  assert.ok(html.includes('class="ohome"'));
+  assert.ok(!html.includes("planet"));
+  const tiles = [...html.matchAll(/<b>(\d+)<\/b><small>([^<]+)</g)].map((x) => [
+    x[2],
+    x[1],
+  ]);
+  assert.deepEqual(tiles, [
+    ["Active", "1"],
+    ["In QA", "1"],
+    ["To do", "1"],
+    ["Done", "6"],
+  ]);
+  // A reversible action is approved here; one that cannot be undone is read first.
+  assert.match(html, /data-act="approve" data-id="a1"/);
+  assert.ok(!html.includes('data-act="approve" data-id="a2"'));
+  assert.match(
+    html,
+    /<button type="button" class="tbtn" data-page="approvals">Review/,
+  );
+  assert.ok(!html.includes("<b>x</b>"));
+  // Projects count done of all; notes are dated and escaped, and open on click.
+  assert.match(html, /Ocean[\s\S]*width:40%[\s\S]*2 of 5/);
+  assert.match(
+    html,
+    /data-open="Design review.md"[\s\S]*Design &lt;review&gt;[\s\S]*12 minutes ago/,
+  );
+  assert.match(html, /Old<[\s\S]*Yesterday/);
+  assert.match(html, /5 days ago/);
+  assert.match(html, /data-tp="askhome"/);
+
+  // Nothing to show says so instead of drawing an empty chart.
+  const calm = renderHome({
+    ...model,
+    app: { ask: false },
+    queue: { items: [] },
+  });
+  assert.match(calm, /Nothing is waiting for you/);
+  assert.match(calm, /No task done in the last 14 days/);
+  assert.match(calm, /No project in the vault yet/);
+  assert.match(calm, /No note yet/);
+  assert.ok(!calm.includes('class="area"'));
 });

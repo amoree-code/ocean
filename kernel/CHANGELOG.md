@@ -7,6 +7,7 @@ with `!` (`feat!: …`). Each push to `main` releases what is under Unreleased (
 
 ## Unreleased
 
+- feat(ui): Obsidian's Home follows the Tide Obsidian screen: a greeting with an ask field that copies the question, four task tiles, what needs you beside the work done, and projects beside your recent notes (the app keeps Orbit)
 - feat(companion): the first-run flow is a centred column on a violet glow, with the orb and "Meet Ocean" on the first step, pill buttons and a row of progress segments (#453)
 - feat(companion): desktop widgets show an orb and "N need you" with a Review pill, and the summon bar's close button is an Esc chip with a Copy button on answers (#452)
 - feat(companion): the voice bar shows a small state label over what was heard, large, with a longer waveform, and the glow shows how to call Ocean (the summon keys, and the name when the wake word is on) (#451)

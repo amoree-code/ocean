@@ -1,6 +1,6 @@
 // The app's Home: Orbit. Ocean in the middle, the day around it, twelve areas around that, and
 // the chosen one opened beside. Real numbers only: no data, no chart, and a line that says so.
-// The app asks for it with io.app; Obsidian keeps the panel dashboard.
+// The app asks for it with io.app; Obsidian has its own flat Home (obsidian-home.js).
 
 const TIDE_SLOT = "<!--tide-->";
 
