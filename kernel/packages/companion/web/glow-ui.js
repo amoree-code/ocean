@@ -12,7 +12,9 @@
     if (keys) chips.push(T("Press {0}", keys));
     if (U.get("voice.wake")) chips.push(T("Say “Ocean”"));
     box.replaceChildren(
-      ...chips.map((text) => U.el("span", { className: "hint", textContent: text })),
+      ...chips.map((text) =>
+        U.el("span", { className: "hint", textContent: text }),
+      ),
     );
   }
 

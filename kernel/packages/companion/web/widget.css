@@ -37,7 +37,8 @@ html.widget-page[data-size="small"] .widget-head {
 html.widget-page[data-size="small"] .widget-orb {
   width: 78px;
   height: 78px;
-  box-shadow: 0 0 36px -6px color-mix(in srgb, var(--color-primary) 70%, transparent);
+  box-shadow: 0 0 36px -6px
+    color-mix(in srgb, var(--color-primary) 70%, transparent);
 }
 html.widget-page[data-state="error"] .widget-count {
   color: var(--color-signal-red);

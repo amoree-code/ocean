@@ -198,7 +198,10 @@
             copy.textContent = T("Copied");
           },
         });
-        const buttons = el("div", { className: "row", style: "margin-top:10px" });
+        const buttons = el("div", {
+          className: "row",
+          style: "margin-top:10px",
+        });
         if (state.action)
           buttons.append(
             el("button", {

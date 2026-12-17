@@ -260,7 +260,9 @@ module.exports = class OceanHome extends Plugin {
     const projects = new Set();
     const done = [];
     for (const f of this.app.vault.getMarkdownFiles()) {
-      const archived = /\/tasks\/archive\/(?:[^/]+\/){1,3}task\.md$/.test(f.path);
+      const archived = /\/tasks\/archive\/(?:[^/]+\/){1,3}task\.md$/.test(
+        f.path,
+      );
       if (
         f.name !== "task.md" ||
         (!archived && !/\/tasks\/[^/]+\/task\.md$/.test(f.path))
