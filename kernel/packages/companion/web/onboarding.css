@@ -11,9 +11,13 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(0, 0, 0, 0.6);
-  -webkit-backdrop-filter: blur(8px);
-  backdrop-filter: blur(8px);
+  background:
+    radial-gradient(
+      60% 50% at 50% 28%,
+      color-mix(in srgb, var(--color-primary) 22%, transparent),
+      transparent
+    ),
+    var(--color-ink);
   font: 13px / 1.5 var(--font-family-body);
   color: var(--color-paper);
 }
@@ -24,10 +28,6 @@
   max-height: calc(100% - 48px);
   display: flex;
   flex-direction: column;
-  background: var(--color-panel);
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius-card);
-  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.55);
   overflow: hidden;
 }
 #onboarding header,
@@ -37,11 +37,8 @@
   gap: 12px;
   padding: 12px 20px;
 }
-#onboarding header {
-  border-block-end: 1px solid var(--color-line);
-}
 #onboarding footer {
-  border-block-start: 1px solid var(--color-line);
+  justify-content: center;
 }
 #onboarding .ob-fill {
   flex: 1;
@@ -52,25 +49,65 @@
   min-width: 90px;
 }
 #onboarding .ob-dots {
-  flex: 1;
   display: flex;
-  gap: 6px;
+  gap: 8px;
   list-style: none;
   margin: 0;
-  padding: 0;
+  padding: 4px 0 20px;
   justify-content: center;
 }
 #onboarding .ob-dots li {
-  width: 22px;
-  height: 4px;
-  border-radius: 2px;
-  background: var(--color-line);
+  width: 34px;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--color-raised);
 }
 #onboarding .ob-dots li.done {
-  background: var(--color-dim);
+  background: color-mix(in srgb, var(--color-accent) 45%, var(--color-raised));
 }
 #onboarding .ob-dots li.on {
-  background: var(--color-paper);
+  background: var(--color-accent);
+}
+
+/* Welcome: the orb with two rings around it. */
+#onboarding .ob-hero {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  margin: 28px 0 34px;
+}
+#onboarding .ob-orb {
+  position: relative;
+  width: 150px;
+  height: 150px;
+  border-radius: 50%;
+  background: url("ocean.svg") center / cover;
+  box-shadow: 0 0 70px -10px
+    color-mix(in srgb, var(--color-primary) 70%, transparent);
+}
+#onboarding .ob-orb::before,
+#onboarding .ob-orb::after {
+  content: "";
+  position: absolute;
+  inset: -16px;
+  border-radius: 50%;
+  border: 1px solid var(--color-accent);
+  opacity: 0.28;
+}
+#onboarding .ob-orb::after {
+  inset: -34px;
+  opacity: 0.12;
+}
+
+/* Buttons are pills; the main one is violet. */
+#onboarding footer button {
+  border-radius: var(--radius-pill);
+  padding: 10px 22px;
+}
+#onboarding footer button.primary {
+  background: var(--color-primary);
+  border-color: transparent;
+  color: var(--color-on-primary, #fff);
 }
 #onboarding .ob-main {
   padding: 20px 24px 8px;
@@ -78,13 +115,16 @@
   min-height: 300px;
 }
 #onboarding .ob-title {
-  margin: 0 0 4px;
-  font-size: 20px;
-  font-weight: 650;
+  margin: 0 0 6px;
+  font-size: 30px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  text-align: center;
   outline: none;
 }
 #onboarding .ob-lead {
-  margin: 0 0 16px;
+  margin: 0 0 20px;
+  text-align: center;
   color: var(--color-dim);
 }
 #onboarding h3 {

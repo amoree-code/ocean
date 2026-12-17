@@ -109,10 +109,15 @@
     function stepWelcome() {
       const langDef = S.byId["general.language"];
       return [
+        el(
+          "div",
+          { className: "ob-hero" },
+          el("span", { className: "ob-orb" }),
+        ),
         ...heading(
-          T("Welcome to Ocean"),
+          T("Meet Ocean"),
           T(
-            "A few quick choices, about a minute. Every step can be skipped and all of it stays editable in Settings.",
+            "Your assistant. It runs on your Mac and keeps your work in your own files.",
           ),
         ),
         el("h3", { textContent: T("Language") }),
@@ -149,6 +154,12 @@
           className: "ob-hint",
           textContent: T(
             "A preset only fills the switches. You see and change each one in the next steps.",
+          ),
+        }),
+        el("p", {
+          className: "ob-hint",
+          textContent: T(
+            "A few quick choices, about a minute. Every step can be skipped and all of it stays editable in Settings.",
           ),
         }),
       ];
@@ -617,7 +628,7 @@
 
       const dots = el(
         "ol",
-        { className: "ob-dots" },
+        { className: "ob-dots", "aria-label": T("Step {0} of {1}", index + 1, list.length) },
         list.map((_s, i) =>
           el("li", { className: i === index ? "on" : i < index ? "done" : "" }),
         ),
@@ -631,11 +642,7 @@
       const head = el(
         "header",
         {},
-        el("span", {
-          className: "ob-count",
-          textContent: T("Step {0} of {1}", index + 1, list.length),
-        }),
-        dots,
+        el("span", { className: "ob-fill" }),
         O.isLast(at) ? el("span") : skipAll,
       );
 
@@ -655,7 +662,11 @@
       const next = el("button", {
         type: "button",
         className: "primary",
-        textContent: O.isLast(at) ? T("Finish") : T("Next"),
+        textContent: O.isLast(at)
+          ? T("Open Ocean")
+          : O.isFirst(at)
+            ? T("Get started")
+            : T("Continue"),
       });
       next.dataset.key = "next";
       next.onclick = () => (O.isLast(at) ? finish() : go(O.nextStep(at)));
@@ -685,6 +696,7 @@
             settings,
             next,
           ),
+          dots,
         ),
       );
       const target =
