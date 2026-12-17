@@ -139,7 +139,7 @@ Most tasks produce `task.md` and nothing else. That is the correct outcome, not 
    this is the one place it fires, deterministically, on every completion. Act on the
    decision before moving on: `CHECKPOINT` → covered by step 4 below; `FRESH` → checkpoint
    first, then tell the owner a fresh session is recommended and how to resume; `HANDOFF` →
-   run the `session-handoff` skill instead of continuing in this context. `CONTINUE` needs
+   run the `handoff` skill instead of continuing in this context. `CONTINUE` needs
    nothing further here.
 3. **Summary** — what changed, where, what proves it.
 4. **`memory-curator`** — classify what the task produced and route each item once. Most

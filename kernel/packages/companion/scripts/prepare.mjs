@@ -41,11 +41,12 @@ for (const file of ["ui.js", "ui.css", "tokens.css", "risk.js", "actions.js"])
 mkdirSync(join(out, "fonts"), { recursive: true });
 for (const file of readdirSync(join(ui, "dist", "fonts")))
   copyFileSync(join(ui, "dist", "fonts", file), join(out, "fonts", file));
-// The floating eye draws the default (ticks, DEVOPS) eye from the shared avatar set. As a
-// script, because the page's CSP allows no fetch of its own files and an <img> cannot animate.
+// The floating button draws the Ocean icon. As a script, because the page's CSP allows no
+// fetch of its own files and an <img> cannot animate. The summon bar uses the file itself.
+copyFileSync(join(ui, "avatars", "ocean.svg"), join(out, "ocean.svg"));
 writeFileSync(
   join(out, "eye-art.js"),
-  `globalThis.OceanEyeArt = ${JSON.stringify(readFileSync(join(ui, "avatars", "ticks-48.svg"), "utf8").trim())};\n`,
+  `globalThis.OceanEyeArt = ${JSON.stringify(readFileSync(join(ui, "avatars", "ocean.svg"), "utf8").trim())};\n`,
 );
 console.log(`companion front end -> ${out}`);
 

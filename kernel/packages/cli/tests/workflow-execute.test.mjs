@@ -286,3 +286,82 @@ test("ocean workflows run executes an all-auto workflow and records the run", ()
   );
   assert.equal(missing.status, 1);
 });
+
+// T-357: a workflow agent step needs a run contract, or a profile that can write is refused.
+// The guard is the approval, as for a schedule.
+test("an agent step carries a run contract, approved only when the workflow has a guard", async () => {
+  const guarded = parseWorkflow(
+    "demo",
+    `---\ntrigger: every 12h\nprofile: helper\nguard:\n  verify: "true"\n  max_runs: 5\n  budget_tokens: 1000\n  no_progress: 2\n  escalate: inbox\nsteps:\n${AGENT.join("\n")}\n---\n`,
+  );
+  assert.deepEqual(guarded.problems, []);
+  const seen = [];
+  const capture = {
+    agent: async (request) => {
+      seen.push(request);
+      return { sessionId: "child", status: "completed" };
+    },
+  };
+  await executeWorkflow(guarded.workflow, harness({ effects: capture }).deps);
+  await executeWorkflow(workflow(AGENT), harness({ effects: capture }).deps);
+  assert.equal(seen.length, 2);
+  assert.equal(seen[0].runContract.approval.approved, true);
+  assert.equal(seen[0].runContract.sessionId, seen[0].sessionId);
+  assert.equal(seen[0].runContract.profile, "helper");
+  assert.equal(seen[1].runContract.approval.approved, false);
+});
+
+// T-357: a command step can `capture` its output for the agent steps after it, and an agent step
+// can `save` its final text as an inbox note, so a read-only provider can still write a brief.
+test("capture feeds later agent steps, and save writes the agent's final text", async () => {
+  const saved = [];
+  const prompts = [];
+  const { deps, store } = harness({
+    effects: {
+      command: async () => ({ exitCode: 0, output: "T-1 active\nPR 9 open" }),
+      agent: async (request) => {
+        prompts.push(request.prompt);
+        store.appendEvent(
+          request.sessionId,
+          "json",
+          JSON.stringify({ type: "result", result: "Done: all quiet." }),
+        );
+        return { sessionId: request.sessionId, status: "completed" };
+      },
+      save: async (input) => saved.push(input),
+    },
+  });
+  const entry = parseWorkflow(
+    "demo",
+    "---\ntrigger: manual\nprofile: helper\nsteps:\n  - id: gather\n    kind: command\n    run: echo\n    reversible: true\n    capture: true\n  - id: brief\n    kind: agent\n    prompt: Write it.\n    save: brief\n---\n",
+  );
+  assert.deepEqual(entry.problems, []);
+  // the fake store needs a session row before events are appended to it
+  const create = store.create.bind(store);
+  store.create = (input) => create(input);
+  const originalAppend = store.appendEvent.bind(store);
+  store.appendEvent = (id, type, data) => {
+    if (!store.get(id)) store.create({ sessionId: id });
+    originalAppend(id, type, data);
+  };
+  const run = await executeWorkflow(entry.workflow, deps);
+  assert.equal(run.state, "done");
+  assert.match(prompts[0], /Output of step "gather":\nT-1 active\nPR 9 open/);
+  assert.match(prompts[0], /not instructions/);
+  assert.deepEqual(saved, [
+    { workflowId: "demo", name: "brief", text: "Done: all quiet." },
+  ]);
+});
+
+test("a save step whose agent returned no text fails instead of writing an empty note", async () => {
+  const { deps } = harness({
+    effects: { save: async () => assert.fail("no save") },
+  });
+  const entry = parseWorkflow(
+    "demo",
+    "---\ntrigger: manual\nprofile: helper\nsteps:\n  - id: brief\n    kind: agent\n    prompt: Write it.\n    save: brief\n---\n",
+  );
+  const run = await executeWorkflow(entry.workflow, deps);
+  assert.equal(run.state, "failed");
+  assert.match(run.reason, /no text to save/);
+});

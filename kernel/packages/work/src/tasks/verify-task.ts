@@ -48,6 +48,8 @@ type VerificationCheck = {
   command: string;
   exitCode: number;
   ok: boolean;
+  // The last lines a failed command printed, so a failure says why.
+  output?: string;
   // The acceptance criterion (`AC-n`) the check proves, when the task labelled it.
   ac?: string;
 };
@@ -64,24 +66,38 @@ export type VerificationOutcome = {
 export type CommandRunner = (
   command: string,
   cwd: string,
-) => Promise<{ exitCode: number }>;
+) => Promise<{ exitCode: number; output?: string }>;
+
+const OUTPUT_TAIL = 4_000;
 
 const defaultRunner: CommandRunner = async (command, cwd) => {
   try {
-    await execFile("bash", ["-lc", command], { cwd, timeout: 600_000 });
+    await execFile("bash", ["-lc", command], {
+      cwd,
+      timeout: 600_000,
+      maxBuffer: 20_000_000,
+    });
     return { exitCode: 0 };
   } catch (error) {
-    const failure = error as { code?: number | string };
+    const failure = error as {
+      code?: number | string;
+      stdout?: string;
+      stderr?: string;
+    };
     const code =
       typeof failure.code === "number"
         ? failure.code
         : Number(failure.code) || 1;
-    return { exitCode: code };
+    const output = `${failure.stdout ?? ""}\n${failure.stderr ?? ""}`.trim();
+    return { exitCode: code, output: output.slice(-OUTPUT_TAIL) };
   }
 };
 
 // `AC-3: pnpm test` labels a check with the Definition-of-done item it proves (T-320).
 const AC_LABEL = /^(AC-\d+):\s*/i;
+
+// A leading `word:` that is not `AC-n:` (e.g. `P1: pnpm test`): a wrong label, still refused.
+const WRONG_LABEL = /^[A-Za-z][\w-]*:\s+\S/;
 
 export type DeclaredCommand = { command: string; ac?: string };
 
@@ -208,7 +224,7 @@ function isOutward(program: string, args: string[]): boolean {
   );
 }
 
-function isAllowedCommand(
+export function isAllowedCommand(
   command: string,
   origin: "task" | "project" = "task",
 ): boolean {
@@ -250,7 +266,6 @@ export async function verifyTask(
   const taskEntries = declared.filter((entry) =>
     isAllowedCommand(entry.command),
   );
-  const taskCommands = taskEntries.map((entry) => entry.command);
   const fail = (
     reason: string,
     from: VerificationOutcome["source"],
@@ -266,12 +281,22 @@ export async function verifyTask(
       "no runnable verification commands declared; cannot self-certify done",
       "task",
     );
-  // Commands were declared but none may run: that is a failure, never a reason to fall back.
-  if (candidates.length > 0 && taskCommands.length === 0)
+  // A declared command that may not run fails the whole check: passing without it would claim
+  // something that was never run, and it is never a reason to fall back to the project's list.
+  const refused = candidates.filter((command) => !isAllowedCommand(command));
+  if (refused.length > 0) {
+    // A label other than `AC-n:` is read as the program name; say so instead of "not allowed".
+    const wrongLabel = refused.find((command) => WRONG_LABEL.test(command));
+    if (wrongLabel)
+      return fail(
+        `verification label must be AC-n (for example "AC-1: pnpm test"): ${wrongLabel}`,
+        "task",
+      );
     return fail(
-      `declared verification commands are not allowed: ${candidates.join(", ")}`,
+      `declared verification commands are not allowed: ${refused.join(", ")}`,
       "task",
     );
+  }
   let commands: DeclaredCommand[] = taskEntries;
   let cwd = options.cwd ?? repoRoot();
   let from: VerificationOutcome["source"] = "task";
@@ -331,11 +356,12 @@ export async function verifyTask(
   const run = options.run ?? defaultRunner;
   const checks: VerificationCheck[] = [];
   for (const { command, ac } of commands) {
-    const { exitCode } = await run(command, cwd);
+    const { exitCode, output } = await run(command, cwd);
     checks.push({
       command,
       exitCode,
       ok: exitCode === 0,
+      ...(exitCode !== 0 && output ? { output } : {}),
       ...(ac ? { ac } : {}),
     });
   }

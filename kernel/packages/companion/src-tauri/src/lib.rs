@@ -7,6 +7,7 @@ mod fonts;
 mod hub;
 mod keychain;
 mod log;
+mod meetings;
 mod presence;
 mod settings;
 mod shortcuts;
@@ -147,8 +148,11 @@ fn apply_settings(app: &AppHandle, values: &serde_json::Map<String, Value>) {
     {
         let on = values.get("general.startOnLogin").and_then(Value::as_bool).unwrap_or(false);
         if let (Some(dir), Ok(exe)) = (autostart::agents_dir(), std::env::current_exe()) {
-            if let Err(error) = autostart::set(&dir, &exe, on) {
-                log::line(&format!("start on login: {error}"));
+            // A test build leaves the installed app's login item alone.
+            if !(on && autostart::is_build_output(&exe)) {
+                if let Err(error) = autostart::set(&dir, &exe, on) {
+                    log::line(&format!("start on login: {error}"));
+                }
             }
         }
     }
@@ -282,6 +286,17 @@ fn snippets_open(app: AppHandle) -> Result<String, String> {
     #[cfg(target_os = "macos")]
     let _ = std::process::Command::new("open").arg(&dir).spawn();
     Ok(dir.display().to_string())
+}
+
+/// Opens a web page in the default browser: a sign-in link from Connections. Only https.
+#[tauri::command]
+fn open_url(url: String) -> Result<(), String> {
+    if !url.starts_with("https://") || url.chars().any(char::is_whitespace) {
+        return Err("only https links open".into());
+    }
+    #[cfg(target_os = "macos")]
+    std::process::Command::new("open").arg(&url).spawn().map_err(|e| e.to_string())?;
+    Ok(())
 }
 
 // Window commands are async: a sync command runs on the main thread, and building a window there
@@ -461,8 +476,13 @@ fn push_to_talk(app: &AppHandle, down: bool) {
     if down {
         // The eye stops talking when you start.
         speech::silence(app);
-        if let Err(e) = voice.start(app) {
-            log::line(&format!("voice: {e}"));
+        match voice.start(app) {
+            // The voice bar comes up as soon as the keys are down, as it does for the name.
+            Ok(()) if talk_direct(&app.state::<settings::Settings>().values()) => {
+                let _ = app.emit("voice-wake", ());
+            }
+            Ok(()) => {}
+            Err(e) => log::line(&format!("voice: {e}")),
         }
         return;
     }
@@ -636,7 +656,11 @@ pub fn run() {
         .on_menu_event(|app, event| eye_menu_event(app, event.id.as_ref()))
         .invoke_handler(tauri::generate_handler![
             api,
+            open_url,
             hub_state,
+            meetings::meeting_status,
+            meetings::meeting_record,
+            meetings::meeting_stop,
             hub_lists,
             connection_probe,
             fonts_list,

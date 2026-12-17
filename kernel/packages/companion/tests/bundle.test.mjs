@@ -35,7 +35,7 @@ test("the bundle plist names the icon, the identifier and the microphone reason"
   assert.equal(value("CFBundleShortVersionString"), conf.version);
   assert.match(
     value("NSMicrophoneUsageDescription"),
-    /Ocean listens only while you hold the talk keys/,
+    /Ocean listens while you hold the talk keys, and while you record a meeting/,
   );
   assert.match(plist, /<key>NSHighResolutionCapable<\/key>\s*<true\/>/);
 });

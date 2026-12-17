@@ -76,6 +76,8 @@ export function uiStrings() {
     "card-ui.js",
     "eye-ui.js",
     "eyepop-ui.js",
+    "glow-ui.js",
+    "widget-ui.js",
     "main.js",
     "aitools-ui.js",
   ]) {

@@ -20,9 +20,13 @@ export function taskRecord(input: {
   project: string;
   objective: string;
   today: string;
+  done?: string[];
 }): string {
   const { id, title, project, objective, today } = input;
-  return `---\nid: ${id}\ntitle: ${JSON.stringify(title)}\nstate: active\nproject: ${project}\nopened: ${today}\nupdated: ${today}\nartifacts: []\nclass: medium\nexpected_context: medium\n---\n\n## Objective\n\n${objective}\n\n## Definition of done\n\n- [ ] The requested outcome is implemented and its verification passes.\n\n## Next action\n\nInspect the project and define the first implementation slice.\n\n## Verification\n\nPending.\n\n## Blockers\n\nNone.\n\n## Log\n\n- ${today} — Task created.\n`;
+  const done = input.done?.length
+    ? input.done.map((item) => `- [ ] ${item}`).join("\n")
+    : "- [ ] The requested outcome is implemented and its verification passes.";
+  return `---\nid: ${id}\ntitle: ${JSON.stringify(title)}\nstate: active\nproject: ${project}\nopened: ${today}\nupdated: ${today}\nartifacts: []\nclass: medium\nexpected_context: medium\n---\n\n## Objective\n\n${objective}\n\n## Definition of done\n\n${done}\n\n## Next action\n\nInspect the project and define the first implementation slice.\n\n## Verification\n\nPending.\n\n## Blockers\n\nNone.\n\n## Log\n\n- ${today} — Task created.\n`;
 }
 
 export function validTaskTitle(title: string | undefined): title is string {
@@ -62,6 +66,7 @@ export async function previewTask(
 export async function newTask(
   projectId: string,
   title: string,
+  details?: { objective?: string; done?: string[] },
 ): Promise<{ id: string; file: string }> {
   await requireTaskInput(projectId, title);
   const today = localDate();
@@ -81,8 +86,9 @@ export async function newTask(
         id,
         title: title.trim(),
         project: projectId,
-        objective: title.trim(),
+        objective: details?.objective?.trim() || title.trim(),
         today,
+        ...(details?.done ? { done: details.done } : {}),
       }),
       { flag: "wx" },
     );

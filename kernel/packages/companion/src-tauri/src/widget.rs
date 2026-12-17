@@ -22,9 +22,9 @@ static MOVES: AtomicU64 = AtomicU64::new(0);
 /// The window's width and height in points for the size setting. The page fills it.
 pub fn dimensions(size: &str) -> (f64, f64) {
     match size {
-        "small" => (160.0, 84.0),
-        "large" => (300.0, 232.0),
-        _ => (240.0, 150.0),
+        "small" => (170.0, 150.0),
+        "large" => (300.0, 270.0),
+        _ => (260.0, 190.0),
     }
 }
 

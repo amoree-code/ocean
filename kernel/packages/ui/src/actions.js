@@ -10,6 +10,8 @@ const OceanActions = (() => {
     undo: [(id) => `/actions/${id}/undo`, "Undo"],
     accept: [(id) => `/rules/${id}/accept`, "Keep rule"],
     dismiss: [(id) => `/rules/${id}/dismiss`, "Drop rule"],
+    cancel: [(id) => `/runs/${id}/cancel`, "Stop run"],
+    retry: [(id) => `/runs/${id}/retry`, "Retry run"],
   };
 
   const label = (op) => OPS[op]?.[1] ?? op;

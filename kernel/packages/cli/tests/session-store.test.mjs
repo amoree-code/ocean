@@ -130,6 +130,9 @@ test("rejects transitions that skip or leave the lifecycle contract", async () =
     /Invalid session status transition: created -> cancelled/,
   );
 
+  // A run that fails while it is being prepared never reaches "running".
+  assert.doesNotThrow(() => assertValidStatusTransition("created", "failed"));
+
   store.updateStatus("s2", "running");
   store.updateStatus("s2", "cancelled");
   assert.throws(

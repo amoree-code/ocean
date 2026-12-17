@@ -1,5 +1,5 @@
 // Ocean Home: Obsidian face of the v3 dashboard.
-// The build prepends CSS, EYE, renderHome() and OceanCore (core.js), then appends this file.
+// The build prepends CSS, ORB, renderHome() and OceanCore (core.js), then appends this file.
 // This shell owns only what Obsidian provides: the plugin, the view, the code block, vault reads,
 // the keychain token and the API port (bridge/state/api.json). Everything else is OceanCore.
 // Rules: the API token is read from the macOS keychain at runtime, never stored or logged.
@@ -41,9 +41,15 @@ module.exports = class OceanHome extends Plugin {
         openLink: (target) =>
           this.app.workspace.openLinkText(target, "", false),
         isLight: () => document.body.classList.contains("theme-light"),
+        tide: true,
+        copy: async (text) => {
+          await navigator.clipboard.writeText(text);
+          new Notice("Copied. Paste it into your assistant.");
+        },
         local: (now) => ({
           ...this.vaultTasks(),
           activity: this.vaultActivity(now),
+          recent: this.vaultRecent(),
         }),
       },
       this.data,
@@ -70,14 +76,6 @@ module.exports = class OceanHome extends Plugin {
       id: "refresh",
       name: "Refresh Ocean Home",
       callback: () => this.core.refreshAll(true),
-    });
-    this.addCommand({
-      id: "customize",
-      name: "Customize Ocean Home layout",
-      callback: async () => {
-        await this.openView();
-        this.core.customize();
-      },
     });
     this.addCommand({
       id: "edit-note",
@@ -260,13 +258,22 @@ module.exports = class OceanHome extends Plugin {
   vaultTasks() {
     const out = [];
     const projects = new Set();
+    const done = [];
     for (const f of this.app.vault.getMarkdownFiles()) {
-      if (f.name !== "task.md" || !/\/tasks\/[^/]+\/task\.md$/.test(f.path))
+      const archived = /\/tasks\/archive\/(?:[^/]+\/){1,3}task\.md$/.test(
+        f.path,
+      );
+      if (
+        f.name !== "task.md" ||
+        (!archived && !/\/tasks\/[^/]+\/task\.md$/.test(f.path))
+      )
         continue;
       const fm = this.app.metadataCache.getFileCache(f)?.frontmatter;
       if (!fm?.id) continue;
       const upd = Date.parse(fm.updated) || f.stat.mtime;
-      out.push({
+      if (archived && fm.state !== "done") continue;
+      (archived ? done : out).push({
+        file: f.path,
         id: String(fm.id),
         title: String(fm.title || ""),
         state: String(fm.state || "todo"),
@@ -276,7 +283,25 @@ module.exports = class OceanHome extends Plugin {
       });
       if (fm.project) projects.add(fm.project);
     }
-    return { tasks: out, projectCount: projects.size };
+    done.sort((a, b) => b.updatedMs - a.updatedMs);
+    return {
+      tasks: out,
+      projectCount: projects.size,
+      done: done.slice(0, 30),
+      doneCount: done.length,
+    };
+  }
+
+  // The notes touched last, newest first. Task records are the Work page's, not notes to read.
+  vaultRecent() {
+    return this.app.vault
+      .getMarkdownFiles()
+      .filter(
+        (f) => !/\/tasks\/(?:archive\/)?(?:[^/]+\/)*task\.md$/.test(f.path),
+      )
+      .sort((a, b) => b.stat.mtime - a.stat.mtime)
+      .slice(0, 4)
+      .map((f) => ({ path: f.path, name: f.basename, mtime: f.stat.mtime }));
   }
 
   vaultActivity(now) {

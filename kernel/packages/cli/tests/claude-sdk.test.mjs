@@ -25,6 +25,7 @@ case "$FAKE_MODE" in
   ok) printf '{"type":"system","subtype":"init","session_id":"sess-1"}\\n{"type":"result","subtype":"success","is_error":false,"result":"done","session_id":"sess-1"}\\n' ;;
   sleep) sleep 5 & echo $! > "$FAKE_PIDFILE"; wait ;;
   big) i=0; while [ $i -lt 400 ]; do printf '{"type":"assistant","pad":"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"}\\n'; i=$((i+1)); done ;;
+  tokens) printf '{"type":"assistant","message":{"id":"m1","usage":{"input_tokens":900,"output_tokens":200}}}\\n'; sleep 5 ;;
   error) printf '{"type":"result","subtype":"error_during_execution","is_error":true,"session_id":"sess-2"}\\n' ;;
   exit7) echo boom >&2; exit 7 ;;
   killed) kill -9 $$ ;;
@@ -140,6 +141,16 @@ unixOnly("a Claude run past its timeout ends with 124", () =>
       await isGoneWithin(descendant, 5_000),
       "the descendant is stopped",
     );
+  }),
+);
+
+unixOnly("a Claude run over its token budget is stopped with 125", () =>
+  withFakeClaude(async (root) => {
+    const started = Date.now();
+    const result = await run(root, "tokens", { maxTokens: 1000 });
+    assert.equal(result.exitCode, 125);
+    assert.match(result.stderr, /Token budget exceeded/);
+    assert.ok(Date.now() - started < 4_000, "stopped before its own end");
   }),
 );
 

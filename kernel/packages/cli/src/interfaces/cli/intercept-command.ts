@@ -265,17 +265,23 @@ export async function intercept(
     };
     process.once("SIGINT", onTermination);
     process.once("SIGTERM", onTermination);
+    // Closing the terminal window sends SIGHUP; without a handler the wrapper dies at once and
+    // the session stays "running" with no process_exit.
+    process.once("SIGHUP", onTermination);
     let result: InteractiveProcessResult;
     try {
       result = await runProvider(abortController.signal);
     } finally {
       process.off("SIGINT", onTermination);
       process.off("SIGTERM", onTermination);
+      process.off("SIGHUP", onTermination);
     }
     const exitCode = terminationSignal
       ? terminationSignal === "SIGINT"
         ? 130
-        : 143
+        : terminationSignal === "SIGHUP"
+          ? 129
+          : 143
       : result.exitCode;
     let evidence = classifyProviderResult(exitCode, result.output);
     if (

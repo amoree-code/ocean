@@ -29,11 +29,10 @@ export async function checkpointTask(
   else source = `${source.trimEnd()}\n\n## Log\n\n${entry}\n`;
   if (input.next?.trim()) {
     const next = input.next.trim();
-    if (/^## Next action\s*$/m.test(source))
-      source = source.replace(
-        /^## Next action\s*$[\s\S]*?(?=^## |\s*$)/m,
-        `## Next action\n\n${next}\n\n`,
-      );
+    // The whole section, up to the next heading or the end of the file.
+    const section = /^## Next action[ \t]*$[\s\S]*?(?=^## |(?![\s\S]))/m;
+    if (section.test(source))
+      source = source.replace(section, () => `## Next action\n\n${next}\n\n`);
     else source = `${source.trimEnd()}\n\n## Next action\n\n${next}\n`;
   }
   await writeFile(taskFile, source, "utf8");

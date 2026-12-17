@@ -195,41 +195,9 @@ importers:
       sqlite-vec:
         specifier: 0.1.9
         version: 0.1.9
-    devDependencies:
-      '@types/node':
-        specifier: ^22.0.0
-        version: 22.20.1
-      typescript:
-        specifier: ^7.0.2
-        version: 7.0.2
-
-  packages/context:
-    dependencies:
-      '@ocean/brain':
-        specifier: workspace:*
-        version: link:../brain
-      '@ocean/core':
-        specifier: workspace:*
-        version: link:../core
-      '@ocean/connect':
-        specifier: workspace:*
-        version: link:../connect
-    devDependencies:
-      '@types/node':
-        specifier: ^22.0.0
-        version: 22.20.1
-      typescript:
-        specifier: ^7.0.2
-        version: 7.0.2
-
-  packages/core:
-    dependencies:
       yaml:
         specifier: ^2.9.1
         version: 2.9.1
-      zod:
-        specifier: ^4.6.5
-        version: 4.6.5
     devDependencies:
       '@types/node':
         specifier: ^22.0.0
@@ -252,21 +220,21 @@ importers:
       '@ocean/brain':
         specifier: workspace:*
         version: link:../brain
+      '@ocean/connect':
+        specifier: workspace:*
+        version: link:../connect
       '@ocean/context':
         specifier: workspace:*
         version: link:../context
       '@ocean/core':
         specifier: workspace:*
         version: link:../core
-      '@ocean/work':
-        specifier: workspace:*
-        version: link:../work
-      '@ocean/connect':
-        specifier: workspace:*
-        version: link:../connect
       '@ocean/services':
         specifier: workspace:*
         version: link:../services
+      '@ocean/work':
+        specifier: workspace:*
+        version: link:../work
       playwright-core:
         specifier: ^1.48.0
         version: 1.63.0
@@ -288,20 +256,8 @@ importers:
         specifier: ^1.1.0
         version: 1.1.0
 
-  packages/work:
+  packages/connect:
     dependencies:
-      '@langchain/core':
-        specifier: 1.2.14
-        version: 1.2.14
-      '@langchain/langgraph':
-        specifier: 1.4.19
-        version: 1.4.19(@langchain/core@1.2.14)(zod@4.6.5)
-      '@ocean/brain':
-        specifier: workspace:*
-        version: link:../brain
-      '@ocean/context':
-        specifier: workspace:*
-        version: link:../context
       '@ocean/core':
         specifier: workspace:*
         version: link:../core
@@ -313,11 +269,33 @@ importers:
         specifier: ^7.0.2
         version: 7.0.2
 
-  packages/connect:
+  packages/context:
     dependencies:
+      '@ocean/brain':
+        specifier: workspace:*
+        version: link:../brain
+      '@ocean/connect':
+        specifier: workspace:*
+        version: link:../connect
       '@ocean/core':
         specifier: workspace:*
         version: link:../core
+    devDependencies:
+      '@types/node':
+        specifier: ^22.0.0
+        version: 22.20.1
+      typescript:
+        specifier: ^7.0.2
+        version: 7.0.2
+
+  packages/core:
+    dependencies:
+      yaml:
+        specifier: ^2.9.1
+        version: 2.9.1
+      zod:
+        specifier: ^4.6.5
+        version: 4.6.5
     devDependencies:
       '@types/node':
         specifier: ^22.0.0
@@ -346,6 +324,31 @@ importers:
         version: 7.0.2
 
   packages/ui: {}
+
+  packages/work:
+    dependencies:
+      '@langchain/core':
+        specifier: 1.2.14
+        version: 1.2.14
+      '@langchain/langgraph':
+        specifier: 1.4.19
+        version: 1.4.19(@langchain/core@1.2.14)(zod@4.6.5)
+      '@ocean/brain':
+        specifier: workspace:*
+        version: link:../brain
+      '@ocean/context':
+        specifier: workspace:*
+        version: link:../context
+      '@ocean/core':
+        specifier: workspace:*
+        version: link:../core
+    devDependencies:
+      '@types/node':
+        specifier: ^22.0.0
+        version: 22.20.1
+      typescript:
+        specifier: ^7.0.2
+        version: 7.0.2
 
 packages:
 

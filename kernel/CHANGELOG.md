@@ -7,9 +7,54 @@ with `!` (`feat!: …`). Each push to `main` releases what is under Unreleased (
 
 ## Unreleased
 
+- test(cli): the bundle and chat-skill tests unpack zips with `tar` on Windows, where `unzip` is not on the PATH, so the Windows gate passes (#459)
+- chore(style): format the files that had drifted from the formatter and sort one import, so `check:style` passes again (#456)
+- fix(companion): the AI settings page read its on/off switch through a helper that does not exist there, so the page could not draw; it now reads the setting like every other page (#455)
+- feat(ui): Obsidian's Home follows the Tide Obsidian screen: a greeting with an ask field that copies the question, four task tiles, what needs you beside the work done, and projects beside your recent notes (the app keeps Orbit) (#454)
+- feat(companion): the first-run flow is a centred column on a violet glow, with the orb and "Meet Ocean" on the first step, pill buttons and a row of progress segments (#453)
+- feat(companion): desktop widgets show an orb and "N need you" with a Review pill, and the summon bar's close button is an Esc chip with a Copy button on answers (#452)
+- feat(companion): the voice bar shows a small state label over what was heard, large, with a longer waveform, and the glow shows how to call Ocean (the summon keys, and the name when the wake word is on) (#451)
+- fix(ui): the light theme's red and green match the Tide reference (`#b42318`, `#14703f`) in the app and Obsidian (#450)
+- feat(ui): Ocean Home in Obsidian shows the same Home and pages as the Companion app (it replaces the panel dashboard and CUSTOMIZE); typing in a search box no longer loses the cursor after one letter
+- feat(ui): the Work board uses Ocean's task states and shows finished tasks; stuck runs are one banner with Clear all; Profiles can suggest a profile from a typed job
+- fix(companion): a stuck run has a Clear button that ends it, Retry shows only on workflow runs, and a test build no longer rewrites the login item
+- feat(tasks): `ocean tasks dispatch finish <id> --done` records the owner's confirmation of the definition of done and closes the task; without it the unticked items are listed, and a cleaned-up task that stayed open can be finished again (#448)
+- fix(tasks): a dry run of `ocean tasks archive <id>` no longer reports a half-archived task as "task not found" (T-366)
+- feat(tasks): `ocean tasks archive <id>...` archives only the named tasks and says why a named id was not archived (unknown, or not done or cancelled); without ids it behaves as before (#446)
+- fix(tasks): `ocean tasks dispatch finish` also cleans up a branch that has follow-up commits (a changelog line, a CI fix) once the whole branch is in the remote base and the reviewed commit is still under them; a squash merge or a rewritten branch is still kept (#445)
+- feat(tasks): `ocean tasks dispatch approve <id>` shows what the dispatched task cost on the approval preview, taken from the same spend the budget counted, and "not recorded" when the task has no figure (T-365) (#444)
+- fix(tasks): `tasks complete` no longer counts a Blockers line that starts with "None" as an unresolved blocker (#443)
+- feat(tasks): `ocean tasks dispatch finish <id>` runs after the owner merged the PR: it removes the agent's worktree and local branch (only while the branch is still at the reviewed commit), marks the dispatch merged and closes the task; it changes nothing while the PR is not merged and never touches the remote (#442)
+- feat(tasks): `ocean tasks draft "<sentence>"` has the chief of staff (read-only, no shell) turn one sentence into a task with its own definition of done; the task is only written until `--go` assigns it to the developer and marks it ready, and a reply not in the asked shape or a request an open task already covers makes no task (#441)
+- feat(tasks): the roles of the agent cycle are written down and enforced: a developer profile must be writable in its worktree and run no commands, a reviewer or chief-of-staff profile must write nothing, and a dispatch whose profile breaks its role stops before the task is claimed; each row of the role table has a test (#440)
+- fix(tasks): agent spend is counted by price (a cache read a tenth of an input token, an output token five) instead of raw tokens, and the read-only reviewer runs lean (no user settings, plugins or MCP servers), so a one-file review no longer reads ~30k of context on every call; the default budget is 150k weighted tokens per profile (#439)
+- feat(tasks): a dispatched change whose checks failed or whose review asks for changes goes back to the developer for up to two fix rounds, folded into the same single commit, under one token budget for the whole task (developer's plus reviewer's); a fix round that fails or overspends is dropped and the last reviewed commit stands (#438)
+- feat(tasks): `ocean tasks dispatch once` runs the project's `verify` commands on the agent's change in a macOS sandbox (empty HOME, localhost-only network) before review; a change whose checks failed or did not run cannot be approved, and a refused verify command now fails `tasks verify` instead of being skipped (#437)
+- fix(tasks): a failed task verification shows the last lines its command printed, and a command that prints a lot is no longer reported as failed for that alone
+- feat(ui): every app page follows the Tide design, with new Skills and Tools pages, Settings pages listed in the side bar, delete and rename for files and meetings, task titles before their numbers, steadier scrolling and no floating orb (#422)
+- fix(tasks): a verification command with a label other than `AC-n:` (say `P1: pnpm test`) is refused with "label must be AC-n" naming it, instead of "not allowed" (T-361)
+- refactor(runs): two helpers used only in their own file are no longer exported (T-360)
+- fix(tasks): a checkpoint replaces the whole Next action instead of stacking old ones; a dispatched review only approves on its first line and on a diff it saw in full (T-358)
+- feat(tasks): `ocean tasks dispatch approve <id>` shows what a dispatched change would publish, and with `--yes` pushes the reviewed commit and opens the PR; it refuses `main`, a moved branch and unpushed base commits (T-358)
+- feat(tasks): each dispatched agent run has a token budget (the profile's `budgetTokens`, else 500000); a Claude run is stopped when it goes over, and the spend is written on the task (T-358)
+- feat(tasks): `ocean tasks dispatch once` runs a ready task through a developer and a different reviewer in its own worktree, and pushes nothing (T-358) (#431)
+- feat(runs): a Claude agent with `writePolicy: workspace` writes only inside its own linked git worktree, with no shell, settings or MCP (T-358) (#430)
+- feat(workflows): a command step with `capture: true` hands its output to the agent steps after it as data, and an agent step with `save: <name>` saves the agent's final text as an inbox note, so a read-only provider can still produce a written brief (T-357)
+- fix(sessions): a run that fails while it is being prepared (missing skill, provider lookup) is recorded as failed with its real error, instead of the failure handler throwing "Invalid session status transition: created -> failed" and hiding the cause (T-357)
+- fix(workflows): an agent step in a workflow with a guard runs under an approved run contract, so a profile that writes or needs approval no longer fails with "Writable profile runs require an approved run contract"; a workflow without a guard still refuses (T-357)
+- docs(skills): AGENTS.md and the README name the `handoff` skill, not the retired `session-handoff` (#426)
+- feat(skills): the `session-handoff` skill is now `handoff`: it writes a six-part `handoff.md` (goal, where things stand, files involved, what changed, what failed and why, next step) into the open task's folder so the next session finds it (#423)
+- feat(companion): a Meetings page records through `minutes` and shows what it wrote: the transcript, and decisions, actions and words per speaker when the file has them (#421)
+- feat(companion): a Files page opens, edits and creates the notes of your vault; a save never overwrites a note that changed on disk, and keeps the previous version (#420)
+- feat(ui): the eye is replaced by the Ocean icon, a violet sphere with moving water, in the app, Obsidian, the floating button, the summon bar, the menu bar and the app icon (#419)
+- feat(ui): every profile has its own icon, the Profiles page shows what the picked one can use and how often it ran, and Home gets charts for work done, task mix, spend and busiest profiles (#419)
+- feat(companion): calling Ocean by key or by name lights up the screen the pointer is on, with a bar that rises from its bottom edge (#418)
+- feat(ui): the app and the Obsidian plugin get side navigation with pages for Home, My day, Approvals, Work, Profiles and Memory; Settings moves into it (#417)
+
 ## 3.18.0 (2026-12-08)
 
 - feat(ui): the app and the Obsidian plugin take the new Tide look: Violet Bloom colours, rounded cards and buttons, bundled fonts that work offline, and sentence case labels by default (#415)
+- fix(sessions): scheduled runs find `claude` even with a minimal PATH, closing a terminal records the session as ended, and sessions left running by a killed process are cancelled after a day (#425)
 
 ## 3.17.1 (2026-12-08)
 

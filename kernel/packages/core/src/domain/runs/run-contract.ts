@@ -14,6 +14,8 @@ const runContractSchema = z
       timeoutMs: z.number().int().positive(),
       maxAttempts: z.number().int().positive(),
       maxOutputBytes: z.number().int().positive(),
+      // Tokens (input, cache and output) one run may spend before it is stopped.
+      maxTokens: z.number().int().positive().optional(),
     }),
   })
   .superRefine((contract, context) => {

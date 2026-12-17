@@ -12,8 +12,6 @@
   const eye = document.getElementById("eye");
   const badge = eye.querySelector(".badge");
   eye.querySelector(".art").innerHTML = globalThis.OceanEyeArt || "";
-  // The avatar file pins its colour; the eye takes the colour of its state instead.
-  eye.querySelector("svg")?.removeAttribute("color");
 
   const BUBBLE_MS = 8000;
   const CLICK_MS = 250;

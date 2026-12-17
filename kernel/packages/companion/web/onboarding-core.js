@@ -32,7 +32,7 @@
     {
       id: "minimal",
       name: "Minimal",
-      info: "Menu bar eye only. No voice, nothing connected, no start on login.",
+      info: "Hidden until called. No voice, nothing connected, no start on login.",
       values: {
         "presence.mode": "menubar",
         "approvals.card": false,
@@ -45,10 +45,10 @@
     {
       id: "balanced",
       name: "Balanced",
-      info: "Floating eye with text bubbles, the approval card, theme follows macOS.",
+      info: "Hidden until called, the approval card, theme follows macOS.",
       suggested: true,
       values: {
-        "presence.mode": "bubbles",
+        "presence.mode": "menubar",
         "approvals.card": true,
         "approvals.banner": false,
         "voice.speak": false,
@@ -60,9 +60,9 @@
     {
       id: "everything",
       name: "Everything",
-      info: "Floating eye, voice in and out, notifications, start on login.",
+      info: "Hidden until called, voice in and out, notifications, start on login.",
       values: {
-        "presence.mode": "bubbles",
+        "presence.mode": "menubar",
         "approvals.card": true,
         "approvals.banner": true,
         "voice.speak": true,
@@ -126,8 +126,7 @@
     "appearance.theme",
     "appearance.textSize",
     "presence.mode",
-    "presence.size",
-    "presence.corner",
+    "presence.look",
     "presence.hideInFullscreen",
     "approvals.card",
     "approvals.banner",
@@ -166,12 +165,8 @@
       }
       // Sub-settings of a feature that is off add nothing.
       if (
-        [
-          "presence.size",
-          "presence.corner",
-          "presence.hideInFullscreen",
-        ].includes(id) &&
-        ["off", "menubar"].includes(S.settingValue(values, "presence.mode"))
+        ["presence.look", "presence.hideInFullscreen"].includes(id) &&
+        S.settingValue(values, "presence.mode") === "off"
       )
         continue;
       lines.push({

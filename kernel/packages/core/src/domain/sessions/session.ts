@@ -56,7 +56,10 @@ export type SessionEvent = {
 //   not the session's availability.
 // cancelled: terminal. A cancelled session is never resumed.
 const allowedTransitions: Record<SessionStatus, readonly SessionStatus[]> = {
-  created: ["running"],
+  // A run can fail while it is being prepared (context, skills, provider lookup), before it is
+  // sent to a provider. Without this edge the failure handler itself threw and the run stayed
+  // "created" with no error recorded.
+  created: ["running", "failed"],
   running: ["completed", "failed", "cancelled"],
   completed: ["running"],
   failed: ["running"],

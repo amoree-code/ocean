@@ -12,6 +12,7 @@ import {
   runShellCommand,
   writeInboxNote,
   writeWorkflowEscalation,
+  writeWorkflowOutput,
 } from "@ocean/work/runs/workflow/effects.js";
 import {
   type ExecuteDeps,
@@ -47,6 +48,7 @@ export async function withWorkflowDeps<T>(
         agent: (request) => runAgent(request, defaultAgentRuntime),
         command: runShellCommand,
         notify: writeInboxNote,
+        save: writeWorkflowOutput,
         escalate: writeWorkflowEscalation,
         openFailureRecord: async (input) => {
           await openFailure({

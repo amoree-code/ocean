@@ -5,7 +5,7 @@ kind: role
 description: "Anything unmatched: ad-hoc work across the active workspace, with no gateway tools."
 version: 1.0.0
 role: general assistant
-skills: [session-handoff, catch-up, design-thinking]
+skills: [handoff, catch-up, design-thinking]
 mcp: []
 contextSources: []
 defaultClient: claude

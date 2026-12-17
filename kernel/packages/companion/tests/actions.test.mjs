@@ -70,6 +70,14 @@ test("the card and popover decide through the same call as the dashboard", async
 test("the dashboard labels are unchanged", () => {
   assert.deepEqual(
     Object.keys(X.OPS).map((op) => X.label(op)),
-    ["Approve", "Reject", "Undo", "Keep rule", "Drop rule"],
+    [
+      "Approve",
+      "Reject",
+      "Undo",
+      "Keep rule",
+      "Drop rule",
+      "Stop run",
+      "Retry run",
+    ],
   );
 });

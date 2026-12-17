@@ -63,6 +63,23 @@ function section(source: string, heading: string): string | undefined {
   );
 }
 
+// The Definition of done's unticked boxes: what is left for someone to confirm.
+export function uncheckedCriteria(source: string): string[] {
+  return [
+    ...(section(source, "Definition of done") ?? "").matchAll(
+      /^\s*[-*]\s+\[ \]\s+(.+?)\s*$/gm,
+    ),
+  ].map((match) => match[1] as string);
+}
+
+// Ticks the Definition of done's boxes and no others, so open work elsewhere still blocks.
+export function tickCriteria(source: string): string {
+  const definition = section(source, "Definition of done");
+  if (definition === undefined) return source;
+  const ticked = definition.replace(/^(\s*[-*]\s+)\[ \](?=\s)/gm, "$1[x]");
+  return source.replace(definition, () => ticked);
+}
+
 export function completionIssues(source: string): string[] {
   const issues: string[] = [];
   if (/^\s*-\s+"?\[ \] /m.test(source)) issues.push("unchecked work");
@@ -75,7 +92,9 @@ export function completionIssues(source: string): string[] {
       .map((line) => line.trim())
       .filter(Boolean);
     const open = entries.filter((line) => {
-      if (/^(?:[-*]\s*)?(?:none|no blockers?)\.?$/i.test(line)) return false;
+      if (/^(?:[-*]\s*)?no blockers?\.?$/i.test(line)) return false;
+      if (/^(?:[-*]\s*)?none(?:\s*$|\s*[.,;:!()\-–—])/i.test(line))
+        return false;
       const checkbox = line.match(/^[-*]\s+\[([ xX])\]\s+.+$/);
       if (checkbox) return checkbox[1].toLowerCase() !== "x";
       return true;
@@ -162,11 +181,16 @@ export async function archiveDoneTasks(
     repaired: [],
   };
   const archiveRoot = resolveWithin(root, "archive");
+  const named = new Set<string>();
   let entries: Dirent[];
   try {
     entries = await readdir(root, { withFileTypes: true });
   } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === "ENOENT") return result;
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") {
+      for (const id of options.only ?? [])
+        result.skipped.push({ id, reason: "task not found" });
+      return result;
+    }
     throw error;
   }
 
@@ -177,6 +201,7 @@ export async function archiveDoneTasks(
     try {
       await access(taskFile);
     } catch {
+      if (options.only && !options.only.has(entry.name)) continue;
       const archivedDirectory = resolveWithin(
         archiveRoot,
         WORKSPACE_ARCHIVE_NAMESPACE,
@@ -187,6 +212,7 @@ export async function archiveDoneTasks(
       } catch {
         continue; // not archived
       }
+      named.add(entry.name);
       if (!apply) continue;
       for (const artifact of await readdir(sourceDirectory, {
         withFileTypes: true,
@@ -215,8 +241,17 @@ export async function archiveDoneTasks(
     const source = await readFile(taskFile, "utf8");
     const id = field(source, "id") || entry.name;
     const state = field(source, "state");
-    if (state !== "done" && state !== "cancelled") continue;
     if (options.only && !options.only.has(id)) continue;
+    if (options.only) named.add(id);
+    if (state !== "done" && state !== "cancelled") {
+      if (options.only) {
+        result.skipped.push({
+          id,
+          reason: `not archivable: state is ${state || "unknown"}`,
+        });
+      }
+      continue;
+    }
     if (state === "done") {
       const issues = completionIssues(source);
       if (issues.length) {
@@ -257,6 +292,9 @@ export async function archiveDoneTasks(
     await mkdir(path.dirname(destinationDirectory), { recursive: true });
     await rename(sourceDirectory, destinationDirectory);
     result.moved.push(id);
+  }
+  for (const id of options.only ?? []) {
+    if (!named.has(id)) result.skipped.push({ id, reason: "task not found" });
   }
   return result;
 }

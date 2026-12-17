@@ -1,6 +1,6 @@
 // Ocean v3 Home renderer: pure function, model in, body markup out (English only).
 // The Obsidian plugin renders it into a shadow root; the Companion app can reuse it as is.
-// Globals injected by build.mjs: CSS (string), EYE (map name -> svg string).
+// Globals injected by build.mjs: CSS (string), ORB (the Ocean icon, an svg string).
 // Honesty: every panel tag comes from the model, LIVE only when its data really arrived.
 
 const esc = (s) =>
@@ -8,8 +8,8 @@ const esc = (s) =>
     /[&<>"]/g,
     (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c],
   );
-const eye = (k, s) => EYE[`${k}-${s}`] || "";
-const state = (s) => EYE[`st-${s}`] || "";
+const orb = (state = "idle") =>
+  ORB.replace('data-state="idle"', `data-state="${state}"`);
 const SYM = {
   active: "■",
   qa: "◧",
@@ -34,6 +34,10 @@ const PANELS = {
   runs: { name: "Running now", col: 0 },
   sched: { name: "Next in queue", col: 0 },
   kpi: { name: "At a glance", col: 1, span: 2 },
+  done: { name: "Work done", col: 1, span: 1 },
+  mix: { name: "Task mix", col: 1, span: 1 },
+  spend: { name: "Spend this week", col: 1, span: 1 },
+  busiest: { name: "Busiest profiles", col: 1, span: 1 },
   brief: { name: "Today", col: 1, span: 2, h: 240 },
   cost: { name: "Cost", col: 1, span: 1 },
   health: { name: "Health", col: 1, span: 1 },
@@ -263,7 +267,18 @@ const TEMPLATES = [
     name: "Focus",
     note: "Approvals, numbers and tasks",
     layout: fromSpec({
-      hide: ["sched", "voice", "handled", "profiles", "activity", "projects"],
+      hide: [
+        "sched",
+        "voice",
+        "handled",
+        "profiles",
+        "activity",
+        "projects",
+        "done",
+        "mix",
+        "spend",
+        "busiest",
+      ],
       span: { kpi: 2, tasks: 2 },
       h: { tasks: 380 },
       order: ["kpi", "tasks", "health", "cost"],
@@ -275,7 +290,18 @@ const TEMPLATES = [
     name: "Operator",
     note: "Queue, runs and actions side by side",
     layout: fromSpec({
-      hide: ["voice", "profiles", "cost", "projects", "activity", "brief"],
+      hide: [
+        "voice",
+        "profiles",
+        "cost",
+        "projects",
+        "activity",
+        "brief",
+        "done",
+        "mix",
+        "spend",
+        "busiest",
+      ],
       col: { handled: 0, rules: 0 },
       span: { kpi: 2, tasks: 2 },
       colW: [380, 260],
@@ -310,6 +336,10 @@ const TEMPLATES = [
         "handled",
         "rules",
         "profiles",
+        "done",
+        "mix",
+        "spend",
+        "busiest",
       ],
       span: { kpi: 2, tasks: 2 },
       colW: [300, 240],
@@ -369,19 +399,6 @@ const ago = (iso, now) => {
         ? `${Math.round(m / 60)}h`
         : `${Math.round(m / 1440)}d`;
 };
-const PROFILE_EYES = [
-  "rings",
-  "ticks",
-  "grid",
-  "bars",
-  "rays",
-  "dotted",
-  "dashed",
-  "compass",
-  "wireframe",
-];
-const SUFFIX = { wireframe: 48 };
-
 // Words that stay in capitals in sentence case.
 const KEEP_CAPS = new Set([
   "QA",
@@ -447,14 +464,185 @@ function sentence(text) {
 const sentenceHtml = (html) =>
   html.replace(/>([^<]+)</g, (all, text) => `>${sentence(text)}<`);
 
+// ---- pages: Home is the customizable dashboard, the others are fixed views of its panels ----
+// A page is listed only when it has a real source.
+// `face` names what the face must offer: Obsidian has its own editor, so Files is the app's, and
+// only the app can record, so Meetings is too.
+const PAGES = {
+  home: {
+    label: "Home",
+    icon: '<path d="M2.5 7 8 2.5 13.5 7v6.5h-4V9.5h-3v4h-4z"/>',
+  },
+  day: {
+    label: "My day",
+    sub: "Today's plan and what runs next.",
+    icon: '<rect x="2.5" y="3.5" width="11" height="10" rx="2"/><path d="M2.5 7h11M5.5 2v3M10.5 2v3"/>',
+    cols: [["brief"], ["sched"]],
+  },
+  approvals: {
+    label: "Approvals",
+    sub: "Only risky actions wait for you.",
+    icon: '<path d="m3 8.5 3.2 3.2L13 4.8"/>',
+    cols: [["needs"], ["handled"]],
+  },
+  work: {
+    label: "Work",
+    sub: "What Ocean is doing and what comes next.",
+    icon: '<path d="M3 4.5h10M3 8h10M3 11.5h6"/>',
+    cols: [["runs", "sched"], ["tasks"]],
+  },
+  profiles: {
+    label: "Profiles",
+    sub: "The ways Ocean can work for you.",
+    icon: '<circle cx="8" cy="5.5" r="2.7"/><path d="M3 13.5c.6-2.6 2.6-3.9 5-3.9s4.4 1.3 5 3.9"/>',
+    cols: [["profiles"], ["profile"]],
+  },
+  files: {
+    label: "Files",
+    sub: "Your vault: open, edit and create notes.",
+    face: "files",
+    icon: '<path d="M2 4.5a1 1 0 0 1 1-1h3.2l1.5 1.5H13a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1z"/>',
+    cols: [],
+  },
+  meetings: {
+    label: "Meetings",
+    sub: "Record, then read what was said.",
+    face: "meetings",
+    icon: '<path d="M2 8c1.5 0 1.5-4 3-4s1.5 8 3 8 1.5-8 3-8 1.5 4 3 4"/>',
+    cols: [],
+  },
+  memory: {
+    label: "Memory",
+    sub: "Rules waiting for your review.",
+    icon: '<path d="M8 2.5 14 5.5 8 8.5 2 5.5zM2 8.5l6 3 6-3M2 11l6 3 6-3"/>',
+    cols: [["rules"]],
+  },
+  // The app's own pages (T-355): Obsidian has its own settings for these.
+  links: {
+    label: "Connections",
+    face: "app",
+    icon: '<path d="M7 9a2.5 2.5 0 0 0 3.5 0l2-2A2.5 2.5 0 0 0 9 3.5l-.7.7M9 7a2.5 2.5 0 0 0-3.5 0l-2 2A2.5 2.5 0 0 0 7 12.5l.7-.7"/>',
+    cols: [],
+  },
+  skills: {
+    label: "Skills",
+    face: "app",
+    icon: '<path d="M3 3h4a1 1 0 0 1 1 1v9a1 1 0 0 0-1-1H3zM13 3H9a1 1 0 0 0-1 1v9a1 1 0 0 1 1-1h4z"/>',
+    cols: [],
+  },
+  tools: {
+    label: "Tools",
+    face: "app",
+    icon: '<path d="M6 1.5v3M10 1.5v3M4 4.5h8V7a4 4 0 0 1-8 0zM8 11v3.5"/>',
+    cols: [],
+  },
+};
+const icon = (paths) =>
+  `<svg class="ic" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">${paths}</svg>`;
+const greeting = (now) => {
+  const h = new Date(now).getHours();
+  return h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
+};
+
+// The line under the greeting.
+function homeLine(m) {
+  const need = m.queue?.items ?? [];
+  if (!m.queue) return "The approval queue is not reachable.";
+  if (!need.length) return "Nothing is waiting for you.";
+  return need.length === 1
+    ? "One thing needs you."
+    : `${need.length} things need you.`;
+}
+
 function renderHome(m, rawLayout, edit, userTpls) {
-  const html = renderUpper(m, rawLayout, edit, userTpls);
-  return m.letterCase === "sentence" ? sentenceHtml(html) : html;
+  let html = renderUpper(m, rawLayout, edit, userTpls);
+  if (m.letterCase === "sentence") html = sentenceHtml(html);
+  // A host without an ask window hides the buttons that only open one.
+  if (m.app?.ask === false)
+    html = html.replace('class="shell"', 'class="shell noask"');
+  // The vault goes in last: its names and text are the owner's and never change case.
+  return html
+    .replace(TIDE_SLOT, () =>
+      m.app?.ask === false
+        ? renderObsidianHome(m, homeLine(m))
+        : renderTide(m, homeLine(m)),
+    )
+    .replace(PAGE_SLOT, () => renderAppPage(m, m.page))
+    .replace(VAULT_SLOT, () => renderVault(m.vault || {}))
+    .replace(MEETINGS_SLOT, () => renderMeetings(m.meet || {}));
+}
+
+// The app's side bar: grouped, the same on every page, folded only when the owner folds it.
+const NAV_GROUPS = [
+  ["", ["home", "day", "approvals"]],
+  ["Work", ["work", "files", "meetings", "memory"]],
+  ["Set up", ["profiles", "links", "skills", "tools"]],
+];
+const SETTINGS_ICONS = {
+  general:
+    '<path d="M2 4.5h12M2 11.5h12"/><circle cx="6" cy="4.5" r="1.7"/><circle cx="10" cy="11.5" r="1.7"/>',
+  appearance:
+    '<circle cx="8" cy="8" r="6"/><path d="M8 2v12M8 5h4M8 8h6M8 11h4"/>',
+  presence:
+    '<rect x="2" y="3" width="12" height="8.500" rx="1.500"/><path d="M5.500 14h5"/>',
+  approvals: '<path d="M4 11V7a4 4 0 0 1 8 0v4l1 1.500H3zM6.500 14.500h3"/>',
+  voice:
+    '<rect x="6" y="1.500" width="4" height="8" rx="2"/><path d="M3.500 7.500a4.500 4.500 0 0 0 9 0M8 12v2.500"/>',
+  shortcuts:
+    '<rect x="1.500" y="4" width="13" height="8" rx="1.500"/><path d="M4 7h0M7 7h0M10 7h0M12 7h0M5 9.500h6"/>',
+  ai: '<path d="m8 1.500 1.700 4.800L14.500 8l-4.800 1.700L8 14.500 6.300 9.700 1.500 8l4.800-1.700z"/>',
+};
+function appNav(m, { brand, pageItem, offered, navItem, settings }) {
+  const folded = Boolean(m.rail);
+  const groups = NAV_GROUPS.map(([title, ids]) => {
+    const items = ids.filter(offered).map(pageItem).join("");
+    // Settings opens into its own pages, right under its entry.
+    const pages = (m.settingsOpen ? m.settingsPages || [] : [])
+      .map((p) =>
+        navItem(
+          `data-settings="${p.id}" title="${esc(p.label)}"${p.current ? ' aria-current="page"' : ""}`,
+          SETTINGS_ICONS[p.id] || "",
+          esc(p.label),
+        ).replace('class="ni"', 'class="ni nsub"'),
+      )
+      .join("");
+    const extra = title === "Set up" ? settings + pages : "";
+    return `${title ? `<span class="ngroup"><span class="nl">${title}</span></span>` : ""}${items}${extra}`;
+  }).join("");
+  const label = folded ? "Show names" : "Hide names";
+  const fold = navItem(
+    `data-lo="rail" title="${label}" aria-pressed="${folded}"`,
+    folded
+      ? '<path d="m6 3.5 4.5 4.5L6 12.5"/>'
+      : '<path d="M10 3.5 5.500 8l4.5 4.5"/>',
+    label,
+  ).replace('class="ni"', 'class="ni nfold"');
+  const current = profileOrder(m).current;
+  const who = current
+    ? `<button type="button" class="who-card" data-page="profiles" title="Profile: ${esc(profileTitle(current))}">${profileIcon(current)}<span class="nl"><b>${esc(profileTitle(current))}</b><small>Switch profile</small></span></button>`
+    : "";
+  return `<nav class="nav app${folded ? " rail" : ""}" aria-label="Ocean">${brand}${groups}<span class="ngap"></span>${fold}${who}</nav>`;
+}
+
+// A run still marked running a day after its last word has stopped without saying so.
+function runStuck(r, now) {
+  return now - Date.parse(r.updatedAt) >= 864e5;
+}
+// A run without a name is called by what started it, not by its whole id.
+function runName(r) {
+  return (
+    r.label ||
+    r.workflowId ||
+    `${r.source || "run"} · ${String(r.runId).slice(0, 8)}`
+  );
 }
 
 function renderUpper(m, rawLayout, edit, userTpls) {
   const L = normLayout(rawLayout);
-  const ed = !!edit;
+  const offered = (id) => !PAGES[id].face || !!m[PAGES[id].face];
+  const page = PAGES[m.page] && offered(m.page) ? m.page : "home";
+  const home = page === "home";
+  const ed = home && !!edit;
   const F = (p, f) => L.f?.[p]?.[f] !== false;
   // A field is a clickable ghost in edit mode (shown dimmed when off), absent when off otherwise.
   const on = (p, f) => ed || F(p, f);
@@ -509,27 +697,30 @@ function renderUpper(m, rawLayout, edit, userTpls) {
         : /done|succe|complet/.test(s)
           ? "done"
           : "run";
-  const liveRuns = (runs || []).filter((r) =>
+  const openRuns = (runs || []).filter((r) =>
     ["run", "wait"].includes(RK(r.state)),
   );
+  const liveRuns = openRuns.filter((r) => !runStuck(r, now));
+  const stuckRuns = openRuns.length - liveRuns.length;
   const lastDone = (runs || []).find((r) => RK(r.state) === "done");
-  const runRows = liveRuns.length
-    ? liveRuns
+  const runRows = openRuns.length
+    ? openRuns
         .map((r) => {
-          const k = RK(r.state);
+          const stuck = runStuck(r, now);
+          const k = stuck ? "wait" : RK(r.state);
           const el = Math.max(
             0,
             Math.round((now - Date.parse(r.startedAt)) / 1000),
           );
           const mm = String(Math.floor(el / 60)).padStart(2, "0"),
             ss = String(el % 60).padStart(2, "0");
-          return `<div class="rn ${k}"><div class="r1">${eye("rings", 24)}<b class="rt">${esc(r.label || r.workflowId || r.runId)}</b>${chip(k, k === "run" ? "RUNNING" : "WAITING")}<span class="m mono dim">${mm}:${ss} · ${money(r.costUsd)}</span></div>
+          return `<div class="rn ${k}"><div class="r1">${orb()}<b class="rt">${esc(runName(r))}</b>${chip(k, stuck ? "STUCK" : k === "run" ? "RUNNING" : "WAITING")}<span class="m mono dim">${stuck ? `silent ${ago(r.updatedAt, now)}` : `${mm}:${ss}`} · ${money(r.costUsd)}</span></div>
 <div class="r2 mono dim"><span>${esc((r.profile || "").toUpperCase())}</span><span>${esc(r.reason || r.source || "")}</span></div></div>`;
         })
         .join("")
     : empty(runs ? "No run in progress" : "Run ledger is not reachable");
   const lastRow = lastDone
-    ? `<div class="h"><span class="dim">LAST DONE</span><span>${esc(lastDone.label || lastDone.runId)}</span><span class="dim">${ago(lastDone.updatedAt, now)} · ${money(lastDone.costUsd)}</span></div>`
+    ? `<div class="h"><span class="dim">LAST DONE</span><span>${esc(runName(lastDone))}</span><span class="dim">${ago(lastDone.updatedAt, now)} · ${money(lastDone.costUsd)}</span></div>`
     : "";
 
   // 03 next in queue
@@ -607,7 +798,7 @@ function renderUpper(m, rawLayout, edit, userTpls) {
   const clientRows = clients
     .map(
       (x) =>
-        `<div class="pr">${eye("rings", 16)}<span class="mono">${esc(x.key)}</span><span class="pbar"><i style="width:${Math.round((x.cost / cmax) * 100)}%"></i></span><span class="mono">${money(x.cost)}</span></div>`,
+        `<div class="pr">${orb()}<span class="mono">${esc(x.key)}</span><span class="pbar"><i style="width:${Math.round((x.cost / cmax) * 100)}%"></i></span><span class="mono">${money(x.cost)}</span></div>`,
     )
     .join("");
   const week = days.slice(-7).reduce((a, b) => a + b, 0);
@@ -804,12 +995,108 @@ ${on("health", "last") ? `<div${fa("health", "last", "guard mono")}><span class=
         .join("")
     : empty("No rule waiting for review");
   const profs = m.profiles || [];
+  const runList = m.runs?.runs || [];
+  const week7 = lastDays(now, 7);
+  const runTimes = (name) =>
+    runList
+      .filter((r) => r.profile === name)
+      .map((r) => Date.parse(r.startedAt))
+      .filter((at) => at >= week7[0][0]);
+  const used = profs
+    .map((p) => [p.name, runTimes(p.name).length])
+    .filter(([, count]) => count > 0)
+    .sort((a, b) => b[1] - a[1]);
+  const usedTotal = used.reduce((sum, [, count]) => sum + count, 0);
+  const picked =
+    profs.find((p) => p.name === m.profile) ||
+    profs.find((p) => p.name === used[0]?.[0]) ||
+    profs[0];
   const profTiles = profs
-    .map((p, i) => {
-      const k = PROFILE_EYES[i % PROFILE_EYES.length];
-      return `<div class="${m.activeProfile === p.name ? "on" : ""}">${eye(k, SUFFIX[k] || 48)}<span class="n ${m.activeProfile === p.name ? "" : "dim"}">${esc(p.name.toUpperCase())}</span></div>`;
-    })
+    .map(
+      (p) =>
+        `<button type="button" class="pt" data-prof="${esc(p.name)}" title="${esc(p.description || "")}"${page === "profiles" && p === picked ? ' aria-pressed="true"' : ""}>${profileIcon(p.name)}<span class="n">${esc(profileTitle(p.name))}</span>${page === "profiles" ? `<span class="d" dir="auto">${esc(p.description || "")}</span>` : ""}</button>`,
+    )
     .join("");
+  const chips = (items) =>
+    `<div class="chips">${items.map((x) => `<span>${esc(x)}</span>`).join("")}</div>`;
+  const detail = () => {
+    if (!picked) return empty("No profile found");
+    const times = runTimes(picked.name);
+    const can = [
+      ...new Set(
+        ["skills", "connectors", "mcp", "composio", "plugins", "tools"].flatMap(
+          (k) => picked[k] || [],
+        ),
+      ),
+    ];
+    const when = [...(picked.triggers || []), ...(picked.signals || [])];
+    const part = (title, body) =>
+      `<div class="pdp"><span class="mono dim">${title}</span>${body}</div>`;
+    return `<div class="pdh">${profileIcon(picked.name, "lg")}<div><b>${esc(profileTitle(picked.name))}</b><span class="dim" dir="auto">${esc(picked.description || "")}</span></div></div>${part(
+      "RUNS · 7 DAYS",
+      !m.runs
+        ? empty("The run ledger is not reachable")
+        : times.length
+          ? barChart(
+              countPerDay(times, week7),
+              dayLetters(week7),
+              "Runs per day",
+            )
+          : empty("No run in the last 7 days"),
+    )}${can.length ? part("WHAT IT CAN USE", chips(can)) : ""}${when.length ? part("PICKED AUTOMATICALLY FOR", chips(when)) : ""}`;
+  };
+
+  // charts
+  const days14 = lastDays(now, 14);
+  const closed = countPerDay(
+    t.filter((x) => x.state === "done").map((x) => x.updatedMs),
+    days14,
+  );
+  const closedTotal = closed.reduce((a, b) => a + b, 0);
+  const from = new Date(days14[0][0]).toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "short",
+  });
+  const doneChart = closedTotal
+    ? `<div class="chart">${areaChart(closed, `Tasks done per day, ${closedTotal} in 14 days`)}<div class="cx mono dim"><span>${from.toUpperCase()}</span><span>TODAY · ${closed[13]}</span></div></div>`
+    : empty("No task done in the last 14 days");
+  const mix = [
+    ["active", n("active"), "var(--color-accent)"],
+    ["in QA", n("in-qa"), "var(--color-status-ok)"],
+    ["to do", n("todo"), "var(--color-status-warn)"],
+    ["waiting", n("paused", "blocked"), "var(--color-signal-red)"],
+    ["done", n("done"), "var(--color-faint)"],
+  ];
+  const mixTotal = mix.reduce((sum, x) => sum + x[1], 0);
+  const mixChart = mixTotal
+    ? `<div class="chart">${donutChart(mix, mixTotal, `${mixTotal} tasks by status`)}</div>`
+    : empty("No tasks found in the vault");
+  const spendDays = (c?.days || []).slice(-7);
+  const spendChart = spendDays.length
+    ? `<div class="chart">${barChart(
+        spendDays.map((d) => d.cost),
+        spendDays.map(
+          (d) => WEEKDAY[new Date(`${d.key}T00:00:00`).getDay()] ?? "",
+        ),
+        "Spend per day",
+        money,
+      )}<div class="cx mono dim"><span>LAST 7 DAYS</span><span>${money(week)}</span></div></div>`
+    : empty(m.costPending ? "Loading cost report…" : "Cost report unavailable");
+  const busiestChart = usedTotal
+    ? `<div class="chart">${used
+        .slice(0, 4)
+        .map(([name, count]) => {
+          const pct = Math.round((count / usedTotal) * 100);
+          return `<button type="button" class="busy" data-prof="${esc(name)}" title="${esc(profileTitle(name))} · ${count} runs">${profileIcon(name, "sm")}<span class="pbar"><i style="width:${pct}%"></i></span><span class="mono">${pct}%</span></button>`;
+        })
+        .join(
+          "",
+        )}<div class="cx mono dim"><span>RUNS · 7 DAYS</span><span>${usedTotal}</span></div></div>`
+    : empty(
+        m.runs
+          ? "No run under a profile in the last 7 days"
+          : "The run ledger is not reachable",
+      );
 
   // ---- assemble: every panel is data, the layout decides where it goes ----
   const S = {
@@ -824,7 +1111,7 @@ ${on("health", "last") ? `<div${fa("health", "last", "guard mono")}><span class=
     },
     runs: {
       n: "02",
-      title: `RUNNING NOW${runs ? " · " + liveRuns.length : ""}`,
+      title: `RUNNING NOW${runs ? ` · ${liveRuns.length}` : ""}${stuckRuns ? ` · ${stuckRuns} STUCK` : ""}`,
       tag: live(runs),
       inner: runRows + lastRow,
       key: "runs",
@@ -845,6 +1132,25 @@ ${on("health", "last") ? `<div${fa("health", "last", "guard mono")}><span class=
       inner: kpi || empty("All tiles are hidden"),
       bodyCls: "kv",
       style: `--kc:${Math.max(1, kpiTiles.length)};--k3:${clamp(kpiTiles.length, 1, 3)};--k2:${clamp(kpiTiles.length, 1, 2)}`,
+    },
+    done: {
+      n: "·",
+      title: "WORK DONE · 14 DAYS",
+      tag: LIVE,
+      inner: doneChart,
+    },
+    mix: { n: "·", title: "TASK MIX", tag: LIVE, inner: mixChart },
+    spend: {
+      n: "·",
+      title: "SPEND THIS WEEK",
+      tag: spendDays.length ? LIVE : m.costPending ? LOADING : NOTWIRED,
+      inner: spendChart,
+    },
+    busiest: {
+      n: "·",
+      title: "BUSIEST PROFILES",
+      tag: live(m.runs),
+      inner: busiestChart,
     },
     brief: {
       n: "·",
@@ -892,7 +1198,7 @@ ${on("health", "last") ? `<div${fa("health", "last", "guard mono")}><span class=
       key: "activity",
     },
     hero: {
-      bare: `<div class="hero">${state(need.length ? "needs-you" : "idle")}<div><div class="mono ${need.length ? "red" : "dim"}">${need.length ? "▲ NEEDS YOU" : "◌ IDLE"}</div><div class="mono dim" style="margin-top:3px">PROFILES ${profs.length}</div></div></div>`,
+      bare: `<div class="hero">${orb(need.length ? "needs-you" : "idle")}<div><div class="mono ${need.length ? "red" : "dim"}">${need.length ? "▲ NEEDS YOU" : "◌ IDLE"}</div><div class="mono dim" style="margin-top:3px">PROFILES ${profs.length}</div></div></div>`,
     },
     voice: {
       bare: `<div class="frame" style="flex:none"><div class="vrow mono dim"><span>VOICE MODE</span><span>${PLANNED}</span></div></div>`,
@@ -919,11 +1225,19 @@ ${on("health", "last") ? `<div${fa("health", "last", "guard mono")}><span class=
       key: "profiles",
       bodyCls: "prof",
     },
+    // Only on the Profiles page, beside the list.
+    profile: {
+      n: "·",
+      title: "PROFILE",
+      inner: detail(),
+      key: "profile",
+    },
   };
   const box = (id, row, idx = 0) => {
     const s = S[id],
-      q = L.p[id];
-    const sized = q.h > 0 && !row;
+      q = L.p[id] || {};
+    // Other pages ignore the sizes stored for Home.
+    const sized = home && q.h > 0 && !row;
     const left = q.col === 2 || (row && idx === 1);
     const hx = ed
       ? `<span class="hx" data-lo="hide" data-id="${id}" title="Hide this panel">✕</span>`
@@ -984,18 +1298,56 @@ ${on("health", "last") ? `<div${fa("health", "last", "guard mono")}><span class=
       }</div>`
     : "";
   const cw = `--w0:${L.colW[0]}px;--w1:${L.colW[1]}px`;
-  const gear = `<svg viewBox="0 0 16 16" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><circle cx="8" cy="8" r="2.2"/><circle cx="8" cy="8" r="4.6"/><path d="M8 1.2v1.6M8 13.2v1.6M1.2 8h1.6M13.2 8h1.6M3.2 3.2l1.1 1.1M11.7 11.7l1.1 1.1M3.2 12.8l1.1-1.1M11.7 4.3l1.1-1.1"/></g></svg>`;
-  const acts = ed
-    ? ""
-    : `<div class="acts">${m.settings ? `<span class="eb" data-lo="settings" role="button" title="${esc(m.settingsTitle || "Settings")}">${gear}SETTINGS</span>` : ""}<span class="eb" data-lo="edit" role="button" title="Resize, move and hide panels and fields">CUSTOMIZE</span></div>`;
-  return `<div class="cq"><div class="oh${ed ? " editing" : ""}${m.letterCase === "sentence" ? " sc" : ""}">
-<div class="top">${state(need.length ? "needs-you" : "idle")}<div class="who"><div class="mono dim">${dateStr} · OCEAN · ${m.status ? "CONNECTED" : "OFFLINE"}</div><h1>OCEAN</h1></div>
-<div class="strip mono">${strip}</div>${acts}</div>
+  const gear = `<circle cx="8" cy="8" r="2.2"/><circle cx="8" cy="8" r="4.6"/><path d="M8 1.2v1.6M8 13.2v1.6M1.2 8h1.6M13.2 8h1.6M3.2 3.2l1.1 1.1M11.7 11.7l1.1 1.1M3.2 12.8l1.1-1.1M11.7 4.3l1.1-1.1"/>`;
+  const navItem = (attrs, paths, label, badge = "") =>
+    `<button type="button" class="ni" ${attrs}>${icon(paths)}<span class="nl">${label}</span>${badge}</button>`;
+  const plug = `<path d="M6 1.5v3M10 1.5v3M4 4.5h8V7a4 4 0 0 1-8 0zM8 11v3.5"/>`;
+  const pageItem = (id) =>
+    navItem(
+      `data-page="${id}" title="${PAGES[id].label}"${id === page && !m.settingsOpen ? ' aria-current="page"' : ""}`,
+      PAGES[id].icon,
+      PAGES[id].label,
+      id === "approvals" && need.length
+        ? `<i class="badge">${need.length}</i>`
+        : "",
+    );
+  const settings = m.settings
+    ? navItem(
+        `data-lo="settings" title="${esc(m.settingsTitle || "Settings")}"${m.settingsOpen && !(m.app && m.settingsPages?.length) ? ' aria-current="page"' : ""}`,
+        gear,
+        "Settings",
+      )
+    : "";
+  const brand = `<div class="brand">${orb(need.length ? "needs-you" : "idle")}<b class="nl">Ocean</b></div>`;
+  let nav = `<nav class="nav" aria-label="Ocean">${brand}${Object.keys(PAGES).filter(offered).map(pageItem).join("")}${settings}</nav>`;
+  if (m.app) nav = appNav(m, { brand, pageItem, offered, navItem, settings });
+  if (m.app && home)
+    return `<div class="cq"><div class="shell">${nav}<div class="view">${TIDE_SLOT}</div></div></div>`;
+  if (m.app && TIDE_PAGES.includes(page))
+    return `<div class="cq"><div class="shell">${nav}<div class="view">${PAGE_SLOT}</div></div></div>`;
+  const title = home ? greeting(now) : PAGES[page].label;
+  const subtitle = home ? homeLine(m) : PAGES[page].sub;
+  const acts =
+    ed || !home
+      ? ""
+      : `<div class="acts"><span class="eb" data-lo="edit" role="button" title="Resize, move and hide panels and fields">CUSTOMIZE</span></div>`;
+  const columns = home
+    ? cols.map(
+        (col, ci) =>
+          `<div class="col" data-c="${ci}">${col.map(group).join("")}</div>`,
+      )
+    : PAGES[page].cols.map(
+        (ids) =>
+          `<div class="col">${ids.map((id) => box(id, false)).join("")}</div>`,
+      );
+  return `<div class="cq"><div class="shell">${nav}<div class="view"><div class="oh${ed ? " editing" : ""}${m.letterCase === "sentence" ? " sc" : ""}">
+<div class="top"><div class="who">${m.app ? "" : `<div class="mono dim">${dateStr} · OCEAN · ${m.status ? "CONNECTED" : "OFFLINE"}</div>`}<h1>${title}</h1><div class="dim">${subtitle}</div></div>
+${home ? `<div class="strip mono">${strip}</div>` : ""}${acts}</div>
 ${tb}
-<div class="main" style="${cw}">
-${cols.map((col, ci) => `<div class="col" data-c="${ci}">${col.map(group).join("")}</div>`).join("\n")}
+<div class="main${home ? "" : ` page n${columns.length} on-${page}`}"${home ? ` style="${cw}"` : ""}>
+${page === "files" ? VAULT_SLOT : page === "meetings" ? MEETINGS_SLOT : columns.join("\n")}
 ${ed ? `<div class="cdiv" data-c="0" title="Drag to change the left column width"></div><div class="cdiv r" data-c="1" title="Drag to change the right column width"></div>` : ""}
 </div>
-<div class="foot mono"><span class="tchip" data-lo="theme" title="Switch theme: auto follows Obsidian">THEME · ${esc(String(m.theme || "auto").toUpperCase())}</span><span class="tchip" data-lo="case" title="Switch labels between UPPERCASE and Sentence case">LETTERS · ABC</span><span style="margin-inline-start:auto"><span class="live">● LIVE</span> = real number · <span class="samp">◌ NOT WIRED / PLANNED</span> = no data yet</span><span>V3</span></div>
-</div></div>`;
+${m.app ? "" : `<div class="foot mono"><span class="tchip" data-lo="theme" title="Switch theme: auto follows Obsidian">THEME · ${esc(String(m.theme || "auto").toUpperCase())}</span><span class="tchip" data-lo="case" title="Switch labels between UPPERCASE and Sentence case">LETTERS · ABC</span><span style="margin-inline-start:auto"><span class="live">● LIVE</span> = real number · <span class="samp">◌ NOT WIRED / PLANNED</span> = no data yet</span><span>V3</span></div>`}
+</div></div></div></div>`;
 }

@@ -22,33 +22,32 @@
         );
   }
 
+  // "2 need you" when something waits; otherwise the eye's own state words.
+  function headline(view) {
+    if (view.state === "offline") return T("Not connected");
+    if (view.state === "needs-you")
+      return view.count === 1
+        ? T("1 needs you")
+        : T("{0} need you", view.count);
+    return T(view.label);
+  }
+
   function render() {
-    const view = W.widgetView(hub, lists, U.get("widget.size"));
+    const size = W.sizeOf(U.get("widget.size"));
+    const view = W.widgetView(hub, lists, size);
     const root = document.documentElement;
     root.dataset.state = view.state;
+    root.dataset.size = size;
     document.body.replaceChildren();
-    const count = view.state === "offline" ? "!" : String(view.count);
-    document.body.append(
-      el(
-        "div",
-        { className: "widget-head" },
-        el("span", { className: "widget-count", textContent: count }),
-        el("span", {
-          className: "mono widget-state",
-          textContent: T(view.label),
-        }),
-      ),
+    const head = el(
+      "div",
+      { className: "widget-head" },
+      el("span", { className: "widget-orb" }),
+      el("span", { className: "widget-count", textContent: headline(view) }),
     );
-    if (W.SIZES[W.sizeOf(U.get("widget.size"))].items === 0) return;
-    if (!view.reachable) {
-      document.body.append(
-        el("div", {
-          className: "dim widget-line",
-          textContent: T("Not connected"),
-        }),
-      );
-      return;
-    }
+    document.body.append(head);
+    if (size === "small") return;
+    if (!view.reachable) return;
     if (!view.items.length)
       document.body.append(
         el("div", {
@@ -60,22 +59,31 @@
       document.body.append(
         el("div", {
           className: `widget-line${item.risks.length ? " red" : ""}`,
-          textContent: `${item.risks.length ? "▲ " : "• "}${item.title}`,
+          textContent: item.title,
         }),
       );
     if (view.more)
       document.body.append(
         el("div", {
-          className: "dim mono",
+          className: "dim widget-line",
           textContent: T("{0} more", view.more),
         }),
       );
-    document.body.append(
-      el("div", {
-        className: "mono dim widget-line",
-        textContent: runningText(view),
-      }),
-    );
+    if (size === "large")
+      document.body.append(
+        el("div", {
+          className: "dim widget-line",
+          textContent: runningText(view),
+        }),
+      );
+    if (view.items.length)
+      document.body.append(
+        el("button", {
+          className: "primary widget-review",
+          textContent: T("Review"),
+          onclick: () => invoke("dashboard_show"),
+        }),
+      );
   }
 
   async function refresh() {

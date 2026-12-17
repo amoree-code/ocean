@@ -37,6 +37,8 @@ export type ApiRoute = {
   path: string;
   // `own`: the route checks the token itself (the webhook gateway keeps its own tokens).
   scope: Scope | "own";
+  // A larger body cap than the server's, for the one route that needs it.
+  maxBodyBytes?: number;
   handler: (request: ApiRequest) => Promise<ApiResult> | ApiResult;
 };
 
@@ -248,7 +250,7 @@ export function createApiServer(options: ApiServerOptions): Server {
 
       let parsed: unknown;
       if (method === "POST") {
-        const body = await readBody(request, cap);
+        const body = await readBody(request, route?.maxBodyBytes ?? cap);
         if (body === null) {
           return tooLarge(request, response);
         }

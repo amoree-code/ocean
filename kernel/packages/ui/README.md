@@ -1,10 +1,8 @@
 # @ocean/ui — Ocean Home dashboard
 
-The Ocean Home dashboard as a native Obsidian view: live panels (needs you, running now,
-next in queue, cost, health, tasks, projects, activity, rules, profiles), a CUSTOMIZE mode
-(drag, resize from the corners, show or hide fields, templates), and four themes
-(auto, dark, paper, high contrast). It reads the local Ocean API (`http://127.0.0.1:<port>`, the port taken
-from `bridge/state/api.json`, 4747 if absent) and your vault. Nothing is faked: a panel with no source says NOT WIRED or PLANNED.
+The Ocean Home dashboard as a native Obsidian view: the same Home and pages as the
+Companion app, and four themes (auto, dark, paper, high contrast). It reads the local Ocean API (`http://127.0.0.1:<port>`, the port taken
+from `bridge/state/api.json`, 4747 if absent) and your vault. Nothing is faked: a card with no source says so.
 
 ## Install in Obsidian (one command)
 
@@ -20,13 +18,15 @@ plugin, so you can also copy it by hand to `<vault>/.obsidian/plugins/ocean-home
 
 ## Use it
 
+- The side navigation opens Home, My day, Approvals, Work, Profiles and Memory (icons only in a
+  narrow pane). They look as in the Companion app; **Arrange** on Home reorders the cards.
 - Open a note named `Home` (it opens as the dashboard), or run the command **Open Ocean Home**.
 - **Edit the Home note as text (source)** opens the raw note.
 - Embed in any note with a code block: ` ```ocean-home `.
-- **CUSTOMIZE**: drag a panel title to move it, drag a corner to resize, click a field to
-  show or hide it, pick or save a template. The layout is stored in the plugin data.
-- **Switch Ocean Home theme** (command, or the THEME chip in the footer) cycles
-  auto → dark → paper → contrast. Auto follows Obsidian's light/dark setting.
+- **Switch Ocean Home theme** (command) cycles auto → dark → paper → contrast. Auto follows
+  Obsidian's light/dark setting.
+- Obsidian has no ask window: a button that would ask Ocean copies the sentence instead, to
+  paste into your assistant.
 
 ## How it authenticates
 

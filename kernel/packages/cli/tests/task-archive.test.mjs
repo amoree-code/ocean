@@ -8,11 +8,30 @@ import { getTask } from "@ocean/work/sessions/handoff-service.js";
 import {
   archiveDoneTasks,
   completeTask,
+  completionIssues,
 } from "@ocean/work/tasks/archive-tasks.js";
 
 const task = (id, state = "done", checklist = "[x]") =>
   `---\nid: ${id}\nproject: ocean\nstate: ${state}\n---\n\n## Definition of done\n\n- ${checklist} acceptance criterion\n\n## Verification\n\n\`\`\`\npnpm test\n\`\`\`\n\n## Blockers\n\nNone.\n`;
 const passingCheck = async () => ({ exitCode: 0 });
+
+const withBlockers = (line) => task("T-100").replace("None.\n", `${line}\n`);
+
+test("completionIssues accepts Blockers lines that start with None", () => {
+  for (const line of ["None — X is merged", "None.", "None", "- none (done)"]) {
+    assert.deepEqual(completionIssues(withBlockers(line)), [], line);
+  }
+});
+
+test("completionIssues refuses Blockers lines that only begin with the letters none", () => {
+  for (const line of ["Nonexistent API", "None of the vendors answered"]) {
+    assert.deepEqual(
+      completionIssues(withBlockers(line)),
+      ["unresolved blockers"],
+      line,
+    );
+  }
+});
 
 test("archives verified done tasks and leaves other states live", async () => {
   const root = await mkdtemp(path.join(os.tmpdir(), "ocean-task-archive-"));
@@ -53,6 +72,57 @@ test("archives verified done tasks and leaves other states live", async () => {
   );
   await access(path.join(root, "T-002", "task.md"));
   await access(path.join(root, "T-003", "task.md"));
+});
+
+test("named ids archive only those tasks and report unknown or non-archivable ids", async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "ocean-task-archive-ids-"));
+  for (const [id, state] of [
+    ["T-001", "done"],
+    ["T-002", "done"],
+    ["T-003", "active"],
+  ]) {
+    await mkdir(path.join(root, id), { recursive: true });
+    await writeFile(path.join(root, id, "task.md"), task(id, state));
+  }
+
+  const result = await archiveDoneTasks(root, true, {
+    run: passingCheck,
+    only: new Set(["T-001", "T-003", "T-404"]),
+  });
+  assert.deepEqual(result.moved, ["T-001"]);
+  assert.deepEqual(
+    result.skipped.sort((a, b) => a.id.localeCompare(b.id)),
+    [
+      { id: "T-003", reason: "not archivable: state is active" },
+      { id: "T-404", reason: "task not found" },
+    ],
+  );
+  await access(path.join(root, "archive", "Ocean", "T-001", "task.md"));
+  await access(path.join(root, "T-002", "task.md"));
+  await access(path.join(root, "T-003", "task.md"));
+
+  const all = await archiveDoneTasks(root, true, { run: passingCheck });
+  assert.deepEqual(all.moved, ["T-002"]);
+  assert.deepEqual(all.skipped, []);
+});
+
+test("a dry run does not report a named half-archived task as not found", async () => {
+  const root = await mkdtemp(
+    path.join(os.tmpdir(), "ocean-task-archive-half-"),
+  );
+  await mkdir(path.join(root, "T-004"), { recursive: true });
+  await mkdir(path.join(root, "archive", "Ocean", "T-004"), {
+    recursive: true,
+  });
+  await writeFile(
+    path.join(root, "archive", "Ocean", "T-004", "task.md"),
+    task("T-004"),
+  );
+
+  const preview = await archiveDoneTasks(root, false, {
+    only: new Set(["T-004"]),
+  });
+  assert.deepEqual(preview.skipped, []);
 });
 
 test("archives cancelled tasks alongside done ones", async () => {

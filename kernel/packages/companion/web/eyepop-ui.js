@@ -279,25 +279,23 @@
   function renderTalk() {
     const b = payload || {};
     document.body.classList.add("talk");
-    let said;
-    if (b.error)
-      said = el("div", { className: "talk-say red", textContent: b.error });
-    else if (b.ready && !b.say)
-      said = el("div", {
-        className: "talk-say dim",
-        textContent: `${T("Listening")}…`,
-      });
-    else if (b.say)
-      said = el("div", {
-        className: "talk-say",
-        textContent: b.say,
-        dir: "auto",
-      });
-    else
-      said = el("div", {
-        className: "talk-say dim",
-        textContent: T("Thinking…"),
-      });
+    // Waiting (listening or thinking): a small state label over what was heard, large. Once Ocean
+    // answers or fails, what was heard goes small and the answer is large.
+    const waiting = !b.say && !b.error;
+    const state = b.error
+      ? ""
+      : b.say
+        ? ""
+        : b.ready
+          ? `${T("Listening")}…`
+          : T("Thinking…");
+    const small = waiting ? state : b.heard || "";
+    const big = b.error ? b.error : b.say || b.heard || b.hint || "";
+    const said = el("div", {
+      className: `talk-say${b.error ? " red" : ""}${!b.error && !b.say && !b.heard ? " dim" : ""}`,
+      textContent: big,
+      dir: "auto",
+    });
     said.setAttribute("aria-live", "polite");
     const buttons = el("div", { className: "row" });
     if (b.action)
@@ -313,15 +311,9 @@
         }),
       );
     buttons.append(
-      // In a voice session: how to finish it by voice.
-      el("span", {
-        className: "grow talk-hint dim",
-        textContent: b.hint || "",
-      }),
       el("button", {
-        className: "icon",
-        textContent: "✕",
-        title: T("Close"),
+        className: "primary",
+        textContent: T("Done"),
         onclick: () => {
           // Closing the conversation also ends a voice session: the microphone goes quiet.
           invoke("speech_stop");
@@ -330,14 +322,27 @@
         },
       }),
     );
+    // Listening or thinking: the bars move until there is something to read.
     document.body.append(
-      el("div", {
-        className: "talk-heard dim",
-        textContent: b.heard || "",
-        dir: "auto",
-      }),
-      el("div", { className: "talk-body grow" }, said),
-      buttons,
+      el(
+        "div",
+        { className: "capsule" },
+        el("span", { className: "orb" }),
+        el(
+          "div",
+          { className: "said" },
+          el("div", {
+            className: "talk-heard dim",
+            textContent: small,
+            dir: "auto",
+          }),
+          said,
+        ),
+        waiting
+          ? el("div", { className: "eq" }, ...[...Array(26)].map(() => el("i")))
+          : null,
+        buttons,
+      ),
     );
   }
 
@@ -345,6 +350,7 @@
     const input = document.activeElement?.tagName === "INPUT";
     document.body.replaceChildren();
     document.body.className = "";
+    document.documentElement.classList.toggle("voice", mode === "talk");
     if (mode === "panel") renderPanel();
     else if (mode === "bubble") renderBubble();
     else if (mode === "talk") renderTalk();
@@ -357,6 +363,8 @@
     payload = message?.payload ?? null;
     clearTimeout(bubbleTimer);
     render();
+    // The voice bar rises once, not on every line of the answer.
+    if (message?.fresh) document.body.classList.add("rise");
     if (mode === "bubble" || mode === "talk") {
       const ms = Number(payload?.ms) || 8000;
       const later = () => {

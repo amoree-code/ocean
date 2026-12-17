@@ -427,15 +427,20 @@ export async function runTasksCommand(
   }
   if (action !== "archive") {
     console.error(
-      "Usage: ocean tasks list [state] [--project <id>] [--pretty]|new <title> [--project <id>]|doctor [--all]|index [--write]|checkpoint <id> --note <text> [--next <text>]|verify <id>|complete <id>|sync [--all] [--dry-run]|claim <id> --by <name> [--paths a,b] [--force]|release <id> [--by <name>] [--force]|archive [--apply|--auto]|renumber --project <id> --prefix <PREFIX> [--write]",
+      "Usage: ocean tasks list [state] [--project <id>] [--pretty]|new <title> [--project <id>]|doctor [--all]|index [--write]|checkpoint <id> --note <text> [--next <text>]|verify <id>|complete <id>|sync [--all] [--dry-run]|claim <id> --by <name> [--paths a,b] [--force]|release <id> [--by <name>] [--force]|archive [<id>...] [--apply|--auto]|renumber --project <id> --prefix <PREFIX> [--write]",
     );
     process.exitCode = 1;
     return;
   }
   const apply = args.includes("--apply") || args.includes("--auto");
+  const ids = args.filter(
+    (arg, index) =>
+      !arg.startsWith("-") && (projectIndex < 0 || index !== projectIndex + 1),
+  );
   const result = await archiveDoneTasks(
     resolveWithin(oceanPath(projectDir(projectId)), "tasks"),
     apply,
+    ids.length ? { only: new Set(ids) } : {},
   );
   console.log(JSON.stringify({ dryRun: !apply, ...result }, null, 2));
   if (apply && result.skipped.length) process.exitCode = 1;

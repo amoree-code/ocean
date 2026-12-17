@@ -81,9 +81,12 @@ export type Supervision = {
   readonly spawnError: Error | undefined;
   readonly timedOut: boolean;
   readonly outputLimitExceeded: boolean;
+  // The caller counted more tokens than the run may spend; stop it like an output budget.
+  exceedTokens(): void;
   // Raw stderr, within the budget.
   readonly stderr: string;
-  // "Process timed out.\n", "Output budget exceeded.\n", or "" when neither stop happened.
+  // Which stop happened ("Process timed out.\n", "Output budget exceeded.\n", "Token budget
+  // exceeded.\n"), or "".
   readonly stopNote: string;
   // The exit code the contract reports: 124 and 125 for the stops, 1 for no exit code (killed
   // by a signal, never started), else the process's own.
@@ -102,6 +105,7 @@ export function superviseProcess(options: SupervisorOptions): Supervision {
   let outputBytes = 0;
   let timedOut = false;
   let outputLimitExceeded = false;
+  let tokensExceeded = false;
   let terminating = false;
   let killTimer: NodeJS.Timeout | undefined;
   let lingerTimer: NodeJS.Timeout | undefined;
@@ -194,6 +198,10 @@ export function superviseProcess(options: SupervisorOptions): Supervision {
     get outputLimitExceeded() {
       return outputLimitExceeded;
     },
+    exceedTokens() {
+      tokensExceeded = true;
+      terminate();
+    },
     get stderr() {
       return stderr;
     },
@@ -202,10 +210,16 @@ export function superviseProcess(options: SupervisorOptions): Supervision {
         ? "Process timed out.\n"
         : outputLimitExceeded
           ? "Output budget exceeded.\n"
-          : "";
+          : tokensExceeded
+            ? "Token budget exceeded.\n"
+            : "";
     },
     exitCode(code) {
-      return timedOut ? 124 : outputLimitExceeded ? 125 : (code ?? 1);
+      return timedOut
+        ? 124
+        : outputLimitExceeded || tokensExceeded
+          ? 125
+          : (code ?? 1);
     },
     flush() {
       emit(pending + decoder.end());

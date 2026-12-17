@@ -94,9 +94,9 @@ test("hidden settings never show in search, and the setup action is a button", (
 
 test("the summary skips eye details while the eye is off, and marks pending settings", () => {
   const off = O.summary({ "presence.mode": "off" }).map((l) => l.id);
-  assert.equal(off.includes("presence.size"), false);
-  const on = O.summary({ "presence.mode": "bubbles" });
-  assert.ok(on.find((l) => l.id === "presence.size"));
+  assert.equal(off.includes("presence.look"), false);
+  const on = O.summary({ "presence.mode": "menubar" });
+  assert.ok(on.find((l) => l.id === "presence.look"));
   assert.equal(on.find((l) => l.id === "presence.mode").pending, false);
   assert.equal(on.find((l) => l.id === "presence.mode").where, "presence");
   assert.equal(on.find((l) => l.id === "voice.speak").pending, false);

@@ -3,6 +3,9 @@ body {
   margin: 0;
   height: 100%;
   background: var(--color-ink);
+  /* The window never moves: only the panes inside it scroll. */
+  overflow: hidden;
+  overscroll-behavior: none;
 }
 body {
   display: flex;

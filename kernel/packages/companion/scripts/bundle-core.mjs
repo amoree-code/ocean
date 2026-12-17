@@ -1,7 +1,7 @@
 // The pure part of bundle.mjs (T-348 S5): what goes in the app's Info.plist. Kept apart so a test
 // can read it without building anything.
 
-const escape = (text) =>
+const escapeHtml = (text) =>
   String(text)
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
@@ -29,7 +29,7 @@ export function infoPlist({
   microphone,
 }) {
   const entry = (key, value) =>
-    `  <key>${key}</key>\n  <string>${escape(value)}</string>`;
+    `  <key>${key}</key>\n  <string>${escapeHtml(value)}</string>`;
   return `<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">

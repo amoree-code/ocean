@@ -1,7 +1,12 @@
 import type { Dirent } from "node:fs";
-import { readdir, stat } from "node:fs/promises";
+import { readdir, readFile, stat } from "node:fs/promises";
 import path from "node:path";
-import { oceanRoot } from "@ocean/core/shared/paths.js";
+import {
+  oceanPath,
+  oceanRoot,
+  PROJECTS_DIR,
+  projectSubdir,
+} from "@ocean/core/shared/paths.js";
 import { projectsWithTasks } from "@ocean/core/shared/project-resolution.js";
 import { listTasks } from "./list-tasks.js";
 
@@ -15,6 +20,8 @@ type OverviewTask = {
   state: string;
   project: string;
   updatedMs: number;
+  // The task file, relative to the workspace root, so the app can open it through /vault/file.
+  file: string;
 };
 
 export type Activity = {
@@ -27,6 +34,9 @@ export type Activity = {
 };
 
 export type Overview = {
+  // Archived finished tasks, newest first: the board's Done column.
+  done: OverviewTask[];
+  doneCount: number;
   tasks: OverviewTask[];
   projectCount: number;
   activity: Activity;
@@ -85,6 +95,50 @@ async function noteTimes(dir: string, found: number[] = []): Promise<number[]> {
 
 let cached: { at: number; root: string; value: Overview } | undefined;
 
+const DONE_SHOWN = 30;
+
+// Finished tasks live in `tasks/archive/`, at whatever depth the project filed them.
+async function archivedTasks(
+  root: string,
+  dir: string,
+  project: string,
+  depth = 3,
+): Promise<OverviewTask[]> {
+  let entries: Dirent[];
+  try {
+    entries = await readdir(dir, { withFileTypes: true });
+  } catch {
+    return [];
+  }
+  const found: OverviewTask[] = [];
+  for (const entry of entries) {
+    if (!entry.isDirectory()) continue;
+    const full = path.join(dir, entry.name);
+    const file = path.join(full, "task.md");
+    const source = await readFile(file, "utf8").catch(() => null);
+    if (source === null) {
+      if (depth > 1)
+        found.push(...(await archivedTasks(root, full, project, depth - 1)));
+      continue;
+    }
+    const field = (name: string) =>
+      source
+        .match(new RegExp(`^${name}: *(.*)$`, "m"))?.[1]
+        ?.trim()
+        .replace(/^(["'])(.*)\1$/, "$2") ?? "";
+    if (field("state") !== "done") continue;
+    found.push({
+      id: field("id") || entry.name,
+      title: field("title") || entry.name,
+      state: "done",
+      project,
+      updatedMs: (await stat(file).catch(() => null))?.mtimeMs ?? 0,
+      file: path.relative(root, file).split(path.sep).join("/"),
+    });
+  }
+  return found;
+}
+
 // Cached for a minute: walking every note is the slow part and the numbers move by the day.
 export async function workspaceOverview(now = Date.now()): Promise<Overview> {
   const root = oceanRoot();
@@ -92,7 +146,9 @@ export async function workspaceOverview(now = Date.now()): Promise<Overview> {
     return cached.value;
   const tasks: OverviewTask[] = [];
   const projects = await projectsWithTasks();
-  for (const project of projects)
+  for (const project of projects) {
+    const projectsDir = oceanPath(PROJECTS_DIR);
+    const folder = path.join(projectsDir, projectSubdir(projectsDir, project));
     for (const task of await listTasks(undefined, project))
       tasks.push({
         id: task.id,
@@ -100,9 +156,33 @@ export async function workspaceOverview(now = Date.now()): Promise<Overview> {
         state: task.state || "todo",
         project,
         updatedMs: Date.parse(task.updatedAt) || 0,
+        file: path
+          .relative(root, path.join(folder, "tasks", task.id, "task.md"))
+          .split(path.sep)
+          .join("/"),
       });
+  }
+  const done: OverviewTask[] = [];
+  for (const project of projects) {
+    const projectsDir = oceanPath(PROJECTS_DIR);
+    done.push(
+      ...(await archivedTasks(
+        root,
+        path.join(
+          projectsDir,
+          projectSubdir(projectsDir, project),
+          "tasks",
+          "archive",
+        ),
+        project,
+      )),
+    );
+  }
+  done.sort((a, b) => b.updatedMs - a.updatedMs);
   const value: Overview = {
     tasks,
+    done: done.slice(0, DONE_SHOWN),
+    doneCount: done.length,
     projectCount: new Set(tasks.map((task) => task.project)).size,
     activity: activityFrom(await noteTimes(root), now),
   };

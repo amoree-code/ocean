@@ -129,7 +129,10 @@ test("the chat skill zip unpacks to ocean-memory/SKILL.md, byte for byte the cor
   const dir = await mkdtemp(path.join(os.tmpdir(), "ocean-chat-zip-"));
   const zip = path.join(dir, CHAT_SKILL_ZIP);
   await writeFile(zip, chatSkillZip());
-  execFileSync("unzip", ["-q", zip, "-d", dir]);
+  // Windows has no unzip on PATH; its tar is bsdtar and reads zip.
+  if (process.platform === "win32")
+    execFileSync("tar", ["-xf", zip, "-C", dir]);
+  else execFileSync("unzip", ["-q", zip, "-d", dir]);
   assert.equal(
     readFileSync(path.join(dir, "ocean-memory", "SKILL.md"), "utf8"),
     readFileSync(
