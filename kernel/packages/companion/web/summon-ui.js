@@ -69,8 +69,8 @@
       input,
       aiButton(),
       el("button", {
-        className: "icon",
-        textContent: "✕",
+        className: "kbd",
+        textContent: "Esc",
         title: T("Close"),
         onclick: hide,
       }),
@@ -191,20 +191,28 @@
             dir: "auto",
           }),
         );
-        if (state.action) {
-          const approve = el("button", {
-            className: "primary",
-            textContent: T("APPROVE TO RUN"),
-            title: state.action,
-            onclick: () => {
-              prompt = state.action;
-              send(false);
-            },
-          });
-          box.append(
-            el("div", { className: "row", style: "margin-top:10px" }, approve),
+        const copy = el("button", {
+          textContent: T("Copy"),
+          onclick: () => {
+            navigator.clipboard?.writeText(state.say).catch(() => {});
+            copy.textContent = T("Copied");
+          },
+        });
+        const buttons = el("div", { className: "row", style: "margin-top:10px" });
+        if (state.action)
+          buttons.append(
+            el("button", {
+              className: "primary",
+              textContent: T("APPROVE TO RUN"),
+              title: state.action,
+              onclick: () => {
+                prompt = state.action;
+                send(false);
+              },
+            }),
           );
-        }
+        buttons.append(copy);
+        box.append(buttons);
         break;
       }
       case "running":
