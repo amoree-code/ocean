@@ -248,7 +248,9 @@
     "Reset every setting to its default?": "ترجّع كل الإعدادات للافتراضي؟",
     "All settings reset.": "رجعت كل الإعدادات للافتراضي.",
     "Changed only": "المتغيّرة بس",
-    "Welcome to Ocean": "أهلاً بيك بـ Ocean",
+    "Meet Ocean": "تعرّف على Ocean",
+    "Your assistant. It runs on your Mac and keeps your work in your own files.":
+      "مساعدك. يشتغل على جهازك وشغلك يبقى بملفاتك.",
     "A few quick choices, about a minute. Every step can be skipped and all of it stays editable in Settings.":
       "كم اختيار سريع، حوالي دقيقة. تكدر تتخطى أي خطوة، وكل شي يبقى تكدر تعدله من الإعدادات.",
     "Start from a preset": "ابدأ من إعداد جاهز",
@@ -295,8 +297,9 @@
     "Step {0} of {1}": "الخطوة {0} من {1}",
     Back: "رجوع",
     "Skip this step": "تخطَّ هذي الخطوة",
-    Finish: "إنهاء",
-    Next: "التالي",
+    "Open Ocean": "افتح Ocean",
+    "Get started": "نبدأ",
+    Continue: "كمّل",
     "Open Settings": "افتح الإعدادات",
     // T-347 S6: approvals, the card and the summon bar.
     "A small card in the top-right corner, over other apps, with Approve and Reject.":
