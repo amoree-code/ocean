@@ -34,6 +34,31 @@ html.voice body {
     color-mix(in srgb, var(--color-status-ok) 22%, transparent);
 }
 
+/* How to call Ocean: pills at the top centre of the glow. */
+.hints {
+  position: fixed;
+  top: 40px;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+}
+.hints:empty {
+  display: none;
+}
+.hint {
+  border-radius: var(--radius-pill);
+  background: var(--color-paper);
+  color: var(--color-ink);
+  padding: 8px 18px;
+  font-family: var(--font-family-body);
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  box-shadow: 0 8px 24px -10px rgba(0, 0, 0, 0.5);
+}
+
 /* The bar sits at the bottom of its window; what Ocean says grows above it. */
 html.summon-page body,
 html.voice body {
@@ -99,23 +124,42 @@ html.voice body {
   flex: 1;
   min-width: 0;
 }
+/* Both lines start at the page's start edge, whatever language the sentence is in. */
+.capsule .said {
+  text-align: left;
+}
+html[dir="rtl"] .capsule .said {
+  text-align: right;
+}
+.capsule .talk-heard {
+  font-size: 12px;
+}
 .capsule .talk-say {
   max-height: 118px;
   overflow-y: auto;
-  font-size: 17px;
+  font-size: 20px;
+  line-height: 1.3;
 }
 .eq {
   flex: none;
   display: flex;
   align-items: center;
   gap: 3px;
-  height: 30px;
+  height: 34px;
 }
 .eq i {
   width: 3px;
   height: 30%;
   border-radius: 3px;
   background: linear-gradient(var(--color-accent), var(--color-status-ok));
+}
+
+/* Not all bars rise together: a few are taller at rest. */
+.eq i:nth-child(4n + 1) {
+  height: 55%;
+}
+.eq i:nth-child(5n + 2) {
+  height: 75%;
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -126,6 +170,9 @@ html.voice body {
     animation:
       summon-sweep 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both,
       summon-breathe 2.6s ease-in-out 0.9s infinite;
+  }
+  html:not(.reduce-motion) .hints {
+    animation: summon-fade 0.6s 0.2s ease-out both;
   }
   html:not(.reduce-motion) body.rise .capsule {
     animation: summon-rise 0.5s cubic-bezier(0.2, 0.9, 0.2, 1.15) both;
