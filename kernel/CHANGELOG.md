@@ -7,6 +7,7 @@ with `!` (`feat!: …`). Each push to `main` releases what is under Unreleased (
 
 ## Unreleased
 
+- test(cli): the bundle and chat-skill tests unpack zips with `tar` on Windows, where `unzip` is not on the PATH, so the Windows gate passes (#459)
 - chore(style): format the files that had drifted from the formatter and sort one import, so `check:style` passes again (#456)
 - fix(companion): the AI settings page read its on/off switch through a helper that does not exist there, so the page could not draw; it now reads the setting like every other page (#455)
 - feat(ui): Obsidian's Home follows the Tide Obsidian screen: a greeting with an ask field that copies the question, four task tiles, what needs you beside the work done, and projects beside your recent notes (the app keeps Orbit) (#454)
