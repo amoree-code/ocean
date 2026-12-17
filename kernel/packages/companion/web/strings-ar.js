@@ -98,6 +98,8 @@
     Working: "دا يشتغل",
     Idle: "مرتاح",
     "1 item needs you": "طلب واحد يحتاجك",
+    "Press {0}": "اضغط {0}",
+    "Say “Ocean”": "گول “أوشن”",
     "{0} items need you": "{0} طلبات تحتاجك",
     "Ocean went away": "Ocean انقطع",
     "Run finished: {0}": "خلص التشغيل: {0}",
