@@ -113,9 +113,9 @@
     {
       "kind": "skill",
       "name": "dev.ocean.skills.handoff",
-      "version": "3.17.1",
+      "version": "3.18.0",
       "engines": {
-        "ocean": ">=3.17.1"
+        "ocean": ">=3.18.0"
       },
       "source": {
         "type": "path",
