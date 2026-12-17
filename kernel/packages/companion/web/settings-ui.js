@@ -985,7 +985,7 @@ globalThis.OceanSettingsUI = function createSettingsUI({
         el("div", { className: "btns" }, status, use),
       );
     });
-    const on = get("ai.enabled") !== false;
+    const on = S.settingValue(values, "ai.enabled") !== false;
     const chosen =
       AI_NAMES[ai.selected?.provider] || ai.selected?.provider || "";
     const chip = el("div", {
