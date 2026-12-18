@@ -12,8 +12,9 @@ import { readRemoteConfig, verifyRemoteToken } from "./remote-store.js";
 const REMOTE_PATH = "/mcp";
 const MAX_BODY_BYTES = 256 * 1024;
 const LOOPBACK = new Set(["127.0.0.1", "::1", "localhost"]);
-// Bad tokens past this many a minute are answered 429 before any hashing; a valid token is
-// never throttled, so a guessing run cannot lock the owner out.
+// Bad tokens past this many a minute are answered 429 instead of 401 and no longer reach the
+// ledger; a valid token is still checked and never throttled, so a guessing run cannot lock the
+// owner out.
 const BAD_TOKENS_PER_MINUTE = 30;
 const LEDGER_AUTH_FAILURE_EVERY_MS = 60_000;
 
@@ -86,10 +87,7 @@ export async function startRemoteServer(options: {
     }
     const header = request.headers.authorization ?? "";
     const presented = /^Bearer ([\w.~+/=-]+)$/.exec(header)?.[1];
-    const caller =
-      bad >= BAD_TOKENS_PER_MINUTE || !presented
-        ? null
-        : await verifyRemoteToken(presented);
+    const caller = presented ? await verifyRemoteToken(presented) : null;
     if (!caller) {
       if (bad >= BAD_TOKENS_PER_MINUTE)
         return send(response, 429, { error: "too many attempts" });

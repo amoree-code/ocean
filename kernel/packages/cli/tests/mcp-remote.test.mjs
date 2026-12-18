@@ -133,6 +133,18 @@ test("no token, a wrong token, a revoked token and an expired token are all 401"
   });
 });
 
+test("a guessing run is answered 429 but never locks out a valid token", async () => {
+  await withRemote(async ({ read, rpc }) => {
+    await on();
+    const guess = "ocr_guessed-token-value-0123456789";
+    for (let i = 0; i < 30; i += 1)
+      assert.equal((await rpc(guess, "ping")).status, 401);
+    assert.equal((await rpc(guess, "ping")).status, 429);
+    assert.equal((await rpc(undefined, "ping")).status, 429);
+    assert.equal((await rpc(read, "ping")).status, 200);
+  });
+});
+
 test("the kill switch takes effect on the next request, with no restart", async () => {
   await withRemote(async ({ read, rpc }) => {
     await on();
