@@ -15,6 +15,8 @@ import {
 import {
   PROJECT_CATEGORIES,
   projectCategory,
+  projectGoal,
+  readProjectManifest,
   scanProjectManifests,
 } from "@ocean/core/shared/project-manifest.js";
 import {
@@ -28,6 +30,7 @@ import {
   relinkClaudeProjects,
   renameProject,
   renderProjectIndex,
+  setProjectGoal,
   unbindProjectPath,
   writeProjectIndex,
 } from "@ocean/core/shared/project-register.js";
@@ -224,6 +227,30 @@ export async function commandProject(): Promise<void> {
       return;
     }
     console.log(projectSnippet(id));
+  } else if (action === "goal") {
+    // What the project is for: shown at the top of the digest a chat gets (T-367).
+    const [ref, ...words] = process.argv.slice(4);
+    const id = await findProject(ref ?? "");
+    if (!id) {
+      console.error('Usage: ocean project goal <id> ["<goal>" | --clear]');
+      process.exitCode = 1;
+      return;
+    }
+    try {
+      if (!words.length) {
+        const manifest = await readProjectManifest(id);
+        console.log(manifest ? projectGoal(manifest) || "(no goal set)" : "");
+      } else {
+        const text = words.join(" ");
+        const result = await setProjectGoal(id, text === "--clear" ? "" : text);
+        console.log(
+          result.goal ? `${id}: ${result.goal}` : `${id}: goal cleared`,
+        );
+      }
+    } catch (error) {
+      console.error(error instanceof Error ? error.message : String(error));
+      process.exitCode = 2;
+    }
   } else if (action === "doctor") {
     // Every way the project names drifted apart, each with its fix (T-332). Advisory: exit 0.
     const warnings = await projectDoctor();
@@ -271,7 +298,7 @@ export async function commandProject(): Promise<void> {
     else console.log(await renderProjectIndex());
   } else {
     console.error(
-      "Usage: ocean project resolve [path]|bind <name> <path> [--add]|register [path]|unbind <path>|rename <id> <new-id>|new <id> <category> [name]|move <id> <category> [--write]|list [--category <name>]|link <name> <id>|link <name> --new <category>|snippet <id>|doctor [--json]|links [<id>] [--json]|accounts [label <account> <label>] [--json]|relink --from <account|unknown> [--to <account>] [--write]|status [--json] [--write]|migrate [--write]|index [--write]",
+      'Usage: ocean project resolve [path]|bind <name> <path> [--add]|register [path]|unbind <path>|rename <id> <new-id>|new <id> <category> [name]|move <id> <category> [--write]|list [--category <name>]|link <name> <id>|link <name> --new <category>|snippet <id>|goal <id> ["<goal>"|--clear]|doctor [--json]|links [<id>] [--json]|accounts [label <account> <label>] [--json]|relink --from <account|unknown> [--to <account>] [--write]|status [--json] [--write]|migrate [--write]|index [--write]',
     );
     process.exitCode = 1;
   }

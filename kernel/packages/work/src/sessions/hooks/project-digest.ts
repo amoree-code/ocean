@@ -1,19 +1,20 @@
-import { readFile } from "node:fs/promises";
+import { readdir, readFile, stat } from "node:fs/promises";
 import path from "node:path";
-import { truncateUtf8 } from "@ocean/core/shared/fs-utils.js";
+import { parseFrontmatter, truncateUtf8 } from "@ocean/core/shared/fs-utils.js";
+import { oceanPath, projectDir } from "@ocean/core/shared/paths.js";
 import {
-  oceanPath,
-  PERSONAL_DIR,
-  projectDir,
-} from "@ocean/core/shared/paths.js";
+  projectGoal,
+  readProjectManifest,
+} from "@ocean/core/shared/project-manifest.js";
 
-// The project digest: the owner's goals and the project's own memory index, as a bounded block
-// for a chat that names a project (a Claude project, no hook, no cwd). Pointers and one-line
-// bullets only, never a record's body, so what a chat reads is always the current file — no copy
-// to push, none to go stale. Goals come from 02-personal/goals.md, memory from <project>/MEMORY.md.
+// The project digest: what the project is for and its own memory index, as a bounded block for a
+// chat that names a project (a Claude project: no hook, no cwd). Pointers and one-line bullets
+// only, never a record's body. It is read from the files on every call, so a chat always gets
+// the current goal and memory; there is no copy to push and none to go stale.
+// Goal: `goal` in project.json (`ocean project goal`). Memory: <project>/MEMORY.md.
 export const PROJECT_DIGEST_MAX_BYTES = 1_400;
-const GOALS_MAX_BYTES = 800;
-const LINE_MAX_CHARS = 200;
+const LINE_MAX_CHARS = 160;
+const MAX_RECORDS = 8;
 
 const withoutFrontmatter = (text: string) =>
   text.replace(/\r\n/g, "\n").replace(/^---\n[\s\S]*?\n---\n?/, "");
@@ -31,68 +32,70 @@ const clip = (text: string) => {
     : flat;
 };
 
-async function readOptional(file: string): Promise<string | null> {
-  try {
-    return await readFile(file, "utf8");
-  } catch {
-    return null;
-  }
-}
+// The project's memory records, newest change first: every .md file under <project>/memory/, the
+// folder being the source of truth (MEMORY.md is a hand-kept index and is often behind). A record
+// is named by its frontmatter `description`, else its first heading, else its file name.
+type MemoryRecord = { file: string; title: string; mtimeMs: number };
 
-// Top-level bullets of the goals file that sit above its "set aside" section, whole lines only.
-function goalLines(text: string): string[] {
-  const lines: string[] = [];
-  let used = 0;
-  // A bullet wrapped over indented lines is one goal.
-  const bullets: string[] = [];
-  for (const line of withoutFrontmatter(text).split("\n")) {
-    if (/^#{2,}\s/.test(line) && bullets.length) break;
-    const start = /^[-*]\s+(.+)$/.exec(line);
-    if (start) bullets.push(start[1]);
-    else if (/^\s+\S/.test(line) && bullets.length)
-      bullets[bullets.length - 1] += ` ${line.trim()}`;
-  }
-  for (const bullet of bullets) {
-    const item = `- ${clip(bullet)}`;
-    used += Buffer.byteLength(item, "utf8") + 1;
-    if (used > GOALS_MAX_BYTES) break;
-    lines.push(item);
-  }
-  return lines;
-}
-
-// Index entries of the project's MEMORY.md: its bullet lines under "Index", as written.
-function memoryLines(text: string): string[] {
-  const body = withoutFrontmatter(text);
-  const start = body.search(/^##\s+Index\s*$/m);
-  return (
-    (start < 0 ? body : body.slice(start))
-      .split("\n")
-      .map((line) => /^[-*]\s+(.+)$/.exec(line)?.[1])
-      // Entries link a record; the layout notes at the top of the file are not memory.
-      .filter((item): item is string => Boolean(item?.includes("[")))
-      .map((item) => `- ${clip(item)}`)
+async function memoryRecords(dir: string): Promise<MemoryRecord[]> {
+  const folder = path.join(dir, "memory");
+  const names = (await readdir(folder).catch(() => [])).filter((name) =>
+    name.endsWith(".md"),
   );
+  const records = await Promise.all(
+    names.map(async (name): Promise<MemoryRecord | null> => {
+      try {
+        const file = path.join(folder, name);
+        const [text, info] = await Promise.all([
+          readFile(file, "utf8"),
+          stat(file),
+        ]);
+        const fields = parseFrontmatter(text);
+        const heading = /^# (.+)$/m.exec(withoutFrontmatter(text))?.[1];
+        const base = name.replace(/\.md$/, "");
+        return {
+          file: base,
+          title: clip(fields.description || heading || base),
+          mtimeMs: info.mtimeMs,
+        };
+      } catch {
+        return null;
+      }
+    }),
+  );
+  return records
+    .filter((record): record is MemoryRecord => record !== null)
+    .sort((a, b) => b.mtimeMs - a.mtimeMs || a.file.localeCompare(b.file));
 }
+
+const day = (ms: number) => new Date(ms).toISOString().slice(0, 10);
 
 // null when there is nothing to say. Never throws: a chat keeps its bootstrap whatever state the
 // workspace is in.
 export async function projectDigest(projectId: string): Promise<string | null> {
   try {
-    const [goals, memory] = await Promise.all([
-      readOptional(oceanPath(PERSONAL_DIR, "goals.md")),
-      readOptional(path.join(oceanPath(projectDir(projectId)), "MEMORY.md")),
+    const dir = oceanPath(projectDir(projectId));
+    const [manifest, records] = await Promise.all([
+      readProjectManifest(projectId).catch(() => null),
+      memoryRecords(dir),
     ]);
     const parts: string[] = [];
-    const goalList = goals ? goalLines(goals) : [];
-    if (goalList.length)
-      parts.push("Owner goals (02-personal/goals.md):", ...goalList);
-    const memoryList = memory ? memoryLines(memory) : [];
-    if (memoryList.length)
+    const goal = manifest ? projectGoal(manifest) : "";
+    if (goal) parts.push(`Project goal (${projectId}): ${goal}`);
+    if (records.length) {
+      const shown = records.slice(0, MAX_RECORDS);
+      const more =
+        records.length > shown.length
+          ? `, ${records.length - shown.length} older`
+          : "";
       parts.push(
-        `Project memory (${projectId}; brain_read for a record):`,
-        ...memoryList,
+        `Project memory (${projectId}, ${records.length} ${records.length === 1 ? "record" : "records"}, newest ${day(records[0].mtimeMs)}${more}; brain_read memory/<name> for one):`,
+        ...shown.map(
+          (record) =>
+            `- ${record.file} (${day(record.mtimeMs)}) — ${record.title}`,
+        ),
       );
+    }
     if (!parts.length) return null;
     const text = parts.join("\n");
     return Buffer.byteLength(text, "utf8") > PROJECT_DIGEST_MAX_BYTES

@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
-import { mkdir, mkdtemp, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
+import { setProjectGoal } from "@ocean/core/shared/project-register.js";
 import {
   PROJECT_DIGEST_MAX_BYTES,
   projectDigest,
@@ -21,7 +22,7 @@ async function withRoot(run) {
   }
 }
 
-async function seed(root, { goals, memory }) {
+async function seed(root, { goal, memory }) {
   const dir = path.join(root, "04-projects", "personal", "alpha");
   await mkdir(dir, { recursive: true });
   await mkdir(path.join(root, "02-personal"), { recursive: true });
@@ -33,51 +34,88 @@ async function seed(root, { goals, memory }) {
       paths: [],
       created: "2026-12-18T00:00:00.000Z",
       autoRegistered: false,
+      ...(goal ? { goal } : {}),
     }),
   );
-  if (goals) await writeFile(path.join(root, "02-personal", "goals.md"), goals);
-  if (memory) await writeFile(path.join(dir, "MEMORY.md"), memory);
+  await mkdir(path.join(dir, "memory"), { recursive: true });
+  for (const [name, text] of Object.entries(memory ?? {}))
+    await writeFile(path.join(dir, "memory", `${name}.md`), text);
 }
 
-const GOALS =
-  "---\nname: goals\n---\n\n# Goals\n\n- **Ship alpha.** Wrapped\n  over two lines.\n- Learn Rust.\n\n## Set aside\n\n- Not this one.\n";
-const MEMORY =
-  "# alpha — memory\n\nLayout:\n- Lessons go in `memory/`.\n\n## Index\n\n- [[memory/decision|Decision]] — why we chose X\n- [tutor](memory/tutor.md) — the tutor brief\n";
+const GOAL = "Ship  alpha\nto the first ten customers.";
+const MEMORY = {
+  decision: "---\ndescription: Why we chose X\n---\n\nBody.\n",
+  tutor: "# The tutor brief\n\nBody.\n",
+  bare: "no heading, no frontmatter\n",
+};
 
-test("digest carries goals above 'set aside' and linked memory entries", async () => {
+test("digest carries the project goal and its linked memory entries", async () => {
   await withRoot(async (root) => {
-    await seed(root, { goals: GOALS, memory: MEMORY });
+    await seed(root, { goal: GOAL, memory: MEMORY });
     const text = await projectDigest("alpha");
-    assert.match(text, /Owner goals/);
-    assert.match(text, /- Ship alpha\. Wrapped over two lines\./);
-    assert.match(text, /- Learn Rust\./);
-    assert.doesNotMatch(text, /Not this one/);
-    assert.match(text, /- Decision — why we chose X/);
-    assert.match(text, /- tutor — the tutor brief/);
-    assert.doesNotMatch(text, /Lessons go in/);
+    assert.match(
+      text,
+      /Project goal \(alpha\): Ship alpha to the first ten customers\./,
+    );
+    assert.match(
+      text,
+      /Project memory \(alpha, 3 records, newest \d{4}-\d{2}-\d{2}/,
+    );
+    assert.match(text, /- decision \(\d{4}-\d{2}-\d{2}\) — Why we chose X/);
+    assert.match(text, /- tutor \(\d{4}-\d{2}-\d{2}\) — The tutor brief/);
+    assert.match(text, /- bare \(\d{4}-\d{2}-\d{2}\) — bare/);
   });
 });
 
 test("digest is bounded, and empty or missing files give null", async () => {
   await withRoot(async (root) => {
     assert.equal(await projectDigest("alpha"), null);
-    const many = Array.from(
-      { length: 60 },
-      (_, i) => `- [[memory/r${i}|Record ${i}]] — ${"detail ".repeat(20)}`,
-    ).join("\n");
-    await seed(root, { goals: GOALS, memory: `## Index\n\n${many}\n` });
+    const many = Object.fromEntries(
+      Array.from({ length: 60 }, (_, i) => [
+        `r${i}`,
+        `---\ndescription: ${"detail ".repeat(40)}\n---\n`,
+      ]),
+    );
+    await seed(root, { goal: GOAL, memory: many });
     const text = await projectDigest("alpha");
     assert.ok(Buffer.byteLength(text, "utf8") <= PROJECT_DIGEST_MAX_BYTES);
+    assert.match(text, /60 records/);
+    assert.match(text, /52 older/);
   });
 });
 
 test("ocean_context with a project carries the digest, a cwd call does not", async () => {
   await withRoot(async (root) => {
-    await seed(root, { goals: GOALS, memory: MEMORY });
+    await seed(root, { goal: GOAL, memory: MEMORY });
     const named = await oceanContext(os.tmpdir(), "alpha");
-    assert.match(named, /Owner goals/);
+    assert.match(named, /Project goal \(alpha\)/);
     assert.match(named, /Project memory \(alpha/);
     const byCwd = await oceanContext(os.tmpdir());
-    assert.doesNotMatch(byCwd, /Owner goals/);
+    assert.doesNotMatch(byCwd, /Project goal/);
+  });
+});
+
+test("setProjectGoal writes, bounds and clears the goal; other fields stay", async () => {
+  await withRoot(async (root) => {
+    await seed(root, { memory: MEMORY });
+    const set = await setProjectGoal("alpha", "  Ship alpha  fast ");
+    assert.equal(set.goal, "Ship alpha fast");
+    const file = path.join(
+      root,
+      "04-projects",
+      "personal",
+      "alpha",
+      "project.json",
+    );
+    const written = JSON.parse(await readFile(file, "utf8"));
+    assert.equal(written.goal, "Ship alpha fast");
+    assert.equal(written.name, "Alpha");
+    await assert.rejects(
+      setProjectGoal("alpha", "x".repeat(401)),
+      /at most 400/,
+    );
+    await assert.rejects(setProjectGoal("nope", "x"), /No project\.json/);
+    await setProjectGoal("alpha", "");
+    assert.equal(JSON.parse(await readFile(file, "utf8")).goal, undefined);
   });
 });

@@ -42,6 +42,7 @@ import {
   hasControlCharacters,
   listProjectManifests,
   MAX_PROJECT_ALIASES,
+  MAX_PROJECT_GOAL_CHARS,
   matchProject,
   newManifest,
   type ProjectManifest,
@@ -51,6 +52,7 @@ import {
   projectLinkRecords,
   projectSlug,
   projectsRoot,
+  readProjectManifest,
   suggestProjects,
   upsertProjectLink,
   writeManifest,
@@ -877,6 +879,25 @@ export async function moveProject(
 
 // Renames a project folder (fixes a wrong auto-registered id). Refused while the project has
 // tasks: their records carry the project id, and rewriting them belongs to phase 3.
+// Writes (or, with an empty text, clears) the project's goal; returns what is now stored.
+export async function setProjectGoal(
+  id: string,
+  text: string,
+): Promise<{ id: string; goal: string }> {
+  const goal = text.replace(/\s+/g, " ").trim();
+  if (goal.length > MAX_PROJECT_GOAL_CHARS)
+    throw new Error(
+      `a goal is at most ${MAX_PROJECT_GOAL_CHARS} characters (got ${goal.length})`,
+    );
+  return withProjectsLock(async () => {
+    const manifest = await readProjectManifest(id);
+    if (!manifest) throw new Error(`No project.json for '${id}'`);
+    const { goal: _old, ...rest } = manifest;
+    await writeManifest(goal ? { ...rest, goal } : rest);
+    return { id, goal };
+  });
+}
+
 export async function renameProject(
   from: string,
   to: string,

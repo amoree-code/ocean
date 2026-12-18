@@ -60,6 +60,9 @@ export type ProjectManifest = {
   // (T-367). Entries are kept as written like aliases (a writer preserves fields it does not
   // know); read through projectLinkRecords. `aliases` keep working without a record.
   links?: unknown;
+  // What the project is for, one short paragraph the owner (or a chat on his word) writes with
+  // `ocean project goal`. Kept as written; read through projectGoal, which bounds it.
+  goal?: unknown;
   // The profiles this project works in (T-338), first one primary for its sessions. Filled
   // from the repository's signals at register and scan time; the owner may edit it. Kept as
   // written like aliases; read through projectProfiles.
@@ -376,6 +379,7 @@ function parseManifest(folder: string, raw: string, category?: string) {
       : {}),
     ...(parsed.aliases !== undefined ? { aliases: parsed.aliases } : {}),
     ...(parsed.links !== undefined ? { links: parsed.links } : {}),
+    ...(parsed.goal !== undefined ? { goal: parsed.goal } : {}),
     ...(parsed.profiles !== undefined ? { profiles: parsed.profiles } : {}),
     ...(category === UNCATEGORIZED
       ? {}
@@ -445,6 +449,18 @@ export async function readProjectManifest(
     if ((error as NodeJS.ErrnoException).code === "ENOENT") return null;
     throw error;
   }
+}
+
+export const MAX_PROJECT_GOAL_CHARS = 400;
+
+// The project's goal as one bounded line, or "" when none is written. Best-effort: a goal of the
+// wrong type never unbinds the project.
+export function projectGoal(manifest: Pick<ProjectManifest, "goal">): string {
+  if (typeof manifest.goal !== "string") return "";
+  return manifest.goal
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, MAX_PROJECT_GOAL_CHARS);
 }
 
 export async function listProjectManifests(): Promise<ProjectManifest[]> {
