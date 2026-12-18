@@ -87,8 +87,8 @@ export const commandHelp: Record<string, [summary: string, usage: string]> = {
     "ocean connectors list [--profile <name>] [--json]|doctor|add <entry.json> --approve|remove <id>|auth <id>|scout <profile>|market list|install <name> [--version <v>]|update <name>|uninstall <name>|search <term>|add <server.json|registry name>|secret list|set|remove <name> [<value name>] [--index <file>]... [--yes] [--accept-flagged]",
   ],
   mcp: [
-    "Print MCP client configs, or serve Ocean's MCP server and gateway.",
-    "ocean mcp config|playwright-config|gateway-config|serve|gateway|status [--check] [--json]|probe-client [report] [--log <file>]|browser-service uninstall",
+    "Print MCP client configs, or serve Ocean's MCP server, its remote (phone) endpoint and the gateway.",
+    "ocean mcp config|playwright-config|gateway-config|serve|remote status|on|off [--revoke-all]|token create|list|revoke|serve|gateway|status [--check] [--json]|probe-client [report] [--log <file>]|browser-service uninstall",
   ],
   skills: [
     "Sync, list, add, review and learn skills.",

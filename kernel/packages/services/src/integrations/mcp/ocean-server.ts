@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from "node:async_hooks";
 import { spawn } from "node:child_process";
 import { mkdirSync, watch } from "node:fs";
 import { readFile } from "node:fs/promises";
@@ -1261,7 +1262,7 @@ async function callTool(
       "WRITES_OFF",
       "memory writes over MCP are off (bridge/config/memory.json)",
     );
-  const source = clientName;
+  const source = callerStore.getStore()?.client ?? clientName;
   const text = (key: string) =>
     typeof args[key] === "string" ? (args[key] as string) : undefined;
   if (name === "memory_write")
@@ -1311,6 +1312,23 @@ async function callTool(
       source,
     });
   throw new Error(`Unknown MCP tool: ${name}`);
+}
+
+// The remote server runs many callers in one process: each tool call carries its own
+// caller name, which the stdio server's one-per-process `clientName` cannot.
+const callerStore = new AsyncLocalStorage<{ client: string }>();
+
+export function listOceanTools(): McpTool[] {
+  return tools.list();
+}
+
+export function callOceanToolAs(
+  client: string,
+  name: string,
+  args: Record<string, unknown>,
+  ports: OceanMcpPorts,
+): Promise<unknown> {
+  return callerStore.run({ client }, () => callTool(name, args, ports));
 }
 
 // A handoff a client writes on the user's request: bounded, redacted, always a new record.

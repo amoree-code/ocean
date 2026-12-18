@@ -47,6 +47,12 @@ import {
   ensureProjectLayout,
   PROJECT_ROOT_ENTRIES,
 } from "@ocean/core/shared/project-register.js";
+import {
+  readRemoteConfig,
+  readRemoteTokens,
+  remoteConfigFile,
+  remoteTokensFile,
+} from "../integrations/mcp/remote/remote-store.js";
 import { projectDoctor } from "../projects/project-doctor.js";
 
 const execFile = promisify(execFileCallback);
@@ -795,6 +801,45 @@ async function checkGovernance(): Promise<Finding[]> {
       ];
 }
 
+// The remote (phone) MCP server loosens "nothing listens on the network" (docs/security.md), so
+// the doctor says when it is on, when a token has lapsed, and when its files are not owner-only.
+async function checkRemoteMcp(): Promise<Finding[]> {
+  const findings: Finding[] = [];
+  const config = await readRemoteConfig();
+  const tokens = await readRemoteTokens();
+  const now = Date.now();
+  const expired = tokens.filter((token) => Date.parse(token.expiresAt) <= now);
+  if (config.enabled)
+    findings.push({
+      code: "REMOTE_MCP_ON",
+      severity: "WARN",
+      message: `remote MCP is on (port ${config.port}, ${tokens.length - expired.length} valid token(s)): a holder of a token can read Ocean through your tunnel; \`ocean mcp remote off\` stops it`,
+      fixable: false,
+    });
+  if (expired.length)
+    findings.push({
+      code: "REMOTE_TOKEN_EXPIRED",
+      severity: "WARN",
+      message: `${expired.length} remote MCP token(s) expired (${expired.map((token) => token.name).join(", ")}); \`ocean mcp remote token revoke <name>\` removes them`,
+      fixable: false,
+    });
+  for (const file of [remoteConfigFile(), remoteTokensFile()]) {
+    const mode = await stat(file).then(
+      (entry) => entry.mode & 0o777,
+      () => null,
+    );
+    if (mode !== null && process.platform !== "win32" && mode & 0o077)
+      findings.push({
+        code: "REMOTE_FILE_PERMISSIONS",
+        severity: "FAIL",
+        path: file,
+        message: `remote MCP file is readable by other users (mode ${mode.toString(8)}); run chmod 600`,
+        fixable: false,
+      });
+  }
+  return findings;
+}
+
 async function scanWorkspace(
   wrapperManager: WrapperManagerPort,
 ): Promise<Finding[]> {
@@ -817,6 +862,7 @@ async function scanWorkspace(
     ...(await checkProjectCategories()),
     ...(await checkProjectNames()),
     ...(await checkProfileAuthority()),
+    ...(await checkRemoteMcp()),
   ];
 }
 

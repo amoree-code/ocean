@@ -12,6 +12,37 @@ plus a high-entropy-token fallback for unrecognized secrets. This is pattern- an
 entropy-based, best-effort redaction, not a filesystem-level or cryptographic guarantee — a
 credential shaped like ordinary low-entropy text could still slip through.
 
+## Network listeners
+
+Nothing in Ocean listens on the network by default: its MCP server is `stdio`, and the webhook
+gateway binds 127.0.0.1 only, with a token, and only if the owner starts it. The remote MCP
+server (`ocean mcp remote`, [mcp.md](mcp.md#remote-mcp-the-phone-and-claude-code-cloud-sessions))
+is the one deliberate loosening of that rule, so that a phone or a cloud session can reach Ocean's
+memory. It is opt-in at four points (`ocean mcp remote on`, a token, `serve`, and a tunnel the
+owner runs), and what it exposes is bounded:
+
+- **Binding.** Loopback only, enforced in code. Reaching it from claude.ai needs a tunnel the owner
+  chooses; the tunnel, not Ocean, is then what faces the internet, and the token is the only thing
+  between the internet and the memory it can read.
+- **Authentication.** A bearer token per client, shown once and stored only as a SHA-256 hash in
+  an owner-only file, compared in constant time, 90 days by default. Claude stores the header
+  value you give the connector and sends it on every call; treat that as the token's second home.
+  There is no OAuth and no query-string token. A browser `Origin` header is refused.
+- **Scope.** A `read` token sees nine read tools; a `propose` token adds `memory_propose`, which
+  can only queue a candidate for review. No write, delete, session, handoff, status or doctor tool
+  is reachable, and a caller cannot choose a folder or a filing target.
+- **Content out.** Results and errors pass through `redactKnownSecrets` (secret shapes and the
+  home path). It is pattern-based; a secret in an unknown shape, or sensitive prose, in an indexed
+  record is not caught. Records are exposed as the brain index holds them, `02-personal/`
+  included.
+- **Audit.** The call ledger records `{ts, client, tool, ok}` only, never a question or a result.
+- **Off.** `ocean mcp remote off` refuses the next request (the setting is read per request),
+  `--revoke-all` also deletes every token, and `ocean doctor` warns while it is on.
+
+What it does not defend against: the owner's Mac being asleep or offline (the connector then
+fails), a token leaking from claude.ai or from the owner's clipboard (revoke it), and the tunnel
+provider seeing the traffic.
+
 ## Public engine / private workspace boundary
 
 This repository contains no user data. All user and technical state lives in a private
