@@ -7,9 +7,11 @@ import {
   clientFindings,
   clientLiveFindings,
 } from "../../../application/clients/clients.js";
+import { readClientStatus } from "../../../application/clients/connect.js";
 import { desktopWatcherFindings } from "../../../application/clients/desktop-watcher.js";
 import { hookTrustFindings } from "../../../application/clients/hook-trust.js";
 import { nativeFindings } from "../../../application/clients/native.js";
+import { silentClientFindings } from "../../../application/clients/status.js";
 import { defaultWrapperManager } from "../../../composition/runtime.js";
 import { browserFindings } from "../browser-findings.js";
 import { runConnectorsCommand } from "../connectors-command.js";
@@ -62,6 +64,7 @@ export async function commandDoctor(): Promise<void> {
   report.findings.push(
     ...(await clientFindings()),
     ...(await clientLiveFindings()),
+    ...silentClientFindings(await readClientStatus()),
     ...(await desktopWatcherFindings()),
     ...(await clientDetectFindings()),
     ...(await nativeFindings()),

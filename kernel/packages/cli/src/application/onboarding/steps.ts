@@ -1,14 +1,28 @@
 import { writeFile } from "node:fs/promises";
 import { syncCoreSkills } from "@ocean/connect/skills/core-skill-sync.js";
 import { copyClientSkills } from "@ocean/connect/skills/skill-hub.js";
+import { PROJECT_CATEGORIES } from "@ocean/core/domain/context/project-id.js";
 import type { ProviderRecord } from "@ocean/core/domain/providers/provider.js";
+import {
+  type ClaudeAccount,
+  claudeAccounts,
+  setAccountLabel,
+} from "@ocean/core/shared/claude-accounts.js";
 import { oceanPath, PERSONAL_DIR } from "@ocean/core/shared/paths.js";
+import {
+  linkNewProject,
+  linkProjectAlias,
+} from "@ocean/core/shared/project-register.js";
 import {
   ONBOARDING_QUESTIONS,
   type OnboardingAnswers,
   onboard,
 } from "@ocean/services/day/onboarding.js";
 import { connectObsidianVault } from "@ocean/services/integrations/obsidian/vault-discovery.js";
+import {
+  type NameWarning,
+  projectDoctor,
+} from "@ocean/services/projects/project-doctor.js";
 import {
   CHAT_PLUGIN_STEPS,
   CHAT_SKILL_ZIP,
@@ -22,7 +36,7 @@ import type { HookPlan } from "../clients/hooks.js";
 import type { NativePlan } from "../clients/native.js";
 
 // Bump when a step is added; completed steps stay completed, only new ids run.
-export const ONBOARDING_VERSION = 5;
+export const ONBOARDING_VERSION = 6;
 
 export type OnboardingIO = {
   interactive: boolean;
@@ -83,11 +97,29 @@ type OnboardingChatPlugin = {
   open(): ChatPluginOpen;
 };
 
+// What the projects step reads and writes (T-367); the real ones unless a test passes its own.
+type OnboardingProjects = {
+  accounts(): Promise<{ accounts: ClaudeAccount[]; active?: ClaudeAccount }>;
+  labelAccount(account: ClaudeAccount, label: string): Promise<void>;
+  warnings(): Promise<NameWarning[]>;
+  link(
+    name: string,
+    id: string,
+    account?: ClaudeAccount,
+  ): Promise<{ conflict?: string }>;
+  linkNew(
+    name: string,
+    category: string,
+    account?: ClaudeAccount,
+  ): Promise<unknown>;
+};
+
 export type StepDependencies = {
   setup(): Promise<void>;
   wrappers: OnboardingWrappers;
   clients: OnboardingClients;
   chatPlugin?: OnboardingChatPlugin;
+  projects?: OnboardingProjects;
 };
 
 async function yes(io: OnboardingIO, question: string): Promise<boolean> {
@@ -309,6 +341,120 @@ function connectStep(clients: OnboardingClients): OnboardingStep {
 // Claude chat (Desktop, claude.ai, phone) runs no hooks and drops MCP instructions, so Ocean's
 // rule reaches it as a skill uploaded to the account (T-328). Uploading has no API: the one step
 // left to the owner is an upload and a few clicks, set up here.
+const realProjects: OnboardingProjects = {
+  accounts: () => claudeAccounts(),
+  labelAccount: (account, label) => setAccountLabel(account, label),
+  warnings: () => projectDoctor(),
+  link: (name, id, account) => linkProjectAlias(name, id, account),
+  linkNew: (name, category, account) => linkNewProject(name, category, account),
+};
+
+const accountShort = (account: ClaudeAccount) =>
+  `${account.id.slice(0, 8)} (org ${account.org.slice(0, 8)})`;
+
+// T-367 P4: name the Claude accounts signed in here, then link each Claude project Ocean has
+// no project for. Folder links need nothing from this step: they live in the registry on this
+// Mac and every account sees them. Non-interactive runs only print the fixes.
+function projectsStep(
+  projects: OnboardingProjects = realProjects,
+): OnboardingStep {
+  const unlinked = async () =>
+    (await projects.warnings()).filter(
+      (warning) => warning.code === "UNLINKED_CLAUDE_PROJECT",
+    );
+  return {
+    id: "projects",
+    title:
+      "Projects (which Claude account and which Ocean project each Claude project belongs to)",
+    optional: false,
+    async reopen() {
+      const open = await unlinked();
+      return open.length
+        ? `${open.length} Claude project(s) are linked to no Ocean project`
+        : null;
+    },
+    async run(io) {
+      const view = await projects.accounts();
+      if (!view.accounts.length)
+        io.say("  No Claude Desktop account found; folder links need none.");
+      for (const account of view.accounts) {
+        io.say(
+          `  Claude account ${accountShort(account)}  ${account.label ?? "(no label)"}${account.active ? "  ← signed in now" : ""}`,
+        );
+        if (account.label || !io.interactive) continue;
+        const label = (
+          await io.ask(
+            "    Name this account (personal, org; blank to skip): ",
+            "",
+          )
+        ).trim();
+        if (label)
+          await projects.labelAccount(account, label).catch((error) => {
+            io.say(
+              `    ${error instanceof Error ? error.message : String(error)}`,
+            );
+          });
+      }
+      const open = await unlinked();
+      if (!open.length) {
+        io.say("  Every Claude project is linked to an Ocean project.");
+        return "done";
+      }
+      io.say(
+        `  ${open.length} Claude project(s) are linked to no Ocean project:`,
+      );
+      if (!io.interactive) {
+        for (const warning of open)
+          io.say(`    ${warning.subject}: ${warning.fix}`);
+        io.say("  Run: ocean onboard --reset projects");
+        return "skipped";
+      }
+      let left = 0;
+      for (const warning of open) {
+        const answer = (
+          await io.ask(
+            `    "${warning.subject}": an Ocean project id to link it to, "new" to make one, blank to skip: `,
+            "",
+          )
+        ).trim();
+        if (!answer) {
+          left += 1;
+          continue;
+        }
+        try {
+          if (answer === "new") {
+            const category = (
+              await io.ask(
+                `    Category (${PROJECT_CATEGORIES.join("/")}): `,
+                "",
+              )
+            ).trim();
+            await projects.linkNew(warning.subject, category, view.active);
+          } else {
+            const result = await projects.link(
+              warning.subject,
+              answer,
+              view.active,
+            );
+            if (result.conflict) {
+              io.say(`    already belongs to project ${result.conflict}`);
+              left += 1;
+              continue;
+            }
+          }
+          io.say("    linked.");
+        } catch (error) {
+          io.say(
+            `    ${error instanceof Error ? error.message : String(error)}`,
+          );
+          left += 1;
+        }
+      }
+      return left ? "skipped" : "done";
+    },
+  };
+}
+
 function chatPluginStep(
   chat: OnboardingChatPlugin = {
     added: () => chatPluginAdded(),
@@ -484,6 +630,7 @@ export function buildSteps(deps: StepDependencies): OnboardingStep[] {
     },
     connectStep(deps.clients),
     chatPluginStep(deps.chatPlugin),
+    projectsStep(deps.projects),
     guided("auth", "Provider authentication", [
       "Run: ocean auth",
       "Credentials stay in the OS keychain or environment, never in files.",

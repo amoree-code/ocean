@@ -357,9 +357,10 @@ export async function relinkClaudeProjects(options: {
           return [];
         }
       })();
-      const candidates = options.from
+      const from = options.from;
+      const candidates = from
         ? records
-            .filter((record) => sameAccount(record.account, options.from!))
+            .filter((record) => sameAccount(record.account, from))
             .map((record) => record.name)
         : aliases.filter(
             (alias) =>

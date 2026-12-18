@@ -4,6 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 import { onboardingStatePath } from "../dist/application/onboarding/state.js";
+import { buildSteps } from "../dist/application/onboarding/steps.js";
 import {
   onboard,
   onboardStatus,
@@ -481,4 +482,98 @@ test("connect offers the client detector on its own yes, in the apply's batch", 
   await headless.step.run(fakeIO(false).io);
   assert.deepEqual(headless.calls.applyDetector, []);
   assert.match(DETECTOR_QUESTION, /nothing is edited without your yes/);
+});
+
+// T-367 P4: the projects step names the accounts and links the Claude projects Ocean has none for.
+function projectsDeps(overrides = {}) {
+  const calls = [];
+  const account = { id: "aaaaaaaa-0000", org: "bbbbbbbb-0000", active: true };
+  return {
+    calls,
+    projects: {
+      accounts: async () => ({ accounts: [account], active: account }),
+      labelAccount: async (each, label) =>
+        calls.push(["label", each.id, label]),
+      warnings: async () => [
+        {
+          code: "UNLINKED_CLAUDE_PROJECT",
+          subject: "Shop Chat",
+          message: "m",
+          fix: 'ocean project link "Shop Chat" <id>',
+        },
+        { code: "NAME_TYPO", subject: "x", message: "m", fix: "f" },
+      ],
+      link: async (name, id, active) => {
+        calls.push(["link", name, id, active?.id]);
+        return {};
+      },
+      linkNew: async (name, category, active) =>
+        calls.push(["new", name, category, active?.id]),
+      ...overrides,
+    },
+  };
+}
+
+const projectsStep = (deps) =>
+  buildSteps({
+    setup: async () => {},
+    wrappers: {},
+    clients: {},
+    ...deps,
+  }).find((step) => step.id === "projects");
+
+test("projects step labels the account and links an unlinked Claude project to the active account", async () => {
+  const { calls, projects } = projectsDeps();
+  const run = fakeIO(true, ["org", "shop"]);
+  assert.equal(await projectsStep({ projects }).run(run.io), "done");
+  assert.deepEqual(calls, [
+    ["label", "aaaaaaaa-0000", "org"],
+    ["link", "Shop Chat", "shop", "aaaaaaaa-0000"],
+  ]);
+});
+
+test("projects step can create a project, and leaves a skipped or conflicting name for later", async () => {
+  const made = projectsDeps();
+  assert.equal(
+    await projectsStep({ projects: made.projects }).run(
+      fakeIO(true, ["", "new", "personal"]).io,
+    ),
+    "done",
+  );
+  assert.deepEqual(made.calls, [
+    ["new", "Shop Chat", "personal", "aaaaaaaa-0000"],
+  ]);
+  assert.equal(
+    await projectsStep(projectsDeps()).run(fakeIO(true, ["", ""]).io),
+    "skipped",
+  );
+  const clash = projectsDeps({ link: async () => ({ conflict: "other" }) });
+  const run = fakeIO(true, ["", "shop"]);
+  assert.equal(
+    await projectsStep({ projects: clash.projects }).run(run.io),
+    "skipped",
+  );
+  assert.match(run.lines.join("\n"), /already belongs to project other/);
+});
+
+test("projects step prints the fixes without a terminal and changes nothing", async () => {
+  const { calls, projects } = projectsDeps();
+  const run = fakeIO(false);
+  assert.equal(await projectsStep({ projects }).run(run.io), "skipped");
+  assert.deepEqual(calls, []);
+  assert.match(run.lines.join("\n"), /ocean project link "Shop Chat"/);
+});
+
+test("projects step is done at once when nothing is unlinked, and reopens when something is", async () => {
+  const clean = projectsDeps({
+    accounts: async () => ({ accounts: [] }),
+    warnings: async () => [],
+  });
+  const step = projectsStep({ projects: clean.projects });
+  assert.equal(await step.run(fakeIO(false).io), "done");
+  assert.equal(await step.reopen(), null);
+  assert.match(
+    await projectsStep(projectsDeps()).reopen(),
+    /1 Claude project\(s\)/,
+  );
 });
