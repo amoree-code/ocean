@@ -650,7 +650,7 @@ flowchart TB
 | No stored credentials | Each client keeps its own login; Ocean never sees it |
 | Owner-only machine state | `bridge/` is created with owner-only permissions |
 | Redaction | Summaries, promoted results and handoffs are scrubbed of secret shapes and home paths |
-| No network by default | MCP is `stdio`; the webhook gateway listens on 127.0.0.1 only, with a token, and only if you start it |
+| No network by default | MCP is `stdio`; the webhook gateway and the opt-in remote MCP endpoint (`ocean mcp remote`, for a phone) listen on 127.0.0.1 only, with tokens, and only if you start them |
 | Content-free logs | MCP calls record time, client, tool and outcome — never the content |
 | Release gates | The npm tarball and the source export refuse workspace folders, credentials, local config and anything the privacy scan flags (home paths, e-mail addresses, credential shapes) |
 | Reversible changes | Client wiring is journaled; `ocean clients restore` and `ocean uninstall` put everything back |

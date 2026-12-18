@@ -254,7 +254,9 @@ privacy scan flags (home paths, e-mail addresses, credential shapes). The source
 - Text Ocean keeps from a session — summaries, promoted results, handoffs — passes through
   redaction of secret shapes and your home-directory paths first.
 - The MCP server is local `stdio` only; nothing listens on the network unless you start
-  `ocean service webhook` (127.0.0.1, token required).
+  `ocean service webhook` (127.0.0.1, token required) or the opt-in remote MCP endpoint for a
+  phone (`ocean mcp remote`, loopback behind your own tunnel, hashed per-client tokens,
+  read-only plus review-only proposals).
 
 See [Security](docs/security.md) for the workspace boundary and access control.
 

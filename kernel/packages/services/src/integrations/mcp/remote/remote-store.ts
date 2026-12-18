@@ -8,9 +8,9 @@ import { oceanPath, SYSTEM_DIR } from "@ocean/core/shared/paths.js";
 // (off until the owner turns it on; read on every request, so `off` is instant). The token store
 // keeps a SHA-256 hash per token, never the token: it is shown once, when it is created.
 
-export const REMOTE_DEFAULT_PORT = 8765;
+const REMOTE_DEFAULT_PORT = 8765;
 export const TOKEN_DEFAULT_DAYS = 90;
-export const TOKEN_MAX_DAYS = 365;
+const TOKEN_MAX_DAYS = 365;
 const DAY_MS = 86_400_000;
 
 export type RemoteScope = "read" | "propose";
@@ -99,7 +99,7 @@ async function mutateTokens<T>(
   });
 }
 
-export function hashToken(token: string): string {
+function hashToken(token: string): string {
   return createHash("sha256").update(token).digest("hex");
 }
 

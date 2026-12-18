@@ -406,7 +406,7 @@ what the user asks for explicitly ("remember this", "forget that").
 | Hooks, no transcript | Gemini CLI, Qwen Code, Cursor agent | session-start hook | no; the session is recorded from metadata | start is in code; saving depends on the model calling `memory_propose` |
 | Plugin | OpenCode | plugin adds the start line | no session-end event | start is in code; saving depends on the model |
 | Watcher | Claude Desktop chat (macOS) | the uploaded `ocean-memory` skill, the authority line on the first memory result, and tool descriptions | after a conversation is quiet for 10 minutes, read from the app's local store | automatic, best effort: the store's format is undocumented; every fact reviewed |
-| MCP only | any other MCP client, claude.ai on the web or phone | `instructions` and tool descriptions | no (an export can be read by hand, below) | best effort: the model decides; some hosts drop `instructions`, so the tool descriptions carry the same rule |
+| MCP only | any other MCP client, claude.ai on the web or phone (with the remote endpoint above, if the owner runs it) | `instructions` and tool descriptions | no (an export can be read by hand, below) | best effort: the model decides; some hosts drop `instructions`, so the tool descriptions carry the same rule |
 
 **Claude chat** (Desktop, claude.ai, phone) runs on Anthropic's servers. It gets Ocean's tools
 from the MCP entry Ocean writes, but it drops the server's `instructions`, runs no hooks, and its
@@ -511,6 +511,62 @@ answers with the old release. Each call-ledger row records the release that answ
 `ocean doctor` reports `RUNNING_STALE` for a client whose newest call in the last 7 days came from
 an older release ("restart <client>"). `ocean_status` reports `version` (what this process runs),
 `installed` and `restartNeeded`.
+
+## Remote MCP: the phone and Claude Code cloud sessions
+
+Claude chat on a phone and a Claude Code cloud session run on Anthropic's servers, with no
+`~/.claude`, no hooks and no local stdio server, so they cannot start `ocean mcp serve`. A
+claude.ai **custom connector** can reach a URL instead. `ocean mcp remote` serves a small,
+read-only part of Ocean at that URL. It is off by default and has no effect until the owner turns
+every one of these on: `ocean mcp remote on`, a token, `ocean mcp remote serve`, and a tunnel.
+
+```sh
+ocean mcp remote token create --name phone            # shown once; only its hash is stored
+ocean mcp remote on
+ocean mcp remote serve                                # foreground; 127.0.0.1:8765/mcp
+# start your tunnel to http://127.0.0.1:8765 (Cloudflare Tunnel, Tailscale Funnel, ...)
+```
+
+Then in claude.ai: Customize → Connectors → Add custom connector, the tunnel URL ending in
+`/mcp`, and a request header `Authorization: Bearer <token>`. claude.ai accepts OAuth, a static
+header or no authentication on a custom connector, and its cloud (not the phone) makes the
+connection, so the URL must be reachable from the public internet: a tailnet-only address does
+not work. Ocean ships no tunnel and does not implement OAuth. A cloud Claude Code session gets the
+connector from the account when it is enabled for that environment.
+
+| Command | Effect |
+| ------- | ------ |
+| `ocean mcp remote status [--json]` | on or off, the port, each token's name, scope and expiry (never a token) |
+| `ocean mcp remote on` / `off [--revoke-all]` | the kill switch: the running server reads the setting on every request, so `off` refuses the very next one (503); `--revoke-all` also deletes every token |
+| `ocean mcp remote token create --name <n> [--scope read\|propose] [--days <n>]` | a token (`ocr_…`), 90 days by default and 365 at most; `list`, `revoke <name>` |
+| `ocean mcp remote serve [--port <n>]` | the server, in the foreground; Ctrl-C stops it |
+
+**What a caller gets.** A `read` token lists and calls `brain_search`, `brain_read`,
+`brain_neighbors`, `ocean_context`, `ocean_policy`, `ocean_tasks_list`, `ocean_task_get`,
+`ocean_projects_list` and `ocean_ping`. A `propose` token adds `memory_propose`, which only queues a
+candidate for `ocean memory review`: it takes `content`, `reason` and `contradicts`, is recorded as
+`origin: inferred` from `remote/<token name>`, and refuses `project`, `kind`, `target` and `name`,
+so nothing is ever filed, registered or written into a record without review. Every other tool
+(writes, deletes, `ocean_call`, `ocean_tools`, sessions, handoffs, people, status, doctor) is not
+listed and is refused if called. A caller never chooses a folder: `cwd` is dropped and every tool
+sees the workspace. `ocean_tasks_list` with `state: "active"` answers "what is my active task?".
+
+**Controls.** Listening on loopback only (a non-loopback host is refused in code). Requests are
+`POST /mcp` with a JSON message, one per request; a browser `Origin` header, a query string, a
+batch or a body over 256 KB is refused. The token is compared by hash in constant time; a wrong
+token is 401, and more than 30 bad tokens a minute get 429 without hashing (a valid token is never
+throttled). Every result and error passes through `redactKnownSecrets`: secret shapes and the
+home path are replaced, but not the high-entropy guess that `redactSecrets` adds, which would
+mangle long record paths. It is pattern-based and best effort. The call ledger
+(`bridge/state/mcp/calls.jsonl`) records `{ts, client, tool, ok}` with `client` `remote/<token
+name>`, taken from the token and so authenticated rather than self-reported; failed sign-ins are
+one `remote/unauthenticated` line a minute. `ocean doctor` reports `REMOTE_MCP_ON`,
+`REMOTE_TOKEN_EXPIRED` and, as a failure, a config or token file readable by other users. Files:
+`bridge/config/mcp-remote.json` and `bridge/state/mcp/remote-tokens.json`, both 0600. The records a
+`read` token can search are the ones the brain index holds, including `02-personal/`.
+
+The server holds no session state: each request is answered alone as JSON, so there is no
+stream, no `Mcp-Session-Id` and no resource or prompt surface.
 
 ## One endpoint for every server: the MCP gateway
 

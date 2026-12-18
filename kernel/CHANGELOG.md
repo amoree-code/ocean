@@ -7,6 +7,8 @@ with `!` (`feat!: …`). Each push to `main` releases what is under Unreleased (
 
 ## Unreleased
 
+- feat(mcp): `ocean mcp remote` serves a read-only Ocean MCP endpoint (streamable HTTP on 127.0.0.1, off by default, hashed per-client tokens, read tools plus review-only `memory_propose`, redacted output, content-free call log, instant `off`) so a claude.ai chat on a phone and Claude Code cloud sessions can reach Ocean through a connector and a tunnel you run; `ocean doctor` warns while it is on
+
 ## 3.19.1 (2026-12-18)
 
 - docs(readme): the root README is one self-contained page: the violet Ocean icon, a without/with Ocean comparison and the philosophy up top, install first with checkpoints, and Mermaid diagrams, checklists and tables for every feature (#461)
