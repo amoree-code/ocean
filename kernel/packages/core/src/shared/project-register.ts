@@ -885,6 +885,8 @@ export async function setProjectGoal(
   text: string,
 ): Promise<{ id: string; goal: string }> {
   const goal = text.replace(/\s+/g, " ").trim();
+  if (hasControlCharacters(goal))
+    throw new Error("a goal cannot hold control characters");
   if (goal.length > MAX_PROJECT_GOAL_CHARS)
     throw new Error(
       `a goal is at most ${MAX_PROJECT_GOAL_CHARS} characters (got ${goal.length})`,

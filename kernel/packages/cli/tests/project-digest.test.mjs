@@ -114,6 +114,10 @@ test("setProjectGoal writes, bounds and clears the goal; other fields stay", asy
       setProjectGoal("alpha", "x".repeat(401)),
       /at most 400/,
     );
+    await assert.rejects(
+      setProjectGoal("alpha", "bad\u0000goal"),
+      /control characters/,
+    );
     await assert.rejects(setProjectGoal("nope", "x"), /No project\.json/);
     await setProjectGoal("alpha", "");
     assert.equal(JSON.parse(await readFile(file, "utf8")).goal, undefined);
