@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, utimes, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
@@ -122,4 +122,34 @@ test("setProjectGoal writes, bounds and clears the goal; other fields stay", asy
     await setProjectGoal("alpha", "");
     assert.equal(JSON.parse(await readFile(file, "utf8")).goal, undefined);
   });
+});
+
+test("record dates are the owner's local day, not UTC", async () => {
+  const saved = process.env.TZ;
+  process.env.TZ = "Asia/Baghdad";
+  try {
+    await withRoot(async (root) => {
+      await seed(root, { memory: { late: "# Late record\n" } });
+      // 22:30 UTC is 01:30 the next day in Baghdad (UTC+3).
+      const when = new Date("2026-12-18T22:30:00Z");
+      await utimes(
+        path.join(
+          root,
+          "04-projects",
+          "personal",
+          "alpha",
+          "memory",
+          "late.md",
+        ),
+        when,
+        when,
+      );
+      const text = await projectDigest("alpha");
+      assert.match(text, /newest 2026-12-19/);
+      assert.match(text, /- late \(2026-12-19\)/);
+    });
+  } finally {
+    if (saved === undefined) delete process.env.TZ;
+    else process.env.TZ = saved;
+  }
 });

@@ -877,8 +877,6 @@ export async function moveProject(
   });
 }
 
-// Renames a project folder (fixes a wrong auto-registered id). Refused while the project has
-// tasks: their records carry the project id, and rewriting them belongs to phase 3.
 // Writes (or, with an empty text, clears) the project's goal; returns what is now stored.
 export async function setProjectGoal(
   id: string,
@@ -900,6 +898,8 @@ export async function setProjectGoal(
   });
 }
 
+// Renames a project folder (fixes a wrong auto-registered id). Refused while the project has
+// tasks: their records carry the project id, and rewriting them belongs to phase 3.
 export async function renameProject(
   from: string,
   to: string,

@@ -242,7 +242,10 @@ export async function commandProject(): Promise<void> {
         console.log(manifest ? projectGoal(manifest) || "(no goal set)" : "");
       } else {
         const text = words.join(" ");
-        const result = await setProjectGoal(id, text === "--clear" ? "" : text);
+        const result = await setProjectGoal(
+          id,
+          words[0] === "--clear" ? "" : text,
+        );
         console.log(
           result.goal ? `${id}: ${result.goal}` : `${id}: goal cleared`,
         );

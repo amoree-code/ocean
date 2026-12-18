@@ -1,4 +1,4 @@
-import { readdir, readFile, stat } from "node:fs/promises";
+import { open, readdir, stat } from "node:fs/promises";
 import path from "node:path";
 import { parseFrontmatter, truncateUtf8 } from "@ocean/core/shared/fs-utils.js";
 import { oceanPath, projectDir } from "@ocean/core/shared/paths.js";
@@ -37,6 +37,20 @@ const clip = (text: string) => {
 // is named by its frontmatter `description`, else its first heading, else its file name.
 type MemoryRecord = { file: string; title: string; mtimeMs: number };
 
+// Only the head of a record is read: its frontmatter and first heading name it, and a memory
+// folder can hold hundreds of records.
+const HEAD_BYTES = 4_096;
+async function readHead(file: string): Promise<string> {
+  const handle = await open(file, "r");
+  try {
+    const buffer = Buffer.alloc(HEAD_BYTES);
+    const { bytesRead } = await handle.read(buffer, 0, HEAD_BYTES, 0);
+    return buffer.subarray(0, bytesRead).toString("utf8");
+  } finally {
+    await handle.close();
+  }
+}
+
 async function memoryRecords(dir: string): Promise<MemoryRecord[]> {
   const folder = path.join(dir, "memory");
   const names = (await readdir(folder).catch(() => [])).filter((name) =>
@@ -46,10 +60,7 @@ async function memoryRecords(dir: string): Promise<MemoryRecord[]> {
     names.map(async (name): Promise<MemoryRecord | null> => {
       try {
         const file = path.join(folder, name);
-        const [text, info] = await Promise.all([
-          readFile(file, "utf8"),
-          stat(file),
-        ]);
+        const [text, info] = await Promise.all([readHead(file), stat(file)]);
         const fields = parseFrontmatter(text);
         const heading = /^# (.+)$/m.exec(withoutFrontmatter(text))?.[1];
         const base = name.replace(/\.md$/, "");
@@ -68,7 +79,13 @@ async function memoryRecords(dir: string): Promise<MemoryRecord[]> {
     .sort((a, b) => b.mtimeMs - a.mtimeMs || a.file.localeCompare(b.file));
 }
 
-const day = (ms: number) => new Date(ms).toISOString().slice(0, 10);
+// The owner's calendar day (this machine's time zone), not UTC: a record changed at 01:00 local
+// time must not read as the day before.
+const day = (ms: number) => {
+  const date = new Date(ms);
+  const pad = (value: number) => String(value).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+};
 
 // null when there is nothing to say. Never throws: a chat keeps its bootstrap whatever state the
 // workspace is in.
