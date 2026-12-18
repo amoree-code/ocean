@@ -1,4 +1,4 @@
-import type { ClientPlan } from "./clients.js";
+import type { ClientFinding, ClientPlan } from "./clients.js";
 import type { DesktopWatcherPlan } from "./desktop-watcher.js";
 import type { HookPlan } from "./hooks.js";
 import type { NativePlan } from "./native.js";
@@ -275,4 +275,24 @@ export function formatClientStatus(
     `${report.summary.working} of ${report.summary.installed} installed clients fully working (connected, triggered, captured). Window: ${report.window.days} days.`,
   );
   return lines.join("\n");
+}
+
+// Doctor's view of the "connected but silent" clients (T-367 P4): the `ocean` entry is in place,
+// yet the client has made no Ocean call in the window, so nothing it does reaches Ocean. A
+// warning, never a failure: a client simply not opened this week is not broken.
+export function silentClientFindings(
+  report: ClientStatusReport,
+): ClientFinding[] {
+  const silent = report.clients.filter(
+    (row) => row.connected === "yes" && row.recentCalls === 0,
+  );
+  if (!silent.length) return [];
+  return [
+    {
+      code: "CLIENT_SILENT",
+      severity: "WARN",
+      message: `${silent.length} connected client(s) made no Ocean call in ${report.window.days} days: ${silent.map((row) => row.client).join(", ")}. Open a new session in one and ask about your work; \`ocean clients status\` shows each, \`ocean clients verify <id>\` checks one`,
+      fixable: false,
+    },
+  ];
 }

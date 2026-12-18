@@ -42,17 +42,22 @@ import {
   hasControlCharacters,
   listProjectManifests,
   MAX_PROJECT_ALIASES,
+  MAX_PROJECT_GOAL_CHARS,
   matchProject,
   newManifest,
   type ProjectManifest,
   portablePath,
   projectAliases,
   projectCategory,
+  projectLinkRecords,
   projectSlug,
   projectsRoot,
+  readProjectManifest,
   suggestProjects,
+  upsertProjectLink,
   writeManifest,
 } from "./project-manifest.js";
+import { normalizeName } from "./project-names.js";
 import {
   type ProjectResolution,
   resolveProject,
@@ -247,6 +252,8 @@ export type LinkResult = {
   added: boolean;
   // Set when the name already belongs to another project: nothing is written.
   conflict?: string;
+  // The account the link was recorded on (T-367), when the caller knew it.
+  account?: { label?: string; org: string; id: string };
 };
 
 // `ocean project link "<name>" <id>` (T-332): the name becomes an alias of the project, so every
@@ -254,6 +261,7 @@ export type LinkResult = {
 export async function linkProjectAlias(
   name: string,
   id: string,
+  account?: { label?: string; org: string; id: string },
 ): Promise<LinkResult> {
   const alias = name.trim();
   if (!alias) throw new Error("a name to link is required");
@@ -267,14 +275,30 @@ export async function linkProjectAlias(
     if (owner && owner !== id)
       return { id, alias, added: false, conflict: owner };
     const aliases = projectAliases(manifest);
-    if (aliases.some((known) => known.toLowerCase() === alias.toLowerCase()))
-      return { id, alias, added: false };
-    if (aliases.length >= MAX_PROJECT_ALIASES)
+    const known = aliases.some(
+      (each) => each.toLowerCase() === alias.toLowerCase(),
+    );
+    if (!known && aliases.length >= MAX_PROJECT_ALIASES)
       throw new Error(
         `project '${id}' already has ${MAX_PROJECT_ALIASES} aliases`,
       );
-    await writeManifest({ ...manifest, aliases: [...aliases, alias] });
-    return { id, alias, added: true };
+    // The record of where the link was made (T-367). Without a known account nothing is
+    // recorded: the alias alone reads as "account unknown".
+    const links = account
+      ? upsertProjectLink(manifest, {
+          kind: "claude-project",
+          name: alias,
+          account,
+          seenAt: new Date().toISOString(),
+        })
+      : manifest.links;
+    if (known && !account) return { id, alias, added: false };
+    await writeManifest({
+      ...manifest,
+      ...(known ? {} : { aliases: [...aliases, alias] }),
+      ...(links !== undefined ? { links } : {}),
+    });
+    return { id, alias, added: !known, ...(account ? { account } : {}) };
   });
 }
 
@@ -284,13 +308,164 @@ export async function linkProjectAlias(
 export async function linkNewProject(
   name: string,
   category: string,
+  account?: { label?: string; org: string; id: string },
 ): Promise<LinkResult & { created: boolean }> {
   const known = matchProject(await listProjectManifests(), name);
   if (known)
     return { id: known, alias: name.trim(), added: false, created: false };
   const id = projectSlug(name);
   const project = await createProject(id, category, name.trim());
-  return { ...(await linkProjectAlias(name, id)), created: project.created };
+  return {
+    ...(await linkProjectAlias(name, id, account)),
+    created: project.created,
+  };
+}
+
+type AccountRef = { label?: string; org: string; id: string };
+
+export type RelinkPlan = {
+  project: string;
+  name: string;
+  // The account the link came from; absent for an old alias no account was recorded for.
+  from?: string;
+};
+
+const sameAccount = (
+  a: { org?: string; id?: string } | undefined,
+  b: { org: string; id: string },
+) => a?.org === b.org && a?.id === b.id;
+
+// `ocean project relink` (T-367, P3): the Claude project links made on account `from` (or, with
+// `from` undefined, the old aliases that are Claude project names and no account was recorded
+// for) are copied to account `to`, marked unconfirmed until a scan on `to` lists the name. Only
+// the copy is written, never a deletion: the links on the old account stay. `write` false only
+// plans. A link `to` already has is left alone.
+export async function relinkClaudeProjects(options: {
+  from?: { org: string; id: string };
+  to: AccountRef;
+  // Names that are known Claude projects, for the aliases that carry no account.
+  claudeNames?: string[];
+  write: boolean;
+}): Promise<RelinkPlan[]> {
+  const run = async (): Promise<RelinkPlan[]> => {
+    const known = new Set((options.claudeNames ?? []).map(normalizeName));
+    const plan: RelinkPlan[] = [];
+    for (const manifest of await listProjectManifests()) {
+      const records = projectLinkRecords(manifest);
+      const aliases = (() => {
+        try {
+          return projectAliases(manifest);
+        } catch {
+          return [];
+        }
+      })();
+      const from = options.from;
+      const candidates = from
+        ? records
+            .filter((record) => sameAccount(record.account, from))
+            .map((record) => record.name)
+        : aliases.filter(
+            (alias) =>
+              known.has(normalizeName(alias)) &&
+              !records.some(
+                (record) => normalizeName(record.name) === normalizeName(alias),
+              ),
+          );
+      let links = manifest.links;
+      for (const name of candidates) {
+        if (
+          records.some(
+            (record) =>
+              sameAccount(record.account, options.to) &&
+              normalizeName(record.name) === normalizeName(name),
+          )
+        )
+          continue;
+        plan.push({
+          project: manifest.id,
+          name,
+          ...(options.from ? { from: options.from.id } : {}),
+        });
+        links = upsertProjectLink(
+          { links },
+          {
+            kind: "claude-project",
+            name,
+            account: options.to,
+            unconfirmed: true,
+          },
+        );
+      }
+      if (options.write && links !== manifest.links)
+        await writeManifest({ ...manifest, links });
+    }
+    return plan;
+  };
+  return options.write ? withProjectsLock(run) : run();
+}
+
+// A Claude Desktop scan on account `account` listed `names`: a link recorded for it is confirmed
+// (seenAt now, no longer unconfirmed), and a name a project answers to that has no record for
+// this account yet gets one, since seeing it there is the fact the record states. Returns the
+// projects written. Nothing is rewritten when nothing changed.
+export async function confirmSeenClaudeLinks(
+  names: string[],
+  account: AccountRef,
+): Promise<string[]> {
+  const seen = new Set(names.map(normalizeName));
+  if (!seen.size) return [];
+  return withProjectsLock(async () => {
+    const written: string[] = [];
+    const now = new Date().toISOString();
+    for (const manifest of await listProjectManifests()) {
+      const records = projectLinkRecords(manifest);
+      let links = manifest.links;
+      let changed = false;
+      const here = (name: string) =>
+        records.find(
+          (record) =>
+            sameAccount(record.account, account) &&
+            normalizeName(record.name) === normalizeName(name),
+        );
+      const aliasNames = (() => {
+        try {
+          return projectAliases(manifest);
+        } catch {
+          return [];
+        }
+      })();
+      const wanted = new Map<string, string>();
+      for (const record of records)
+        if (
+          seen.has(normalizeName(record.name)) &&
+          sameAccount(record.account, account)
+        )
+          wanted.set(normalizeName(record.name), record.name);
+      for (const alias of aliasNames)
+        if (seen.has(normalizeName(alias)))
+          wanted.set(normalizeName(alias), alias);
+      for (const name of wanted.values()) {
+        const existing = here(name);
+        // Seen again the same day is not news: one write per project per day at most.
+        if (
+          existing &&
+          !existing.unconfirmed &&
+          existing.seenAt?.slice(0, 10) === now.slice(0, 10)
+        )
+          continue;
+        links = upsertProjectLink(
+          { links },
+          { kind: "claude-project", name, account, seenAt: now },
+        );
+        changed = true;
+      }
+      if (changed) {
+        await writeManifest({ ...manifest, links });
+        written.push(manifest.id);
+      }
+    }
+    return written;
+  });
 }
 
 export type ClaudeProjectLink =
@@ -302,6 +477,7 @@ export type ClaudeProjectLink =
 // name becomes a project of its own, linked to that name.
 export async function linkClaudeProjectName(
   name: string,
+  account?: { label?: string; org: string; id: string },
 ): Promise<ClaudeProjectLink> {
   const manifests = await listProjectManifests();
   const known = matchProject(manifests, name);
@@ -311,7 +487,7 @@ export async function linkClaudeProjectName(
   ];
   if (suggestions.length) return { name, status: "suggested", suggestions };
   const { id } = await registerNamedProject(name, ["claude.ai"]);
-  await linkProjectAlias(name, id);
+  await linkProjectAlias(name, id, account);
   return { name, status: "registered", id };
 }
 
@@ -703,6 +879,27 @@ export async function moveProject(
 
 // Renames a project folder (fixes a wrong auto-registered id). Refused while the project has
 // tasks: their records carry the project id, and rewriting them belongs to phase 3.
+// Writes (or, with an empty text, clears) the project's goal; returns what is now stored.
+export async function setProjectGoal(
+  id: string,
+  text: string,
+): Promise<{ id: string; goal: string }> {
+  const goal = text.replace(/\s+/g, " ").trim();
+  if (hasControlCharacters(goal))
+    throw new Error("a goal cannot hold control characters");
+  if (goal.length > MAX_PROJECT_GOAL_CHARS)
+    throw new Error(
+      `a goal is at most ${MAX_PROJECT_GOAL_CHARS} characters (got ${goal.length})`,
+    );
+  return withProjectsLock(async () => {
+    const manifest = await readProjectManifest(id);
+    if (!manifest) throw new Error(`No project.json for '${id}'`);
+    const { goal: _old, ...rest } = manifest;
+    await writeManifest(goal ? { ...rest, goal } : rest);
+    return { id, goal };
+  });
+}
+
 export async function renameProject(
   from: string,
   to: string,

@@ -3,6 +3,7 @@ import test from "node:test";
 import {
   buildClientStatus,
   formatClientStatus,
+  silentClientFindings,
 } from "../dist/application/clients/status.js";
 
 // Synthetic plans and ledger rows only: shapes mirror what the planners return, values are fake.
@@ -208,4 +209,31 @@ test("uncaptured memory with a wired session end hook is partly captured", () =>
   assert.equal(rowOf(report, "cursor").captured, "partial");
   assert.equal(rowOf(report, "warp").captured, "no");
   assert.ok(rowOf(report, "cursor").notes.includes(reason));
+});
+
+test("doctor warns for a connected client with no Ocean call in the window, and for no other (T-367)", () => {
+  const report = buildClientStatus({
+    ...base,
+    plans: [
+      plan("gemini"),
+      plan("claude-desktop", { nativeMemory: "capture" }),
+      plan("cursor", { status: "change" }),
+    ],
+    calls: [{ ts: daysAgo(1), client: "local-agent-mode-ocean", ok: true }],
+  });
+  const findings = silentClientFindings(report);
+  assert.equal(findings.length, 1);
+  assert.equal(findings[0].code, "CLIENT_SILENT");
+  assert.equal(findings[0].severity, "WARN");
+  assert.match(findings[0].message, /1 connected client\(s\).*: gemini\./);
+  assert.ok(!/claude-desktop|cursor/.test(findings[0].message));
+  assert.deepEqual(
+    silentClientFindings(
+      buildClientStatus({
+        ...base,
+        plans: [plan("cursor", { status: "change" })],
+      }),
+    ),
+    [],
+  );
 });

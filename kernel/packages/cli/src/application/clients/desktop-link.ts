@@ -1,4 +1,5 @@
 import os from "node:os";
+import { claudeAccounts } from "@ocean/core/shared/claude-accounts.js";
 import {
   bindConversation,
   readClaudeConversations,
@@ -66,7 +67,11 @@ export async function linkLatestDesktopChat(options: {
     ...(claudeProject
       ? {
           claudeProject,
-          alias: await linkProjectAlias(claudeProject, options.project),
+          alias: await linkProjectAlias(
+            claudeProject,
+            options.project,
+            (await claudeAccounts()).active,
+          ),
         }
       : {}),
   };

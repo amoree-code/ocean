@@ -56,6 +56,13 @@ export type ProjectManifest = {
   // Other names the project goes by (T-332): Claude project names, old folder ids. Kept as
   // written like tags; read through projectAliases.
   aliases?: unknown;
+  // Where the project is linked in the cloud, with the Claude account each link came from
+  // (T-367). Entries are kept as written like aliases (a writer preserves fields it does not
+  // know); read through projectLinkRecords. `aliases` keep working without a record.
+  links?: unknown;
+  // What the project is for, one short paragraph the owner (or a chat on his word) writes with
+  // `ocean project goal`. Kept as written; read through projectGoal, which bounds it.
+  goal?: unknown;
   // The profiles this project works in (T-338), first one primary for its sessions. Filled
   // from the repository's signals at register and scan time; the owner may edit it. Kept as
   // written like aliases; read through projectProfiles.
@@ -81,6 +88,8 @@ const MAX_PROJECT_FORMER_PATHS = 20;
 export const MAX_PROJECT_ALIASES = 20;
 
 const MAX_PROJECT_PROFILES = 5;
+
+const MAX_PROJECT_LINKS = 40;
 
 const MANIFEST_FILE = "project.json";
 
@@ -210,6 +219,105 @@ export function projectAliases(
   return lineList("aliases", manifest.aliases, MAX_PROJECT_ALIASES, 200);
 }
 
+// One cloud link of a project (T-367): a Claude project by name, the account it was made on
+// (label as the owner named it, the account's org and id), and when it was last seen there.
+// `unconfirmed` marks a link copied to another account that no scan on that account has seen yet.
+export type ProjectLinkRecord = {
+  kind: "claude-project";
+  name: string;
+  account?: { label?: string; org?: string; id?: string };
+  seenAt?: string;
+  unconfirmed?: boolean;
+};
+
+const text = (value: unknown): string | undefined =>
+  typeof value === "string" && value.trim() && !hasControlCharacters(value)
+    ? value.trim()
+    : undefined;
+
+// The valid records, best-effort: a malformed entry is skipped, never fatal, so a typo in
+// `links` cannot unbind the project. Unknown fields of an entry are not returned here; writers
+// edit the raw list (see upsertProjectLink) and keep them.
+export function projectLinkRecords(
+  manifest: Pick<ProjectManifest, "links">,
+): ProjectLinkRecord[] {
+  if (!Array.isArray(manifest.links)) return [];
+  const records: ProjectLinkRecord[] = [];
+  for (const entry of manifest.links.slice(0, MAX_PROJECT_LINKS)) {
+    if (!entry || typeof entry !== "object") continue;
+    const raw = entry as Record<string, unknown>;
+    const name = text(raw.name);
+    if (raw.kind !== "claude-project" || !name) continue;
+    const account =
+      raw.account && typeof raw.account === "object"
+        ? (raw.account as Record<string, unknown>)
+        : {};
+    const label = text(account.label);
+    const org = text(account.org);
+    const id = text(account.id);
+    const seenAt = text(raw.seenAt);
+    records.push({
+      kind: "claude-project",
+      name,
+      ...(label || org || id
+        ? {
+            account: {
+              ...(label ? { label } : {}),
+              ...(org ? { org } : {}),
+              ...(id ? { id } : {}),
+            },
+          }
+        : {}),
+      ...(seenAt ? { seenAt } : {}),
+      ...(raw.unconfirmed === true ? { unconfirmed: true } : {}),
+    });
+  }
+  return records;
+}
+
+// The same link, by name (any case) and account (org and id; a record with no account matches
+// only another with none).
+function sameLink(
+  a: Pick<ProjectLinkRecord, "name" | "account">,
+  b: Pick<ProjectLinkRecord, "name" | "account">,
+): boolean {
+  return (
+    a.name.toLowerCase() === b.name.toLowerCase() &&
+    (a.account?.org ?? "") === (b.account?.org ?? "") &&
+    (a.account?.id ?? "") === (b.account?.id ?? "")
+  );
+}
+
+// The manifest's raw list with `record` added, or its existing entry for the same link updated
+// (seenAt, label, confirmed) with every field this version does not know left as written.
+export function upsertProjectLink(
+  manifest: Pick<ProjectManifest, "links">,
+  record: ProjectLinkRecord,
+): unknown[] {
+  const list = Array.isArray(manifest.links) ? [...manifest.links] : [];
+  const index = list.findIndex((entry) => {
+    const [parsed] = projectLinkRecords({ links: [entry] });
+    return parsed && sameLink(parsed, record);
+  });
+  const { unconfirmed, ...rest } = record;
+  // The entry keeps the spelling it was first linked with.
+  if (index < 0) {
+    if (list.length >= MAX_PROJECT_LINKS)
+      throw new Error(`a project holds at most ${MAX_PROJECT_LINKS} links`);
+    return [...list, record];
+  }
+  const kept: Record<string, unknown> = {
+    ...rest,
+    ...(list[index] as Record<string, unknown>),
+    ...(rest.seenAt ? { seenAt: rest.seenAt } : {}),
+    ...(rest.account ? { account: rest.account } : {}),
+  };
+  if (unconfirmed) kept.unconfirmed = true;
+  else delete kept.unconfirmed;
+  list[index] = kept;
+  return list;
+}
+
 // Read best-effort: a typo here must never unbind the project or break its session start.
 export function projectProfiles(
   manifest: Pick<ProjectManifest, "profiles">,
@@ -270,6 +378,8 @@ function parseManifest(folder: string, raw: string, category?: string) {
       ? { formerPaths: parsed.formerPaths }
       : {}),
     ...(parsed.aliases !== undefined ? { aliases: parsed.aliases } : {}),
+    ...(parsed.links !== undefined ? { links: parsed.links } : {}),
+    ...(parsed.goal !== undefined ? { goal: parsed.goal } : {}),
     ...(parsed.profiles !== undefined ? { profiles: parsed.profiles } : {}),
     ...(category === UNCATEGORIZED
       ? {}
@@ -339,6 +449,18 @@ export async function readProjectManifest(
     if ((error as NodeJS.ErrnoException).code === "ENOENT") return null;
     throw error;
   }
+}
+
+export const MAX_PROJECT_GOAL_CHARS = 400;
+
+// The project's goal as one bounded line, or "" when none is written. Best-effort: a goal of the
+// wrong type never unbinds the project.
+export function projectGoal(manifest: Pick<ProjectManifest, "goal">): string {
+  if (typeof manifest.goal !== "string") return "";
+  return manifest.goal
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, MAX_PROJECT_GOAL_CHARS);
 }
 
 export async function listProjectManifests(): Promise<ProjectManifest[]> {
