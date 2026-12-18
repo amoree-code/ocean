@@ -7,6 +7,8 @@ with `!` (`feat!: …`). Each push to `main` releases what is under Unreleased (
 
 ## Unreleased
 
+## 3.19.1 (2026-12-18)
+
 - docs(readme): the root README is one self-contained page: the violet Ocean icon, a without/with Ocean comparison and the philosophy up top, install first with checkpoints, and Mermaid diagrams, checklists and tables for every feature (#461)
 
 ## 3.19.0 (2026-12-17)
