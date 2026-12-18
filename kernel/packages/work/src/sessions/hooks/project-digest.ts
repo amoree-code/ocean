@@ -68,7 +68,13 @@ async function memoryRecords(dir: string): Promise<MemoryRecord[]> {
     .sort((a, b) => b.mtimeMs - a.mtimeMs || a.file.localeCompare(b.file));
 }
 
-const day = (ms: number) => new Date(ms).toISOString().slice(0, 10);
+// The owner's calendar day (this machine's time zone), not UTC: a record changed at 01:00 local
+// time must not read as the day before.
+const day = (ms: number) => {
+  const date = new Date(ms);
+  const pad = (value: number) => String(value).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+};
 
 // null when there is nothing to say. Never throws: a chat keeps its bootstrap whatever state the
 // workspace is in.
