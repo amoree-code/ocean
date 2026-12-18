@@ -98,6 +98,16 @@ export function redactSecrets(value: string): string {
   return safe.replace(privatePathPattern, "[PRIVATE_PATH]");
 }
 
+// The known credential shapes and the owner's home path, without the high-entropy fallback: for
+// text whose record paths and ids must survive (the remote MCP server), where a long kebab-case
+// path would otherwise read as a random token. Pattern-based, so best effort like the rest.
+export function redactKnownSecrets(value: string): string {
+  let safe = value;
+  for (const pattern of secretPatterns)
+    safe = safe.replace(pattern, "[REDACTED]");
+  return safe.replace(privatePathPattern, "[PRIVATE_PATH]");
+}
+
 export function redactRuntimeText(value: string): string {
   return redactSecrets(value).slice(0, MAX_PAYLOAD);
 }
