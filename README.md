@@ -1,8 +1,7 @@
-<p align="center">
+<div align="center">
   <img alt="Ocean" src="kernel/packages/companion/src-tauri/assets/128x128@2x.png" width="128" height="128">
-</p>
-
-<h1 align="center">Ocean</h1>
+  <h1>Ocean</h1>
+</div>
 
 <p align="center">
   <strong>One workspace. Every AI agent. Nothing explained twice.</strong>
@@ -24,6 +23,36 @@ same memory and the same rules** — stored as plain files on your own machine, 
 client through one runtime, with no hosted service in between.
 
 > The client is the hands. Ocean is the memory and the rules.
+
+---
+
+## Without Ocean vs with Ocean
+
+Every AI client is an island. The more of them you use, the more fragmented your work becomes.
+
+| | 😩 Without Ocean | 🌊 With Ocean |
+| --- | --- | --- |
+| **Memory** | Each client keeps its own; you re-introduce yourself, your stack and your rules in every tool | One memory, searched by every client over MCP |
+| **Switching clients** | Context dies; a task started in one assistant cannot be continued in another | Start in Claude, continue in Codex, review in Gemini — same task file |
+| **Decisions** | Buried in chat logs nobody will reread | Filed as records and lessons, found again by search |
+| **Context size** | Every agent gets the whole world, or nothing — bloated prompts, higher cost | A small, layered packet with exactly what the work needs |
+| **"Done"** | Means the model said so; claims go unverified until something breaks | Means an independent check passed; *verified* and *assumed* are kept apart |
+| **Setup** | Config scattered across a dozen apps; every new rule edited by hand | `ocean clients apply` wires every client at once — journaled and reversible |
+| **Your data** | Spread across vendors' servers | Plain files on your disk; no account, no server, works offline |
+
+## Philosophy
+
+Seven principles shape every decision in Ocean. They are not aspirations; the code enforces them.
+
+| Principle | What it means | How Ocean enforces it |
+| --- | --- | --- |
+| **Local-first** | Your records are files on your machine | No account, no server, no phone-home; works fully offline |
+| **The record is the truth** | A task declares its own status in its own file | Boards, indexes and summaries are generated from records and checked for drift — never hand-edited |
+| **Storage is not context** | An agent gets what the work needs, not everything you own | A layered context ladder builds a small, bounded packet per session |
+| **Provider-neutral** | No model is special | Providers are swappable entry points; the workspace outlives all of them |
+| **Explicit authority** | Reads are free; consequential writes are asked for | Writes outside the workspace, installs and promotions preview first and need `--yes`, `--apply` or `--approve` |
+| **Verified, not claimed** | A model saying "done" is not evidence | Completion is an independent check passing; results record *verified* versus *assumed* |
+| **Public engine, private life** | Code is shareable; your life is not | The engine holds code and empty templates only; release gates refuse anything personal |
 
 ---
 
@@ -81,21 +110,6 @@ with no arguments for a short first-run guide.
 
 ---
 
-## The problem
-
-Every AI client is an island.
-
-| Without Ocean | What it costs you |
-| --- | --- |
-| Each client keeps its own memory | You re-introduce yourself, your stack and your rules in every tool |
-| Context dies when you switch clients | A task started in one assistant cannot be continued in another |
-| Decisions live inside chat logs | Last week's reasoning is buried where nobody will reread it |
-| Every agent gets the whole world, or nothing | Bloated prompts, higher cost, noisier answers |
-| "Done" means the model said so | Claims go unverified until something breaks |
-| Configuration is scattered across a dozen apps | Adding a tool or a rule means editing every client by hand |
-
-The more AI tools you use, the more fragmented your work becomes. Ocean exists to reverse that.
-
 ## The idea
 
 Move the state **out of the clients** and into **one place you own**.
@@ -118,20 +132,6 @@ flowchart LR
 
 No sync service. No account. No vendor lock-in. When the next great model arrives, it plugs into
 the workspace you already have — and starts with everything you already know.
-
-## Philosophy
-
-Seven principles shape every decision in Ocean. They are not aspirations; the code enforces them.
-
-| Principle | What it means | How Ocean enforces it |
-| --- | --- | --- |
-| **Local-first** | Your records are files on your machine | No account, no server, no phone-home; works fully offline |
-| **The record is the truth** | A task declares its own status in its own file | Boards, indexes and summaries are generated from records and checked for drift — never hand-edited |
-| **Storage is not context** | An agent gets what the work needs, not everything you own | A layered context ladder builds a small, bounded packet per session |
-| **Provider-neutral** | No model is special | Providers are swappable entry points; the workspace outlives all of them |
-| **Explicit authority** | Reads are free; consequential writes are asked for | Writes outside the workspace, installs and promotions preview first and need `--yes`, `--apply` or `--approve` |
-| **Verified, not claimed** | A model saying "done" is not evidence | Completion is an independent check passing; results record *verified* versus *assumed* |
-| **Public engine, private life** | Code is shareable; your life is not | The engine holds code and empty templates only; release gates refuse anything personal |
 
 ## Ocean at a glance
 
