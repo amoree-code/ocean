@@ -3,6 +3,7 @@ import path from "node:path";
 import { promoteSessionToKnowledge } from "@ocean/brain/sessions-capture/session-promotion.js";
 import { oceanPath, oceanRoot, SYSTEM_DIR } from "@ocean/core/shared/paths.js";
 import { resumeAgent } from "@ocean/work/runs/run-agent.js";
+import { reconcileStaleRuns } from "@ocean/work/runs/run-ledger.js";
 import {
   applyRetention,
   DEFAULT_KEEP_DAYS,
@@ -126,6 +127,18 @@ export async function commandSession(): Promise<void> {
       process.exitCode = 1;
     } else {
       const thresholdMs = thresholdHours * 60 * 60 * 1000;
+      // Runs are read before the sessions are closed: a session still working (not stale)
+      // keeps its run, a dead one loses it.
+      const staleIds = new Set(
+        store.listStaleRunning(thresholdMs).map((session) => session.sessionId),
+      );
+      const staleRuns = reconcileStaleRuns(store, thresholdMs, {
+        apply,
+        isLive: (run) => {
+          const session = store.get(run.sessionId);
+          return session?.status === "running" && !staleIds.has(run.sessionId);
+        },
+      });
       const stale = apply
         ? store.reconcileStaleRunning(thresholdMs)
         : store.listStaleRunning(thresholdMs);
@@ -133,6 +146,11 @@ export async function commandSession(): Promise<void> {
         JSON.stringify({
           apply,
           thresholdHours,
+          staleRuns: staleRuns.map((run) => ({
+            runId: run.runId,
+            source: run.source,
+            updatedAt: run.updatedAt,
+          })),
           stale: stale.map((session) => ({
             sessionId: session.sessionId,
             provider: session.provider,

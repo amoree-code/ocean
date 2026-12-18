@@ -196,3 +196,39 @@ export function runBoard(runs: Run[]): RunBoard {
     failed: pick("failed", "cancelled", "skipped"),
   };
 }
+
+// A run whose process died (crash, kill -9, power loss) never records an end, so it stays
+// "running" for good. Closes the open runs (running or waiting for approval) whose last event is
+// older than `olderThanMs` as cancelled, with the reason written on the record. `isLive` names a
+// run's session that is still working (its session saw activity inside the window): that run is
+// left alone, since a long run records state events only when its state changes. Returns the
+// runs closed.
+export function reconcileStaleRuns(
+  store: RunStore,
+  olderThanMs: number,
+  options: {
+    now?: number;
+    isLive?: (run: Run) => boolean;
+    apply?: boolean;
+  } = {},
+): Run[] {
+  if (!Number.isFinite(olderThanMs) || olderThanMs <= 0)
+    throw new Error("Stale-run threshold must be positive");
+  const cutoff = new Date(
+    (options.now ?? Date.now()) - olderThanMs,
+  ).toISOString();
+  const stale = listRuns(store).filter(
+    (run) =>
+      (run.state === "running" || run.state === "waiting-approval") &&
+      run.updatedAt < cutoff &&
+      !options.isLive?.(run),
+  );
+  if (options.apply === false) return stale;
+  return stale.map((run) =>
+    recordRunState(store, run.sessionId, {
+      runId: run.runId,
+      state: "cancelled",
+      reason: "no end state was recorded; the process ended without one",
+    }),
+  );
+}

@@ -3,6 +3,7 @@ import test from "node:test";
 import {
   currentRun,
   listRuns,
+  reconcileStaleRuns,
   recordRunState,
   runBoard,
 } from "@ocean/work/runs/run-ledger.js";
@@ -215,4 +216,47 @@ test("run: the board groups runs into Now / Waiting / Next / Done / Failed", () 
   assert.deepEqual(ids(board.waiting), ["w"]);
   assert.deepEqual(ids(board.done), ["d"]);
   assert.deepEqual(ids(board.failed), ["c", "f"]);
+});
+
+test("reconcileStaleRuns cancels open runs idle past the threshold, leaves live and finished ones", () => {
+  const store = fakeStore();
+  const open = (id, state = "running") =>
+    recordRunState(store, `s-${id}`, { runId: id, state, source: "ask" });
+  open("dead");
+  open("live");
+  open("waiting", "waiting-approval");
+  open("finished");
+  recordRunState(store, "s-finished", { runId: "finished", state: "done" });
+  // Everything above is hours old; this one is recent.
+  clock += 5 * 3600 * 1000;
+  open("fresh");
+  const hour = 3600 * 1000;
+  const now = clock;
+  const isLive = (run) => run.runId === "live";
+
+  const planned = reconcileStaleRuns(store, 3 * hour, {
+    now,
+    isLive,
+    apply: false,
+  });
+  assert.deepEqual(planned.map((run) => run.runId).sort(), ["dead", "waiting"]);
+  assert.equal(
+    currentRun(store, "dead").state,
+    "running",
+    "a preview writes nothing",
+  );
+
+  const closed = reconcileStaleRuns(store, 3 * hour, { now, isLive });
+  assert.deepEqual(closed.map((run) => run.runId).sort(), ["dead", "waiting"]);
+  assert.equal(currentRun(store, "dead").state, "cancelled");
+  assert.match(currentRun(store, "dead").reason, /no end state/);
+  assert.equal(currentRun(store, "live").state, "running");
+  assert.equal(currentRun(store, "fresh").state, "running");
+  assert.equal(currentRun(store, "finished").state, "done");
+  assert.equal(
+    reconcileStaleRuns(store, 3 * hour, { now, isLive }).length,
+    0,
+    "idempotent",
+  );
+  assert.throws(() => reconcileStaleRuns(store, 0), /positive/);
 });
