@@ -73,7 +73,7 @@ const REMOTE_PROTOCOLS = ["2025-06-18", "2025-03-26", "2024-11-05"];
 const REMOTE_INSTRUCTIONS = [
   "Ocean is the user's own memory, reached remotely and read-only. It is the authority; this client's built-in memory is only a copy.",
   "Call brain_search before answering anything about the user's own world: their projects, code, tasks, people, past decisions or preferences, or words like my, our, last time, as before. Read hits with brain_read and cite the path.",
-  'For "what is my active task", call ocean_tasks_list with state "active". Call ocean_context once at the start of a conversation.',
+  'For "what is my active task", call ocean_tasks_list with state "active": it lists every project\'s tasks. brain_search covers global records and the workspace project; pass project (an id from ocean_projects_list) to search inside one project. Call ocean_context once at the start of a conversation.',
   "When the user states a decision, preference or correction and the memory_propose tool is listed, call it: it only queues a candidate for the user's review. Never store secrets.",
 ].join("\n");
 
@@ -204,7 +204,10 @@ export async function handleRemoteRequest(
   const args: Record<string, unknown> = {};
   for (const key of ALLOWED_ARGS[name] ?? [])
     if (given[key] !== undefined) args[key] = given[key];
-  if (TAKES_CWD.has(name)) args.cwd = oceanRoot();
+  // A task list from "/" is bound to no project, so it spans every project (the folder
+  // convention of a client launched at the filesystem root); the other tools see the workspace.
+  if (name === "ocean_tasks_list") args.cwd = "/";
+  else if (TAKES_CWD.has(name)) args.cwd = oceanRoot();
   try {
     if (name === "memory_propose") {
       const refused = REFUSED_PROPOSE_ARGS.filter((key) => given[key]);

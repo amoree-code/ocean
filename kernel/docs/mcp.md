@@ -549,7 +549,7 @@ candidate for `ocean memory review`: it takes `content`, `reason` and `contradic
 so nothing is ever filed, registered or written into a record without review. Every other tool
 (writes, deletes, `ocean_call`, `ocean_tools`, sessions, handoffs, people, status, doctor) is not
 listed and is refused if called. A caller never chooses a folder: `cwd` is dropped and every tool
-sees the workspace. `ocean_tasks_list` with `state: "active"` answers "what is my active task?".
+sees the workspace. `ocean_tasks_list` with `state: "active"` answers "what is my active task?" across every project.
 
 **Controls.** Listening on loopback only (a non-loopback host is refused in code). Requests are
 `POST /mcp` with a JSON message, one per request; a browser `Origin` header, a query string, a

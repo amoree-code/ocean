@@ -15,7 +15,7 @@ import path from "node:path";
 import test from "node:test";
 import { reindexBrain } from "@ocean/brain/brain-reindex.js";
 import { redactKnownSecrets } from "@ocean/core/domain/redaction.js";
-import { STORE_DIR } from "@ocean/core/shared/paths.js";
+import { PROJECTS_DIR, STORE_DIR } from "@ocean/core/shared/paths.js";
 import { workspaceReport } from "@ocean/services/health/workspace-doctor.js";
 import {
   callLedgerFile,
@@ -292,6 +292,31 @@ test("brain_search and brain_read answer from the workspace, redacting key shape
     // An error message is redacted too.
     const missing = await call(read, "brain_read", { id: `${FAKE_KEY}-nope` });
     assert.equal(JSON.stringify(missing).includes(FAKE_KEY), false);
+  });
+});
+
+test("ocean_tasks_list from a remote caller spans every project, whatever cwd it sends", async () => {
+  await withRemote(async ({ root, read, call }) => {
+    await on();
+    for (const [project, id] of [
+      ["ocean", "T-001"],
+      ["shop", "T-101"],
+    ]) {
+      const dir = path.join(root, PROJECTS_DIR, project, "tasks", id);
+      await mkdir(dir, { recursive: true });
+      await writeFile(
+        path.join(dir, "task.md"),
+        `---\nid: ${id}\ntitle: ${project} ${id}\nstate: active\n---\n`,
+      );
+    }
+    const reply = await call(read, "ocean_tasks_list", {
+      state: "active",
+      cwd: path.join(root, PROJECTS_DIR, "ocean"),
+    });
+    const ids = reply.result.structuredContent.tasks
+      .map((task) => task.id)
+      .sort();
+    assert.deepEqual(ids, ["T-001", "T-101"]);
   });
 });
 
