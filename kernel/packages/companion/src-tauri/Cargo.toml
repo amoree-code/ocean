@@ -23,11 +23,13 @@ serde_json = "1"
 ureq = { version = "2", features = ["json"] }
 cpal = "0.18.2"
 sha2 = "0.11.3"
-whisper-rs = { version = "0.16.0", features = ["metal"] }
+whisper-rs = "0.16.0"
 
 # The eye's "show over full-screen apps" flag is not exposed by Tauri (plan 5.5). Same versions
 # Tauri already pulls in.
 [target.'cfg(target_os = "macos")'.dependencies]
+# Metal speeds whisper.cpp up on Apple silicon; the other systems build it for the CPU.
+whisper-rs = { version = "0.16.0", features = ["metal"] }
 objc2 = "0.6"
 objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSResponder", "NSWindow"] }
 

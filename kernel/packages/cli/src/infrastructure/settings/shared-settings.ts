@@ -1,6 +1,9 @@
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { oceanPath, SYSTEM_DIR } from "@ocean/core/shared/paths.js";
+import {
+  OFFLINE_SETTING,
+  sharedSettingsPath,
+} from "@ocean/core/shared/offline.js";
 
 // The settings the Companion app and the Obsidian plugin share (T-348 S6): one small file in the
 // system state, behind `GET/POST /settings`. Only the ids below are accepted, each with the values
@@ -18,18 +21,12 @@ export const SHARED_SETTINGS: Readonly<Record<string, Check>> = {
   "appearance.letterCase": oneOf("upper", "sentence"),
   "appearance.reduceMotion": (value) => typeof value === "boolean",
   "ai.enabled": (value) => typeof value === "boolean",
+  [OFFLINE_SETTING]: (value) => typeof value === "boolean",
 };
 
 type SharedValues = Record<string, unknown>;
 export type SharedState = { rev: number; values: SharedValues };
 export type SharedChange = { id: string; value: unknown };
-
-function sharedSettingsPath(): string {
-  return path.join(
-    oceanPath(SYSTEM_DIR, "state", "companion"),
-    "settings.json",
-  );
-}
 
 // A file that is missing or does not parse is an empty store; unknown ids or bad values in it are
 // dropped, so a hand-edited file cannot feed a face something it does not expect.

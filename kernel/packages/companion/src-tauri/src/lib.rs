@@ -263,8 +263,7 @@ fn settings_dismiss_notice(store: State<'_, settings::Settings>) {
 #[tauri::command]
 fn settings_export(app: AppHandle, store: State<'_, settings::Settings>) -> Result<String, String> {
     let path = settings::export(&data_dir(&app)?, &store.values())?;
-    #[cfg(target_os = "macos")]
-    let _ = std::process::Command::new("open").arg("-R").arg(&path).spawn();
+    reveal(&path);
     Ok(path.display().to_string())
 }
 
@@ -283,8 +282,7 @@ fn snippet_read(app: AppHandle, name: String) -> Result<String, String> {
 fn snippets_open(app: AppHandle) -> Result<String, String> {
     let dir = settings::snippets_dir(&data_dir(&app)?);
     std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
-    #[cfg(target_os = "macos")]
-    let _ = std::process::Command::new("open").arg(&dir).spawn();
+    open_with_default(dir.as_os_str());
     Ok(dir.display().to_string())
 }
 
@@ -294,9 +292,31 @@ fn open_url(url: String) -> Result<(), String> {
     if !url.starts_with("https://") || url.chars().any(char::is_whitespace) {
         return Err("only https links open".into());
     }
+    open_command(url.as_ref()).spawn().map(|_| ()).map_err(|e| e.to_string())
+}
+
+/// The command that opens a file, folder or link in its default app.
+fn open_command(target: &std::ffi::OsStr) -> std::process::Command {
     #[cfg(target_os = "macos")]
-    std::process::Command::new("open").arg(&url).spawn().map_err(|e| e.to_string())?;
-    Ok(())
+    let mut command = std::process::Command::new("open");
+    #[cfg(target_os = "windows")]
+    let mut command = std::process::Command::new("explorer");
+    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
+    let mut command = std::process::Command::new("xdg-open");
+    command.arg(target);
+    command
+}
+
+fn open_with_default(target: &std::ffi::OsStr) {
+    let _ = open_command(target).spawn();
+}
+
+/// Shows a file in the file manager: selected in Finder, else its folder opens.
+fn reveal(path: &std::path::Path) {
+    #[cfg(target_os = "macos")]
+    let _ = std::process::Command::new("open").arg("-R").arg(path).spawn();
+    #[cfg(not(target_os = "macos"))]
+    open_with_default(path.parent().unwrap_or(path).as_os_str());
 }
 
 // Window commands are async: a sync command runs on the main thread, and building a window there

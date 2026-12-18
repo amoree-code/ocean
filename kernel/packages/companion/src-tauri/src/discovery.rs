@@ -6,12 +6,21 @@ use std::path::PathBuf;
 
 pub const DEFAULT_PORT: u16 = 4747;
 
+/// The user's home folder: `HOME`, or `USERPROFILE` where there is no `HOME` (Windows).
+pub fn home_dir() -> PathBuf {
+    ["HOME", "USERPROFILE"]
+        .iter()
+        .find_map(|name| std::env::var_os(name).filter(|v| !v.is_empty()))
+        .map(PathBuf::from)
+        .unwrap_or_default()
+}
+
 /// The workspace root: `OCEAN_ROOT` when set, otherwise `~/ocean`.
 pub fn ocean_root() -> PathBuf {
     if let Some(root) = std::env::var_os("OCEAN_ROOT").filter(|v| !v.is_empty()) {
         return PathBuf::from(root);
     }
-    PathBuf::from(std::env::var_os("HOME").unwrap_or_default()).join("ocean")
+    home_dir().join("ocean")
 }
 
 pub fn parse_port(text: &str) -> Option<u16> {

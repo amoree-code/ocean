@@ -1,7 +1,9 @@
 name: Companion app
 # The desktop app (T-353): built on pull requests that touch it, and by release.yml for each
 # version, which attaches the zip to that GitHub release. Ad hoc signature only: no certificate,
-# no notarization, nothing sent to Apple.
+# no notarization, nothing sent to Apple. Windows (MSI) and Linux (deb, AppImage) are built and
+# tested on every run too (T-341 phase 11); their installers are not signed either, and the
+# in-app update only knows the Mac build.
 on:
   pull_request:
     paths:
@@ -95,9 +97,109 @@ jobs:
             kernel/packages/companion/src-tauri/target/bundle/latest.json
           if-no-files-found: error
 
+  linux:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      VERSION: ${{ inputs.version }}
+    defaults:
+      run:
+        working-directory: kernel/packages/companion
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.version && format('v{0}', inputs.version) || '' }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: System libraries
+        working-directory: .
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev \
+            libssl-dev libasound2-dev libclang-dev cmake pkg-config file
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            kernel/packages/companion/src-tauri/target
+          key: companion-${{ runner.os }}-${{ hashFiles('kernel/packages/companion/src-tauri/Cargo.lock') }}
+          restore-keys: companion-${{ runner.os }}-
+      - run: node scripts/prepare.mjs
+      - if: ${{ inputs.version }}
+        run: echo "TAURI_CONFIG={\"version\":\"$VERSION\"}" >> "$GITHUB_ENV"
+      - run: cargo test --release --locked --features custom-protocol
+        working-directory: kernel/packages/companion/src-tauri
+      # Installers: only for a release.
+      - name: Bundle
+        if: ${{ inputs.version }}
+        working-directory: kernel/packages/companion/src-tauri
+        run: |
+          rm -rf target/release/bundle
+          npx --yes @tauri-apps/cli@2.13.0 build --features custom-protocol --bundles deb,appimage --no-sign
+          mkdir -p ../out
+          cp target/release/bundle/deb/*.deb "../out/Ocean-linux-x64.deb"
+          cp target/release/bundle/appimage/*.AppImage "../out/Ocean-linux-x64.AppImage"
+          cd ../out && sha256sum Ocean-linux-x64.* > Ocean-linux-x64.sha256
+      - if: ${{ inputs.version }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: Ocean-linux-x64
+          path: kernel/packages/companion/out/Ocean-linux-x64.*
+          if-no-files-found: error
+
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    env:
+      VERSION: ${{ inputs.version }}
+    defaults:
+      run:
+        shell: bash
+        working-directory: kernel/packages/companion
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.version && format('v{0}', inputs.version) || '' }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            kernel/packages/companion/src-tauri/target
+          key: companion-${{ runner.os }}-${{ hashFiles('kernel/packages/companion/src-tauri/Cargo.lock') }}
+          restore-keys: companion-${{ runner.os }}-
+      - run: node scripts/prepare.mjs
+      - if: ${{ inputs.version }}
+        run: echo "TAURI_CONFIG={\"version\":\"$VERSION\"}" >> "$GITHUB_ENV"
+      - run: cargo test --release --locked --features custom-protocol
+        working-directory: kernel/packages/companion/src-tauri
+      - name: Bundle
+        if: ${{ inputs.version }}
+        working-directory: kernel/packages/companion/src-tauri
+        run: |
+          rm -rf target/release/bundle
+          npx --yes @tauri-apps/cli@2.13.0 build --features custom-protocol --bundles msi --no-sign
+          mkdir -p ../out
+          cp target/release/bundle/msi/*.msi "../out/Ocean-windows-x64.msi"
+          cd ../out && sha256sum Ocean-windows-x64.msi > Ocean-windows-x64.sha256
+      - if: ${{ inputs.version }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: Ocean-windows-x64
+          path: kernel/packages/companion/out/Ocean-windows-x64.*
+          if-no-files-found: error
+
   attach:
-    needs: macos
-    if: ${{ inputs.version }}
+    needs: [macos, linux, windows]
+    # The Mac app is the one the in-app update serves: it ships even when a Windows or Linux
+    # build fails, and the failure is reported at the end.
+    if: ${{ inputs.version && !cancelled() && needs.macos.result == 'success' }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -108,17 +210,23 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: Ocean-macos-arm64
+          pattern: Ocean-*
+          merge-multiple: true
       # latest.json goes up with its archive, or not at all.
-      - run: gh release upload "v$VERSION" Ocean-macos-arm64.* $(ls latest.json 2>/dev/null) --clobber
+      - run: gh release upload "v$VERSION" Ocean-*.* $(ls latest.json 2>/dev/null) --clobber
       - name: Say how to open it
         run: |
           gh release view "v$VERSION" --json body --jq .body > notes.md
           grep -q "Ocean-macos-arm64.zip" notes.md && exit 0
-          printf '\n**Desktop app (Apple silicon):** `Ocean-macos-arm64.zip`. It is not signed by Apple: [how to open it](https://github.com/%s/blob/v%s/kernel/packages/companion/README.md#download).\n' "$GH_REPO" "$VERSION" >> notes.md
+          printf '\n**Desktop app:** `Ocean-macos-arm64.zip` (Apple silicon), `Ocean-windows-x64.msi`, `Ocean-linux-x64.AppImage` and `.deb`. None is signed: [how to open them](https://github.com/%s/blob/v%s/kernel/packages/companion/README.md#download).\n' "$GH_REPO" "$VERSION" >> notes.md
           gh release edit "v$VERSION" --notes-file notes.md
       - name: Report a failed signature
         if: ${{ needs.macos.outputs.signing == 'failure' }}
         run: |
           echo "::error::the update was not signed: installed apps get no update from this release"
+          exit 1
+      - name: Report a failed Windows or Linux build
+        if: ${{ needs.linux.result != 'success' || needs.windows.result != 'success' }}
+        run: |
+          echo "::error::linux=${{ needs.linux.result }} windows=${{ needs.windows.result }}: the Mac app is on the release, the other installers are not"
           exit 1

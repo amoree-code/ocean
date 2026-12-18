@@ -10,6 +10,11 @@ import type {
   CompletionRequest,
 } from "@ocean/core/domain/providers/provider.js";
 import { redactRuntimeText } from "@ocean/core/domain/redaction.js";
+import {
+  isLocalUrl,
+  isOffline,
+  OFFLINE_MESSAGE,
+} from "@ocean/core/shared/offline.js";
 import { DEFAULT_MAX_OUTPUT_BYTES } from "../process/cli-process.js";
 
 // OpenAI-compatible chat completions over built-in fetch (T-245 Phase 4). Endpoints and
@@ -179,6 +184,9 @@ async function chat(
       `Unsupported completion provider: ${request.provider}`,
       1,
     );
+  // Offline mode keeps a remote model from being called, before anything is read or sent.
+  if (!isLocalUrl(endpoint) && (await isOffline()))
+    throw new CompletionFailure(OFFLINE_MESSAGE, 1);
   // Fails before any request is made; names the variable, never its value.
   const credential = deps.env[credentialName];
   if (!credential)

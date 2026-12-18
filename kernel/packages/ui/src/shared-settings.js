@@ -11,6 +11,7 @@ const OceanSharedSettings = (() => {
     "appearance.letterCase": "sentence",
     "appearance.reduceMotion": false,
     "ai.enabled": true,
+    "network.offline": false,
   };
   const IDS = Object.keys(DEFAULTS);
   const CHOICES = {

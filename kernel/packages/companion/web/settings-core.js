@@ -575,6 +575,26 @@
         "model",
       ],
     },
+    // Offline mode (T-341 phase 10). The service reads the same value: it refuses a model on
+    // another machine and skips feed fetches and URL checks while this is on.
+    {
+      id: "network.offline",
+      category: "ai",
+      section: "Connection",
+      type: "toggle",
+      default: false,
+      label: "Work offline",
+      description:
+        "On keeps everything on this Mac: no model on another machine, no feeds, no link checks. A model that runs here, the queue, approvals, tasks and memory keep working.",
+      keywords: [
+        "offline",
+        "network",
+        "internet",
+        "airplane",
+        "local",
+        "private",
+      ],
+    },
     // Which model answers when you talk to Ocean (T-348 S1). The choice and the keys live with
     // the Ocean service; this entry only shows and sets it, so it stores nothing here.
     {

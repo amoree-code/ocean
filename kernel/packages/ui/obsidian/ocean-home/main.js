@@ -118,6 +118,7 @@ const OceanSharedSettings = (() => {
     "appearance.letterCase": "sentence",
     "appearance.reduceMotion": false,
     "ai.enabled": true,
+    "network.offline": false,
   };
   const IDS = Object.keys(DEFAULTS);
   const CHOICES = {
@@ -5900,6 +5901,16 @@ class OceanHomeSettings extends PluginSettingTab {
       )
       .addToggle((t) =>
         t.setValue(get("ai.enabled")).onChange((v) => set("ai.enabled", v)),
+      );
+    new Setting(containerEl)
+      .setName("Work offline")
+      .setDesc(
+        "Keeps Ocean on this computer: no model on another machine, no feeds, no link checks. A model that runs here, the queue, tasks and memory keep working.",
+      )
+      .addToggle((t) =>
+        t
+          .setValue(get("network.offline"))
+          .onChange((v) => set("network.offline", v)),
       );
   }
 }
