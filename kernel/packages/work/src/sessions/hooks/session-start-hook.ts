@@ -41,6 +41,7 @@ import {
   recordConnected,
 } from "@ocean/core/shared/visibility.js";
 import { listTasks } from "../../tasks/list-tasks.js";
+import { projectDigest } from "./project-digest.js";
 import { startBrief } from "./start-brief.js";
 import { unlinkedFolderWarning } from "./unlinked-warning.js";
 
@@ -292,7 +293,8 @@ export async function oceanContext(
 ): Promise<string> {
   // T-339 P2: `ocean_policy` folded in — a named policy (or "core") is returned as is.
   if (policy) return readRules(policy);
-  if (projectRef) return contextFor(await namedProject(projectRef));
+  if (projectRef)
+    return contextFor(await namedProject(projectRef), undefined, true);
   const project = await resolveProject(cwd).catch(
     (): ProjectResolution => ({
       status: "unbound",
@@ -323,6 +325,7 @@ async function onlyActiveTask(
 async function contextFor(
   project: ProjectResolution,
   cwd?: string,
+  named = false,
 ): Promise<string> {
   // A named project (Desktop) has no cwd of its own: its signals come from its own folder.
   const catalog = await profileCatalog().catch(() => undefined);
@@ -346,6 +349,12 @@ async function contextFor(
   // The same start brief a hook client gets, so a hookless client starts where the project stands.
   const brief =
     project.status === "bound" ? await startBrief(project.projectId) : null;
+  // Goals and the project's memory index, read from the files on each call: a chat that names a
+  // project (no hook, no cwd) gets them current, with nothing copied into it.
+  const digest =
+    project.status === "bound" && named
+      ? await projectDigest(project.projectId)
+      : null;
   // The base body and the policies a hook client would get per prompt (T-339 P1 §1.4): the
   // active profile's own policy digests, and every policy with its first triggers.
   const base = catalog ? baseProfileBody(catalog) : null;
@@ -367,6 +376,7 @@ async function contextFor(
     bootstrap.content,
     rules,
     brief,
+    digest,
     profileBrief(profile),
     base,
     ...own,
