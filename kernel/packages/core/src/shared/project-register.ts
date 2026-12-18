@@ -48,12 +48,14 @@ import {
   portablePath,
   projectAliases,
   projectCategory,
+  projectLinkRecords,
   projectSlug,
   projectsRoot,
   suggestProjects,
   upsertProjectLink,
   writeManifest,
 } from "./project-manifest.js";
+import { normalizeName } from "./project-names.js";
 import {
   type ProjectResolution,
   resolveProject,
@@ -315,6 +317,152 @@ export async function linkNewProject(
     ...(await linkProjectAlias(name, id, account)),
     created: project.created,
   };
+}
+
+type AccountRef = { label?: string; org: string; id: string };
+
+export type RelinkPlan = {
+  project: string;
+  name: string;
+  // The account the link came from; absent for an old alias no account was recorded for.
+  from?: string;
+};
+
+const sameAccount = (
+  a: { org?: string; id?: string } | undefined,
+  b: { org: string; id: string },
+) => a?.org === b.org && a?.id === b.id;
+
+// `ocean project relink` (T-367, P3): the Claude project links made on account `from` (or, with
+// `from` undefined, the old aliases that are Claude project names and no account was recorded
+// for) are copied to account `to`, marked unconfirmed until a scan on `to` lists the name. Only
+// the copy is written, never a deletion: the links on the old account stay. `write` false only
+// plans. A link `to` already has is left alone.
+export async function relinkClaudeProjects(options: {
+  from?: { org: string; id: string };
+  to: AccountRef;
+  // Names that are known Claude projects, for the aliases that carry no account.
+  claudeNames?: string[];
+  write: boolean;
+}): Promise<RelinkPlan[]> {
+  const run = async (): Promise<RelinkPlan[]> => {
+    const known = new Set((options.claudeNames ?? []).map(normalizeName));
+    const plan: RelinkPlan[] = [];
+    for (const manifest of await listProjectManifests()) {
+      const records = projectLinkRecords(manifest);
+      const aliases = (() => {
+        try {
+          return projectAliases(manifest);
+        } catch {
+          return [];
+        }
+      })();
+      const candidates = options.from
+        ? records
+            .filter((record) => sameAccount(record.account, options.from!))
+            .map((record) => record.name)
+        : aliases.filter(
+            (alias) =>
+              known.has(normalizeName(alias)) &&
+              !records.some(
+                (record) => normalizeName(record.name) === normalizeName(alias),
+              ),
+          );
+      let links = manifest.links;
+      for (const name of candidates) {
+        if (
+          records.some(
+            (record) =>
+              sameAccount(record.account, options.to) &&
+              normalizeName(record.name) === normalizeName(name),
+          )
+        )
+          continue;
+        plan.push({
+          project: manifest.id,
+          name,
+          ...(options.from ? { from: options.from.id } : {}),
+        });
+        links = upsertProjectLink(
+          { links },
+          {
+            kind: "claude-project",
+            name,
+            account: options.to,
+            unconfirmed: true,
+          },
+        );
+      }
+      if (options.write && links !== manifest.links)
+        await writeManifest({ ...manifest, links });
+    }
+    return plan;
+  };
+  return options.write ? withProjectsLock(run) : run();
+}
+
+// A Claude Desktop scan on account `account` listed `names`: a link recorded for it is confirmed
+// (seenAt now, no longer unconfirmed), and a name a project answers to that has no record for
+// this account yet gets one, since seeing it there is the fact the record states. Returns the
+// projects written. Nothing is rewritten when nothing changed.
+export async function confirmSeenClaudeLinks(
+  names: string[],
+  account: AccountRef,
+): Promise<string[]> {
+  const seen = new Set(names.map(normalizeName));
+  if (!seen.size) return [];
+  return withProjectsLock(async () => {
+    const written: string[] = [];
+    const now = new Date().toISOString();
+    for (const manifest of await listProjectManifests()) {
+      const records = projectLinkRecords(manifest);
+      let links = manifest.links;
+      let changed = false;
+      const here = (name: string) =>
+        records.find(
+          (record) =>
+            sameAccount(record.account, account) &&
+            normalizeName(record.name) === normalizeName(name),
+        );
+      const aliasNames = (() => {
+        try {
+          return projectAliases(manifest);
+        } catch {
+          return [];
+        }
+      })();
+      const wanted = new Map<string, string>();
+      for (const record of records)
+        if (
+          seen.has(normalizeName(record.name)) &&
+          sameAccount(record.account, account)
+        )
+          wanted.set(normalizeName(record.name), record.name);
+      for (const alias of aliasNames)
+        if (seen.has(normalizeName(alias)))
+          wanted.set(normalizeName(alias), alias);
+      for (const name of wanted.values()) {
+        const existing = here(name);
+        // Seen again the same day is not news: one write per project per day at most.
+        if (
+          existing &&
+          !existing.unconfirmed &&
+          existing.seenAt?.slice(0, 10) === now.slice(0, 10)
+        )
+          continue;
+        links = upsertProjectLink(
+          { links },
+          { kind: "claude-project", name, account, seenAt: now },
+        );
+        changed = true;
+      }
+      if (changed) {
+        await writeManifest({ ...manifest, links });
+        written.push(manifest.id);
+      }
+    }
+    return written;
+  });
 }
 
 export type ClaudeProjectLink =

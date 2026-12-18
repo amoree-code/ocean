@@ -15,7 +15,11 @@ import {
   readProjectManifest,
   upsertProjectLink,
 } from "@ocean/core/shared/project-manifest.js";
-import { linkProjectAlias } from "@ocean/core/shared/project-register.js";
+import {
+  confirmSeenClaudeLinks,
+  linkProjectAlias,
+  relinkClaudeProjects,
+} from "@ocean/core/shared/project-register.js";
 import {
   formatProjectLinks,
   projectLinks,
@@ -229,5 +233,104 @@ test("the link map shows the account, other-account links, and a name gone from 
     const text = formatProjectLinks([row]);
     assert.match(text, /Shop Chat {2}\[org\]/);
     assert.match(text, /Personal Shop {2}\[personal, other account\]/);
+  });
+});
+
+// T-367 P3: copy the links of one account to another, preview first; a scan confirms them.
+
+test("relink previews, then copies unconfirmed links and leaves the old account's alone", async () => {
+  await inWorkspace(async (root) => {
+    const personal = { org: ORG_A, id: ACC_ONE, label: "personal" };
+    const org = { org: ORG_B, id: ACC_TWO, label: "org" };
+    await project(root, "04-projects/products/shop", {
+      id: "shop",
+      name: "shop",
+      aliases: ["Shop Chat", "Shop Admin"],
+      links: [
+        { kind: "claude-project", name: "Shop Chat", account: personal },
+        { kind: "claude-project", name: "Shop Admin", account: personal },
+        { kind: "claude-project", name: "Shop Admin", account: org },
+      ],
+    });
+    await project(root, "04-projects/products/blog", {
+      id: "blog",
+      name: "blog",
+      aliases: ["Blog", "blog-old-id"],
+    });
+
+    const preview = await relinkClaudeProjects({
+      from: personal,
+      to: org,
+      write: false,
+    });
+    assert.deepEqual(preview, [
+      { project: "shop", name: "Shop Chat", from: ACC_ONE },
+    ]);
+    assert.equal(
+      projectLinkRecords(await readProjectManifest("shop")).length,
+      3,
+    );
+
+    await relinkClaudeProjects({ from: personal, to: org, write: true });
+    const records = projectLinkRecords(await readProjectManifest("shop"));
+    assert.equal(records.length, 4);
+    const copy = records.find(
+      (record) =>
+        record.name === "Shop Chat" && record.account?.label === "org",
+    );
+    assert.equal(copy.unconfirmed, true);
+    assert.equal(
+      records.filter((record) => record.account?.label === "personal").length,
+      2,
+    );
+    // Run again: nothing left to copy.
+    assert.deepEqual(
+      await relinkClaudeProjects({ from: personal, to: org, write: true }),
+      [],
+    );
+
+    // Old aliases with no account: only the ones that are known Claude project names.
+    const old = await relinkClaudeProjects({
+      to: org,
+      claudeNames: ["blog"],
+      write: true,
+    });
+    assert.deepEqual(old, [{ project: "blog", name: "Blog" }]);
+  });
+});
+
+test("a scan on the active account confirms its links and records the names it sees", async () => {
+  await inWorkspace(async (root) => {
+    const org = { org: ORG_B, id: ACC_TWO, label: "org" };
+    await project(root, "04-projects/products/shop", {
+      id: "shop",
+      name: "shop",
+      aliases: ["Shop Chat", "Shop Admin", "legacy-id"],
+      links: [
+        {
+          kind: "claude-project",
+          name: "Shop Admin",
+          account: org,
+          unconfirmed: true,
+        },
+      ],
+    });
+    const written = await confirmSeenClaudeLinks(
+      ["shop admin", "SHOP CHAT", "Unrelated"],
+      org,
+    );
+    assert.deepEqual(written, ["shop"]);
+    const records = projectLinkRecords(await readProjectManifest("shop"));
+    assert.deepEqual(
+      records.map((record) => `${record.name}:${record.unconfirmed ?? false}`),
+      ["Shop Admin:false", "Shop Chat:false"],
+    );
+    // Seen again the same day: nothing is rewritten.
+    assert.deepEqual(
+      await confirmSeenClaudeLinks(["Shop Admin", "Shop Chat"], org),
+      [],
+    );
+    // An empty scan never touches a manifest.
+    assert.deepEqual(await confirmSeenClaudeLinks([], org), []);
   });
 });

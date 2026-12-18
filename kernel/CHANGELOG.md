@@ -9,6 +9,7 @@ with `!` (`feat!: …`). Each push to `main` releases what is under Unreleased (
 
 - feat(projects): `ocean project links [<id>]` shows, for each project, every place it is linked (folders, former folders, Claude projects, tracker, repo) and flags a folder that no longer exists; read-only, `--json` for scripts (T-367)
 - feat(projects): a Claude project link now records the Claude account it was made on (`links` in `project.json`; the account label you give with `ocean project accounts label <account> <label>`, never an e-mail or token), so `ocean project links` tells your accounts' links apart and flags a name the active account no longer lists; old `aliases` keep working (T-367)
+- feat(projects): `ocean project relink --from <account|unknown> [--to <account>] [--write]` copies the Claude project links of one account (or the old links that name no account) to another, as a preview unless `--write`; copies stay unconfirmed until Claude Desktop on that account lists the name, and a scan confirms and records links on its own (T-367)
 - feat(mcp): `ocean mcp remote` serves a read-only Ocean MCP endpoint (streamable HTTP on 127.0.0.1, off by default, hashed per-client tokens, read tools plus review-only `memory_propose`, redacted output, content-free call log, instant `off`) so a claude.ai chat on a phone and Claude Code cloud sessions can reach Ocean through a connector and a tunnel you run; `ocean doctor` warns while it is on (#463)
 
 ## 3.19.1 (2026-12-18)

@@ -21,6 +21,7 @@ import {
 } from "@ocean/core/shared/project-legacy.js";
 import {
   type ClaudeProjectLink,
+  confirmSeenClaudeLinks,
   linkClaudeProjectName,
 } from "@ocean/core/shared/project-register.js";
 import { serverHistoryDir } from "./history-index.js";
@@ -290,6 +291,8 @@ export async function refreshClaudeProjects(
   const conversations = await mergeClaudeConversations(found);
   const linked: ClaudeProjectLink[] = [];
   const account = detectClaudeAccounts(await readAccountLabels(), home).active;
+  // The names Desktop lists are this account's: confirm its links, record the unrecorded ones.
+  if (account) await confirmSeenClaudeLinks(names, account).catch(() => []);
   // A name that cannot become a project (its folder is taken) is left to `ocean project doctor`.
   for (const name of previous ? names.filter((n) => !previous.has(n)) : []) {
     const link = await linkClaudeProjectName(name, account).catch(

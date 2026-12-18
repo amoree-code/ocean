@@ -7,7 +7,11 @@ import {
   matchAccount,
   setAccountLabel,
 } from "@ocean/core/shared/claude-accounts.js";
-import { migrateProjectBindings } from "@ocean/core/shared/project-legacy.js";
+import {
+  migrateProjectBindings,
+  readClaudeConversations,
+  readClaudeProjects,
+} from "@ocean/core/shared/project-legacy.js";
 import {
   PROJECT_CATEGORIES,
   projectCategory,
@@ -21,6 +25,7 @@ import {
   linkNewProject,
   linkProjectAlias,
   moveProject,
+  relinkClaudeProjects,
   renameProject,
   renderProjectIndex,
   unbindProjectPath,
@@ -243,6 +248,8 @@ export async function commandProject(): Promise<void> {
         ? JSON.stringify(rows, null, 2)
         : formatProjectLinks(rows),
     );
+  } else if (action === "relink") {
+    await commandRelink(process.argv.slice(4));
   } else if (action === "accounts") {
     await commandAccounts(process.argv.slice(4));
   } else if (action === "migrate") {
@@ -264,7 +271,7 @@ export async function commandProject(): Promise<void> {
     else console.log(await renderProjectIndex());
   } else {
     console.error(
-      "Usage: ocean project resolve [path]|bind <name> <path> [--add]|register [path]|unbind <path>|rename <id> <new-id>|new <id> <category> [name]|move <id> <category> [--write]|list [--category <name>]|link <name> <id>|link <name> --new <category>|snippet <id>|doctor [--json]|links [<id>] [--json]|accounts [label <account> <label>] [--json]|status [--json] [--write]|migrate [--write]|index [--write]",
+      "Usage: ocean project resolve [path]|bind <name> <path> [--add]|register [path]|unbind <path>|rename <id> <new-id>|new <id> <category> [name]|move <id> <category> [--write]|list [--category <name>]|link <name> <id>|link <name> --new <category>|snippet <id>|doctor [--json]|links [<id>] [--json]|accounts [label <account> <label>] [--json]|relink --from <account|unknown> [--to <account>] [--write]|status [--json] [--write]|migrate [--write]|index [--write]",
     );
     process.exitCode = 1;
   }
@@ -309,4 +316,57 @@ async function commandAccounts(args: string[]): Promise<void> {
     console.log(
       `${account.id.slice(0, 8)}  org ${account.org.slice(0, 8)}  ${account.label ?? "(no label)"}${account.active ? "  ← active" : ""}`,
     );
+}
+
+// Copy the Claude project links of one account to another (T-367). Preview unless --write.
+async function commandRelink(args: string[]): Promise<void> {
+  const value = (flag: string) => {
+    const at = args.indexOf(flag);
+    return at >= 0 ? args[at + 1] : undefined;
+  };
+  const view = await claudeAccounts();
+  const fromRef = value("--from");
+  const toRef = value("--to");
+  const to = toRef ? matchAccount(view.accounts, toRef) : view.active;
+  const from =
+    fromRef && fromRef !== "unknown"
+      ? matchAccount(view.accounts, fromRef)
+      : undefined;
+  if (!fromRef || (fromRef !== "unknown" && !from) || !to) {
+    console.error(
+      !fromRef
+        ? "Usage: ocean project relink --from <account|unknown> [--to <account>] [--write]"
+        : `No single account matches ${!to ? `--to '${toRef ?? "active"}'` : `--from '${fromRef}'`}; run: ocean project accounts`,
+    );
+    process.exitCode = 1;
+    return;
+  }
+  if (from && from.org === to.org && from.id === to.id) {
+    console.error("--from and --to are the same account");
+    process.exitCode = 1;
+    return;
+  }
+  const write = args.includes("--write");
+  const conversations = Object.values(await readClaudeConversations());
+  const plan = await relinkClaudeProjects({
+    from,
+    to,
+    claudeNames: [
+      ...(await readClaudeProjects()),
+      ...conversations.flatMap((each) =>
+        each.projectName ? [each.projectName] : [],
+      ),
+    ],
+    write,
+  });
+  const target = to.label ?? to.id.slice(0, 8);
+  for (const row of plan)
+    console.log(`${row.project}  ${row.name}  → ${target}`);
+  console.log(
+    !plan.length
+      ? "Nothing to copy."
+      : write
+        ? `Copied ${plan.length} link(s) to ${target}, unconfirmed until Claude Desktop on that account lists them. The old account's links are unchanged.`
+        : `Preview: ${plan.length} link(s) would be copied to ${target}. Run again with --write to apply.`,
+  );
 }
