@@ -1,19 +1,18 @@
-<h1 align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="kernel/docs/assets/ocean-logo-dark.svg">
-    <img alt="Ocean" src="kernel/docs/assets/ocean-logo.svg" height="80">
-  </picture>
-</h1>
+<p align="center">
+  <img alt="Ocean" src="kernel/packages/companion/src-tauri/assets/128x128@2x.png" width="128" height="128">
+</p>
+
+<h1 align="center">Ocean</h1>
 
 <p align="center">
   <strong>One workspace. Every AI agent. Nothing explained twice.</strong>
 </p>
 
 <p align="center">
-  <img alt="Version" src="https://img.shields.io/badge/version-3.19.0-0b5fff">
+  <img alt="Version" src="https://img.shields.io/badge/version-3.19.0-7c4dff">
   <img alt="Node" src="https://img.shields.io/badge/node-%E2%89%A5%2022.16-3c873a">
   <img alt="Platforms" src="https://img.shields.io/badge/platform-macOS%20%7C%20Linux-555">
-  <img alt="Local-first" src="https://img.shields.io/badge/local--first-no%20account%2C%20no%20server-0aa">
+  <img alt="Local-first" src="https://img.shields.io/badge/local--first-no%20account%2C%20no%20server-5b2fd6">
   <img alt="License" src="https://img.shields.io/badge/license-MIT-blue">
 </p>
 
@@ -28,28 +27,57 @@ client through one runtime, with no hosted service in between.
 
 ---
 
-## Contents
+## Install
 
-1. [The problem](#the-problem)
-2. [The idea](#the-idea)
-3. [Philosophy](#philosophy)
-4. [Ocean at a glance](#ocean-at-a-glance)
-5. [How it works](#how-it-works)
-6. [Feature tour](#feature-tour)
-7. [Supported clients and providers](#supported-clients-and-providers)
-8. [Install](#install)
-9. [Your first ten minutes](#your-first-ten-minutes)
-10. [Command reference](#command-reference)
-11. [MCP server and tools](#mcp-server-and-tools)
-12. [Agent skills](#agent-skills)
-13. [Workflows and automation](#workflows-and-automation)
-14. [The workspace](#the-workspace)
-15. [Architecture](#architecture)
-16. [Security and privacy](#security-and-privacy)
-17. [Troubleshooting](#troubleshooting)
-18. [Uninstall](#uninstall)
-19. [Development](#development)
-20. [License](#license)
+### Before you start
+
+- [ ] **Node.js 22.16 or newer** — Ocean uses the built-in `node:sqlite` (`node --version`)
+- [ ] **macOS or Linux** — Windows runs the engine and its tests; some integrations are untested there
+- [ ] **At least one AI client** installed and signed in the usual way — Ocean needs no API key of its own
+- [ ] **Linux only, for session recording:** `python3`, `make` and a C++ compiler, so `node-pty` can compile
+      (`sudo apt install -y python3 make g++`). Without them Ocean still runs; provider output is simply not recorded. macOS ships a prebuild
+
+### Install in two commands
+
+```bash
+npm install --global @amoree-code/ocean
+ocean setup
+```
+
+The package is `@amoree-code/ocean` on npm and GitHub Packages; the command is `ocean`.
+If your npm blocks install scripts, add `--allow-scripts=node-pty`.
+
+```mermaid
+flowchart LR
+    A["npm install --global<br/>@amoree-code/ocean"] --> B["ocean setup"]
+    B --> W["Workspace<br/>~/ocean or $OCEAN_ROOT"]
+    B --> S["Shims on PATH<br/>session recording"]
+    B --> P["Shell profile line<br/>zsh · bash · fish"]
+    B --> L["Login service<br/>LaunchAgent · systemd · startup script"]
+```
+
+`ocean setup` prepares your machine and never writes inside the installed package. Run `ocean`
+with no arguments for a short first-run guide.
+
+> **✅ Checkpoint 1 — installed.** `ocean --version` prints `3.19.0` or newer, and `~/ocean` exists.
+
+### Your first ten minutes
+
+| Step | Command | What it does |
+| --- | --- | --- |
+| 1 | `ocean clients plan` | Shows which clients Ocean can connect, and exactly what would change |
+| 2 | `ocean clients apply --yes` | Connects them — journaled, so `ocean clients restore` undoes it |
+| 3 | `cd ~/code/acme && ocean project bind acme "$PWD"` | Makes a repository an Ocean project |
+| 4 | `ocean project move acme company --write` | Files it under its category |
+| 5 | `ocean tasks new "Ship the login page"` | Opens a task any client can continue |
+| 6 | `ocean memory reindex && ocean memory search "login"` | Builds the search index and tries it |
+| 7 | `ocean doctor` | Confirms everything is wired; every failure names its fix |
+
+> **✅ Checkpoint 2 — connected.** `ocean doctor` shows no `FAIL` line, and `ocean clients status`
+> lists your clients as connected.
+
+> **✅ Checkpoint 3 — working.** Open any connected client in `~/code/acme` and ask what the open
+> task is. It answers from Ocean — without you explaining anything.
 
 ---
 
@@ -78,9 +106,14 @@ writes to that same workspace through a single local runtime.
 
 Like an ocean connects every shore, Ocean connects every agent to the same body of work:
 
-```text
-  Start a task in Claude  ─▶  continue it in Codex  ─▶  review it in Gemini  ─▶  close it from the terminal
-                     └──────────────── one task file, one memory, one history ────────────────┘
+```mermaid
+flowchart LR
+    C1["Start in<br/>Claude"] --> C2["Continue in<br/>Codex"] --> C3["Review in<br/>Gemini"] --> C4["Close from<br/>the terminal"]
+    O[("Ocean<br/>one task file · one memory · one history")]
+    C1 <-.-> O
+    C2 <-.-> O
+    C3 <-.-> O
+    C4 <-.-> O
 ```
 
 No sync service. No account. No vendor lock-in. When the next great model arrives, it plugs into
@@ -125,22 +158,58 @@ Seven principles shape every decision in Ocean. They are not aspirations; the co
 
 ## How it works
 
-```text
- ┌──────────────────────────────────────────────────────────────────────────────┐
- │  AI clients:  Claude Code · Claude Desktop · Codex · Gemini · Cursor · Qwen  │
- │               OpenCode · Hermes · Antigravity · VS Code · Warp · Xcode · …   │
- └───────────────┬──────────────────────┬───────────────────────┬───────────────┘
-                 │ MCP (stdio)          │ session hooks         │ PATH shims
-                 ▼                      ▼                       ▼
- ┌──────────────────────────────────────────────────────────────────────────────┐
- │                          Ocean runtime  (`ocean`)                             │
- │   context ladder · task lifecycle · memory index · session store · guards    │
- └───────────────────────────────────┬──────────────────────────────────────────┘
-                                     ▼
- ┌──────────────────────────────────────────────────────────────────────────────┐
- │                 Private workspace  (~/ocean, plain files)                     │
- │  inbox · daily · personal · professional · projects · knowledge · charter    │
- └──────────────────────────────────────────────────────────────────────────────┘
+```mermaid
+flowchart TB
+    subgraph Clients["AI clients"]
+        direction LR
+        CC["Claude Code<br/>Claude Desktop"]
+        CX["Codex<br/>ChatGPT"]
+        GM["Gemini<br/>Antigravity"]
+        ED["Cursor · VS Code<br/>Xcode · Continue"]
+        TM["OpenCode · Qwen<br/>Hermes · Aider · Warp"]
+    end
+    subgraph Runtime["Ocean runtime"]
+        direction LR
+        CTX["Context ladder"]
+        TSK["Task lifecycle"]
+        MEM["Memory index"]
+        SES["Session store"]
+        GRD["Guards and approvals"]
+    end
+    subgraph Workspace["Private workspace · ~/ocean · plain files"]
+        direction LR
+        W1["inbox · daily"]
+        W2["personal · professional"]
+        W3["projects · tasks"]
+        W4["knowledge · charter"]
+    end
+    Clients -- "MCP (stdio)" --> Runtime
+    Clients -- "session hooks" --> Runtime
+    Clients -- "PATH shims" --> Runtime
+    Runtime --> Workspace
+```
+
+A single session, end to end:
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor You
+    participant Client as AI client
+    participant Ocean as Ocean runtime
+    participant WS as Workspace
+    You->>Client: open a project folder
+    Client->>Ocean: session hook
+    Ocean->>WS: read project, active task, policies
+    Ocean-->>Client: bounded context line
+    You->>Client: "continue the login task"
+    Client->>Ocean: brain_search / ocean_task_get (MCP)
+    Ocean-->>Client: records and task state
+    Client->>Ocean: memory_propose (a fact worth keeping)
+    Client->>Ocean: session end
+    Ocean->>WS: redacted session record + candidate
+    You->>Ocean: ocean memory review → approve
+    Ocean->>WS: fact filed — every client sees it next time
 ```
 
 | Step | What happens |
@@ -165,6 +234,41 @@ Seven principles shape every decision in Ocean. They are not aspirations; the co
 | Task loops | Repeated agent runs on one task, each guarded by verifier, run cap, token budget, no-progress exit and escalation | `ocean tasks loop start --approve` |
 | Handoffs | A six-part continuation packet so a fresh session can take over | `ocean sessions handoff create` |
 
+Every task is a folder with a file that declares its own status:
+
+```mermaid
+stateDiagram-v2
+    [*] --> todo: ocean tasks new
+    todo --> active: claim
+    active --> paused
+    paused --> active
+    active --> blocked
+    blocked --> active
+    active --> in_qa: pull request opened
+    in_qa --> done: verified + complete
+    active --> cancelled
+    done --> [*]
+    cancelled --> [*]
+```
+
+**Checkpoint discipline.** Work survives a closed window, a crashed client or a switch of model
+because state lives on disk, not in a chat. Checkpoint when:
+
+- [ ] a meaningful step is finished (`ocean tasks checkpoint`)
+- [ ] you are about to switch client, model or machine
+- [ ] the context window is filling up — checkpoint *before* compacting
+- [ ] you are stopping for the day — write a `handoff` so the next session starts cold and still wins
+
+`ocean policy checkpoint` tells you whether now is the moment.
+
+**Definition of done.** A task is complete only when every box is true:
+
+- [ ] the change exists — branch, diff or file, not a promise
+- [ ] an independent check ran and passed (`ocean tasks verify`)
+- [ ] the result separates what was **verified** from what was **assumed**
+- [ ] the task file's status is updated, so every board regenerates correctly
+- [ ] anything worth remembering was proposed to memory
+
 ### Memory and knowledge
 
 | Feature | Description | Command |
@@ -177,6 +281,20 @@ Seven principles shape every decision in Ocean. They are not aspirations; the co
 | Reindex | Rebuilds the search index (the background service keeps it current) | `ocean memory reindex` |
 | People | Look up a person by exact name or alias | `people_lookup` (MCP) |
 
+Nothing becomes memory by accident:
+
+```mermaid
+flowchart LR
+    S["Session, capture<br/>or import"] --> P["Candidate<br/>memory_propose"]
+    P --> R{"ocean memory review"}
+    R -- approve --> F["Filed record<br/>indexed for search"]
+    R -- reject --> X["Discarded"]
+    F --> H["Hygiene and drift checks"]
+    H -- stale --> A["Curator archives<br/>after 90 days unused"]
+    F -- "memory_delete (soft)" --> D["Deleted"]
+    D -- memory_restore --> F
+```
+
 ### Context
 
 | Feature | Description | Command |
@@ -185,6 +303,16 @@ Seven principles shape every decision in Ocean. They are not aspirations; the co
 | Context cost | Measures each client's always-on context, so you can keep it lean | `ocean context cost` |
 | Policies | Rules live in a charter and are routed to on demand, not inlined everywhere | `ocean policy list` / `ocean policy <name>` |
 | Checkpoint advice | Decides whether the current work should checkpoint now | `ocean policy checkpoint` |
+
+```mermaid
+flowchart TB
+    L1["Layer 1 · Charter — the rules every client loads"] --> L2["Layer 2 · Project — the folder you are in"]
+    L2 --> L3["Layer 3 · Active task and its last checkpoint"]
+    L3 --> L4["Layer 4 · Relevant facts — a small digest with pointers"]
+    L4 --> L5["On demand · search and read over MCP"]
+```
+
+Storage grows forever; context stays small. Each layer carries references, not bodies.
 
 ### Sessions
 
@@ -212,6 +340,17 @@ Seven principles shape every decision in Ocean. They are not aspirations; the co
 | Express | Draft a CV section, LinkedIn post or scholarship paragraph from your records | `ocean day express` |
 | Autopilot | Runs the rhythm once per period, with no model | `ocean day auto` |
 
+```mermaid
+timeline
+    title The Ocean rhythm
+    Morning : ocean day start : brief from your feeds
+    During the day : capture notes and ideas : sessions recorded automatically
+    Evening : ocean day end — harvest sessions into knowledge
+    Night : ocean health nightly — model-free upkeep and morning digest
+    Weekly : ocean day week — digest, candidates, inbox zero
+    Monthly : ocean day month — progress against your goals
+```
+
 ### Health and cost
 
 | Feature | Description | Command |
@@ -224,6 +363,15 @@ Seven principles shape every decision in Ocean. They are not aspirations; the co
 | Curator | Marks unused lessons and skills stale after 30 days, archives after 90 | `ocean health curator --yes` |
 | Nightly | Model-free nightly jobs, then a morning digest | `ocean health nightly --yes` |
 | Cost | AI spend by day, hour, client, project, model or session; flags spikes and sessions over $15 | `ocean cost` |
+
+**Weekly health checklist**
+
+- [ ] `ocean doctor` — no `FAIL` lines
+- [ ] `ocean memory review` — no candidates waiting
+- [ ] `ocean memory drift` — no record changed without an audited write
+- [ ] `ocean health failures` — every open failure has a fix landing
+- [ ] `ocean context cost` — always-on context still lean
+- [ ] `ocean cost` — no unexpected spike days
 
 ### Clients, connectors and integrations
 
@@ -266,66 +414,6 @@ and never holds a provider credential — authentication stays with the CLI you 
 | Hermes | `hermes` | `-z <prompt>` | — |
 | Kilo | `kilo` | `run --auto <prompt>` | — |
 | Kimi | `kimi` | `--prompt <prompt> --print --output-format stream-json` | — |
-
-## Install
-
-### Requirements
-
-| Requirement | Detail |
-| --- | --- |
-| Node.js | **22.16 or newer** — Ocean uses the built-in `node:sqlite` |
-| Operating system | macOS or Linux. Windows runs the engine and its tests; some integrations are untested there |
-| Session recording on Linux | `node-pty` compiles when `python3`, `make` and a C++ compiler exist (`sudo apt install -y python3 make g++`). Without it, Ocean still runs; provider output is simply not recorded. macOS ships a prebuild |
-| AI clients | Installed and signed in the usual way. Ocean needs no API key of its own |
-
-### Install and set up
-
-```bash
-npm install --global @amoree-code/ocean
-ocean setup
-```
-
-The package is `@amoree-code/ocean` on npm and GitHub Packages; the command is `ocean`.
-If your npm blocks install scripts, add `--allow-scripts=node-pty`.
-
-`ocean setup` prepares your machine — and touches nothing inside the installed package:
-
-| It creates | Purpose |
-| --- | --- |
-| The workspace at `~/ocean` (or `$OCEAN_ROOT`) | Where every record of yours lives |
-| Shims for AI CLIs on your `PATH` | So their sessions are recorded |
-| One line in your shell profile | zsh, bash or fish |
-| A login service | LaunchAgent on macOS, systemd user unit on Linux, startup script on Windows — keeps the runtime alive |
-
-Run `ocean` with no arguments for a short first-run guide.
-
-## Your first ten minutes
-
-```bash
-# 1. See which clients Ocean can connect, and exactly what would change
-ocean clients plan
-
-# 2. Connect them (journaled — `ocean clients restore` undoes it)
-ocean clients apply --yes
-
-# 3. Make a repository a project and file it
-cd ~/code/acme
-ocean project bind acme "$PWD"
-ocean project move acme company --write
-
-# 4. Open a task any client can continue
-ocean tasks new "Ship the login page"
-
-# 5. Build the search index and try it
-ocean memory reindex
-ocean memory search "login"
-
-# 6. Confirm everything is wired
-ocean doctor
-```
-
-Now open any connected client in `~/code/acme`. It already knows the project, the open task
-and what you decided last time.
 
 ## Command reference
 
@@ -452,6 +540,21 @@ workflow is always saved **switched off**.
 | `escalate` *(default)* | Writes a note to `00-inbox/escalations/` and opens a failure record |
 | `retry` | Backs off (30 s, ×4, up to an hour), then escalates; the same failure twice in a row escalates at once |
 
+```mermaid
+flowchart LR
+    T["Trigger"] --> D{"Decision check"}
+    D -- pass --> St["Run step"]
+    D -- needs approval --> Ap["Wait for<br/>ocean workflows approve"]
+    Ap --> St
+    St -- ok --> N["Next step"]
+    St -- fail --> F{"on_fail"}
+    F -- stop --> S1["Stopped"]
+    F -- retry --> R["Backoff 30s → ×4 → max 1h"]
+    R -- "same failure twice" --> E
+    R -- "retries left" --> St
+    F -- escalate --> E["Note in 00-inbox/escalations<br/>+ failure record"]
+```
+
 | Starter template | Purpose |
 | --- | --- |
 | `morning-brief` | Assemble the morning brief |
@@ -459,8 +562,14 @@ workflow is always saved **switched off**.
 | `failure-triage` | Triage a new failure |
 | `weekly-review` | Run the weekly review |
 
-Scheduled runs and task loops share one rule: **no guard, no run.** Each needs a verifier, a run
-cap, a token budget, a no-progress exit and an escalation path.
+Scheduled runs and task loops share one rule: **no guard, no run.** Ocean refuses to start one
+unless every box is ticked:
+
+- [ ] a **verifier** that decides, independently, whether the run succeeded
+- [ ] a **run cap** — the most attempts it may make
+- [ ] a **token budget** — the most it may spend
+- [ ] a **no-progress exit** — it stops when attempts stop improving
+- [ ] an **escalation path** — who hears about it when it gives up
 
 ## The workspace
 
@@ -484,12 +593,43 @@ cap, a token budget, a no-progress exit and an escalation path.
 | **Workspace** (`00`–`06`, `charter/`) | Everything that is yours | Private, never leaves the machine |
 | **Machine state** (`bridge/`) | Sessions, client wiring, shims | Private, specific to one computer |
 
+```mermaid
+flowchart LR
+    subgraph Public["Public"]
+        K["Engine · kernel/<br/>code · tests · empty templates"]
+    end
+    subgraph Private["Private — never leaves the machine"]
+        W["Workspace<br/>00–06 · charter/"]
+        B["Machine state<br/>bridge/"]
+    end
+    K -- "ocean setup seeds" --> W
+    W -. "never copied back · release gates refuse it" .-> K
+```
+
 This repository mirrors `~/ocean/`. Every workspace folder ships as an empty `.gitkeep`, and the
 root `.gitignore` is a whitelist — a private file cannot be committed by accident.
 
 ## Architecture
 
 Ocean is a pnpm monorepo, versioned as one unit.
+
+```mermaid
+flowchart TB
+    CLI["@amoree-code/ocean · CLI"] --> SV["@ocean/services"]
+    CLI --> WK["@ocean/work"]
+    CLI --> CN["@ocean/connect"]
+    SV --> WK
+    SV --> BR["@ocean/brain"]
+    WK --> CT["@ocean/context"]
+    WK --> BR
+    CT --> BR
+    CT --> CN
+    CT --> CO["@ocean/core"]
+    BR --> CO
+    CN --> CO
+    UI["@ocean/ui · Home dashboard"] -. "local API" .-> CLI
+    CMP["Ocean Companion · desktop"] -. "local API" .-> CLI
+```
 
 | Package | Responsibility |
 | --- | --- |
@@ -514,6 +654,15 @@ Ocean is a pnpm monorepo, versioned as one unit.
 | Content-free logs | MCP calls record time, client, tool and outcome — never the content |
 | Release gates | The npm tarball and the source export refuse workspace folders, credentials, local config and anything the privacy scan flags (home paths, e-mail addresses, credential shapes) |
 | Reversible changes | Client wiring is journaled; `ocean clients restore` and `ocean uninstall` put everything back |
+
+**Privacy checklist — what Ocean will never do**
+
+- [x] store a provider password, token or API key
+- [x] send your records to a server
+- [x] log the content of an MCP call
+- [x] listen on the network unless you start the gateway
+- [x] publish anything from an `ocean` command
+- [x] ship a private file in the engine or the npm package
 
 ## Troubleshooting
 
