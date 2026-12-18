@@ -16,7 +16,8 @@ Every path to a project goes through `projectDir` / `listProjectDirs` in
 `ocean project move <id> <category> --write` files one and rewrites the workspace paths that
 named its old folder (T-311). `ocean project new <id> <category> [name]` registers a project
 that has no code yet (one grown from a note): a manifest with no paths, filed in its category
-folder; `ocean project bind <id> <path>` adds its first repo later.
+folder; `ocean project bind <id> <path>` adds its first repo later. `ocean project links [<id>]` shows
+every place a project is linked: folders, Claude projects, tracker and repo.
 
 ```text
 <workspace root>/           default: the parent directory of kernel/ (e.g. ~/ocean)

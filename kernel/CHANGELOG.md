@@ -7,6 +7,7 @@ with `!` (`feat!: …`). Each push to `main` releases what is under Unreleased (
 
 ## Unreleased
 
+- feat(projects): `ocean project links [<id>]` shows, for each project, every place it is linked (folders, former folders, Claude projects, tracker, repo) and flags a folder that no longer exists; read-only, `--json` for scripts (T-367)
 - feat(mcp): `ocean mcp remote` serves a read-only Ocean MCP endpoint (streamable HTTP on 127.0.0.1, off by default, hashed per-client tokens, read tools plus review-only `memory_propose`, redacted output, content-free call log, instant `off`) so a claude.ai chat on a phone and Claude Code cloud sessions can reach Ocean through a connector and a tunnel you run; `ocean doctor` warns while it is on (#463)
 
 ## 3.19.1 (2026-12-18)

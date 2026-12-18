@@ -30,6 +30,10 @@ import {
   formatNameWarnings,
   projectDoctor,
 } from "@ocean/services/projects/project-doctor.js";
+import {
+  formatProjectLinks,
+  projectLinks,
+} from "@ocean/services/projects/project-links.js";
 import { projectSnippet } from "@ocean/services/projects/project-snippet.js";
 import {
   overviewTable,
@@ -214,6 +218,22 @@ export async function commandProject(): Promise<void> {
         ? JSON.stringify(warnings, null, 2)
         : formatNameWarnings(warnings),
     );
+  } else if (action === "links") {
+    // Where each project is linked: folders, Claude projects, tracker, repo (T-367). Read-only.
+    const only = process.argv[4]?.startsWith("--")
+      ? undefined
+      : process.argv[4];
+    const rows = await projectLinks(only);
+    if (only && !rows.length) {
+      console.error(`No project ${only}`);
+      process.exitCode = 1;
+      return;
+    }
+    console.log(
+      process.argv.includes("--json")
+        ? JSON.stringify(rows, null, 2)
+        : formatProjectLinks(rows),
+    );
   } else if (action === "migrate") {
     const result = await migrateProjectBindings(
       process.argv.includes("--write"),
@@ -233,7 +253,7 @@ export async function commandProject(): Promise<void> {
     else console.log(await renderProjectIndex());
   } else {
     console.error(
-      "Usage: ocean project resolve [path]|bind <name> <path> [--add]|register [path]|unbind <path>|rename <id> <new-id>|new <id> <category> [name]|move <id> <category> [--write]|list [--category <name>]|link <name> <id>|link <name> --new <category>|snippet <id>|doctor [--json]|status [--json] [--write]|migrate [--write]|index [--write]",
+      "Usage: ocean project resolve [path]|bind <name> <path> [--add]|register [path]|unbind <path>|rename <id> <new-id>|new <id> <category> [name]|move <id> <category> [--write]|list [--category <name>]|link <name> <id>|link <name> --new <category>|snippet <id>|doctor [--json]|links [<id>] [--json]|status [--json] [--write]|migrate [--write]|index [--write]",
     );
     process.exitCode = 1;
   }
