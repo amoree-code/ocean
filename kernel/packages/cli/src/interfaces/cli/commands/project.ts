@@ -2,6 +2,11 @@ import {
   fillAllProjectProfiles,
   fillProjectProfiles,
 } from "@ocean/core/profiles/project-profile-fill.js";
+import {
+  claudeAccounts,
+  matchAccount,
+  setAccountLabel,
+} from "@ocean/core/shared/claude-accounts.js";
 import { migrateProjectBindings } from "@ocean/core/shared/project-legacy.js";
 import {
   PROJECT_CATEGORIES,
@@ -193,8 +198,12 @@ export async function commandProject(): Promise<void> {
     try {
       const result =
         flag >= 0
-          ? await linkNewProject(name, category ?? "")
-          : await linkProjectAlias(name, id);
+          ? await linkNewProject(
+              name,
+              category ?? "",
+              (await claudeAccounts()).active,
+            )
+          : await linkProjectAlias(name, id, (await claudeAccounts()).active);
       console.log(JSON.stringify(result, null, 2));
       if (result.conflict) process.exitCode = 2;
     } catch (error) {
@@ -234,6 +243,8 @@ export async function commandProject(): Promise<void> {
         ? JSON.stringify(rows, null, 2)
         : formatProjectLinks(rows),
     );
+  } else if (action === "accounts") {
+    await commandAccounts(process.argv.slice(4));
   } else if (action === "migrate") {
     const result = await migrateProjectBindings(
       process.argv.includes("--write"),
@@ -253,8 +264,49 @@ export async function commandProject(): Promise<void> {
     else console.log(await renderProjectIndex());
   } else {
     console.error(
-      "Usage: ocean project resolve [path]|bind <name> <path> [--add]|register [path]|unbind <path>|rename <id> <new-id>|new <id> <category> [name]|move <id> <category> [--write]|list [--category <name>]|link <name> <id>|link <name> --new <category>|snippet <id>|doctor [--json]|links [<id>] [--json]|status [--json] [--write]|migrate [--write]|index [--write]",
+      "Usage: ocean project resolve [path]|bind <name> <path> [--add]|register [path]|unbind <path>|rename <id> <new-id>|new <id> <category> [name]|move <id> <category> [--write]|list [--category <name>]|link <name> <id>|link <name> --new <category>|snippet <id>|doctor [--json]|links [<id>] [--json]|accounts [label <account> <label>] [--json]|status [--json] [--write]|migrate [--write]|index [--write]",
     );
     process.exitCode = 1;
   }
+}
+
+// The Claude accounts signed in on this machine, with the label the owner gave each (T-367).
+// `accounts label <account> <label>` names one by its current label or the start of its id.
+async function commandAccounts(args: string[]): Promise<void> {
+  const view = await claudeAccounts();
+  if (args[0] === "label") {
+    const [, ref, label] = args;
+    const account = ref ? matchAccount(view.accounts, ref) : undefined;
+    if (!ref || !label || !account) {
+      console.error(
+        ref && label
+          ? `No single account matches '${ref}'; run: ocean project accounts`
+          : "Usage: ocean project accounts label <account> <label>",
+      );
+      process.exitCode = 1;
+      return;
+    }
+    try {
+      await setAccountLabel(account, label);
+      console.log(`${account.id.slice(0, 8)} is now '${label.trim()}'`);
+    } catch (error) {
+      console.error(error instanceof Error ? error.message : String(error));
+      process.exitCode = 2;
+    }
+    return;
+  }
+  if (args.includes("--json")) {
+    console.log(JSON.stringify(view, null, 2));
+    return;
+  }
+  if (!view.accounts.length) {
+    console.log(
+      "No Claude accounts found (Claude Desktop not installed or never signed in).",
+    );
+    return;
+  }
+  for (const account of view.accounts)
+    console.log(
+      `${account.id.slice(0, 8)}  org ${account.org.slice(0, 8)}  ${account.label ?? "(no label)"}${account.active ? "  ← active" : ""}`,
+    );
 }

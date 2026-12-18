@@ -29,7 +29,7 @@ export const CHAT_PLUGIN_STEPS = [
 ];
 
 // Where Claude Desktop keeps each signed-in account's plugin list:
-// plugin-list/<org>/<account>/plugins.json, rows `{id, name, enabled, installPath}`.
+// plugin-list/<account>/<org>/plugins.json, rows `{id, name, enabled, installPath}`.
 function desktopPluginListDir(
   home: string,
   platform: NodeJS.Platform,
@@ -81,10 +81,10 @@ function desktopListsOcean(
   const root = desktopPluginListDir(home, platform);
   if (!root) return undefined;
   let listed = false;
-  for (const org of subdirs(root))
-    for (const account of subdirs(path.join(root, org))) {
+  for (const account of subdirs(root))
+    for (const org of subdirs(path.join(root, account))) {
       const plugins = (
-        readJson(path.join(root, org, account, "plugins.json")) as
+        readJson(path.join(root, account, org, "plugins.json")) as
           | { plugins?: unknown }
           | undefined
       )?.plugins;

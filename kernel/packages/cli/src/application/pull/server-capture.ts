@@ -8,6 +8,10 @@ import {
   type ImportText,
   proposeImported,
 } from "@ocean/brain/memory/memory-harvest.js";
+import {
+  detectClaudeAccounts,
+  readAccountLabels,
+} from "@ocean/core/shared/claude-accounts.js";
 import { atomicWrite } from "@ocean/core/shared/fs-utils.js";
 import {
   type ClaudeConversation,
@@ -285,9 +289,12 @@ export async function refreshClaudeProjects(
     };
   const conversations = await mergeClaudeConversations(found);
   const linked: ClaudeProjectLink[] = [];
+  const account = detectClaudeAccounts(await readAccountLabels(), home).active;
   // A name that cannot become a project (its folder is taken) is left to `ocean project doctor`.
   for (const name of previous ? names.filter((n) => !previous.has(n)) : []) {
-    const link = await linkClaudeProjectName(name).catch(() => undefined);
+    const link = await linkClaudeProjectName(name, account).catch(
+      () => undefined,
+    );
     if (link) linked.push(link);
   }
   return { names: names.length, conversations, linked };

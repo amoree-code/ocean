@@ -51,6 +51,7 @@ import {
   projectSlug,
   projectsRoot,
   suggestProjects,
+  upsertProjectLink,
   writeManifest,
 } from "./project-manifest.js";
 import {
@@ -247,6 +248,8 @@ export type LinkResult = {
   added: boolean;
   // Set when the name already belongs to another project: nothing is written.
   conflict?: string;
+  // The account the link was recorded on (T-367), when the caller knew it.
+  account?: { label?: string; org: string; id: string };
 };
 
 // `ocean project link "<name>" <id>` (T-332): the name becomes an alias of the project, so every
@@ -254,6 +257,7 @@ export type LinkResult = {
 export async function linkProjectAlias(
   name: string,
   id: string,
+  account?: { label?: string; org: string; id: string },
 ): Promise<LinkResult> {
   const alias = name.trim();
   if (!alias) throw new Error("a name to link is required");
@@ -267,14 +271,30 @@ export async function linkProjectAlias(
     if (owner && owner !== id)
       return { id, alias, added: false, conflict: owner };
     const aliases = projectAliases(manifest);
-    if (aliases.some((known) => known.toLowerCase() === alias.toLowerCase()))
-      return { id, alias, added: false };
-    if (aliases.length >= MAX_PROJECT_ALIASES)
+    const known = aliases.some(
+      (each) => each.toLowerCase() === alias.toLowerCase(),
+    );
+    if (!known && aliases.length >= MAX_PROJECT_ALIASES)
       throw new Error(
         `project '${id}' already has ${MAX_PROJECT_ALIASES} aliases`,
       );
-    await writeManifest({ ...manifest, aliases: [...aliases, alias] });
-    return { id, alias, added: true };
+    // The record of where the link was made (T-367). Without a known account nothing is
+    // recorded: the alias alone reads as "account unknown".
+    const links = account
+      ? upsertProjectLink(manifest, {
+          kind: "claude-project",
+          name: alias,
+          account,
+          seenAt: new Date().toISOString(),
+        })
+      : manifest.links;
+    if (known && !account) return { id, alias, added: false };
+    await writeManifest({
+      ...manifest,
+      ...(known ? {} : { aliases: [...aliases, alias] }),
+      ...(links !== undefined ? { links } : {}),
+    });
+    return { id, alias, added: !known, ...(account ? { account } : {}) };
   });
 }
 
@@ -284,13 +304,17 @@ export async function linkProjectAlias(
 export async function linkNewProject(
   name: string,
   category: string,
+  account?: { label?: string; org: string; id: string },
 ): Promise<LinkResult & { created: boolean }> {
   const known = matchProject(await listProjectManifests(), name);
   if (known)
     return { id: known, alias: name.trim(), added: false, created: false };
   const id = projectSlug(name);
   const project = await createProject(id, category, name.trim());
-  return { ...(await linkProjectAlias(name, id)), created: project.created };
+  return {
+    ...(await linkProjectAlias(name, id, account)),
+    created: project.created,
+  };
 }
 
 export type ClaudeProjectLink =
@@ -302,6 +326,7 @@ export type ClaudeProjectLink =
 // name becomes a project of its own, linked to that name.
 export async function linkClaudeProjectName(
   name: string,
+  account?: { label?: string; org: string; id: string },
 ): Promise<ClaudeProjectLink> {
   const manifests = await listProjectManifests();
   const known = matchProject(manifests, name);
@@ -311,7 +336,7 @@ export async function linkClaudeProjectName(
   ];
   if (suggestions.length) return { name, status: "suggested", suggestions };
   const { id } = await registerNamedProject(name, ["claude.ai"]);
-  await linkProjectAlias(name, id);
+  await linkProjectAlias(name, id, account);
   return { name, status: "registered", id };
 }
 
