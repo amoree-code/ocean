@@ -4,7 +4,7 @@ const commandGroups = [
     "setup, uninstall, doctor, policy, context, project, tasks, sessions",
   ],
   ["Execution", "run, profiles, schedule, workflows, service, cost"],
-  ["Providers", "clients, connectors, mcp, skills, browser"],
+  ["Providers", "clients, connectors, adopt, mcp, skills, browser"],
   ["Knowledge", "memory, capture, day, health, obsidian"],
   [
     "Internal",
@@ -85,6 +85,10 @@ export const commandHelp: Record<string, [summary: string, usage: string]> = {
   connectors: [
     "List, check and add connector entries (pinned, token-free; adding needs --approve), manage marketplace packages (permissions need --yes), and search for servers a profile could use.",
     "ocean connectors list [--profile <name>] [--json]|doctor|add <entry.json> --approve|remove <id>|auth <id>|scout <profile>|market list|install <name> [--version <v>]|update <name>|uninstall <name>|search <term>|add <server.json|registry name>|secret list|set|remove <name> [<value name>] [--index <file>]... [--yes] [--accept-flagged]",
+  ],
+  adopt: [
+    "Bring an open-source GitHub repository in: a shallow clone into bridge/adopted/ pinned to a commit (nothing in it is installed or run), the slot it fits (skill, mcp, computer, stt, tts, vad or reference) and a knowledge note in 05-knowledge/repos/. It registers nothing yet; --dry-run clones to a temporary folder and writes nothing.",
+    "ocean adopt <github-url> [--dry-run] [--json]",
   ],
   mcp: [
     "Print MCP client configs, or serve Ocean's MCP server, its remote (phone) endpoint and the gateway.",

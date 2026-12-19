@@ -1,3 +1,4 @@
+import { commandAdopt } from "./commands/adopt.js";
 import { commandBrowser } from "./commands/browser.js";
 import { commandCapture } from "./commands/capture.js";
 import { commandClients } from "./commands/clients.js";
@@ -50,6 +51,7 @@ export const commandRegistry: Record<string, CommandHandler> = {
   cost: commandCost,
   clients: commandClients,
   connectors: commandConnectors,
+  adopt: commandAdopt,
   mcp: commandMcp,
   skills: commandSkill,
   browser: commandBrowser,
