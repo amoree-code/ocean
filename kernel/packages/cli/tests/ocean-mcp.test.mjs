@@ -542,7 +542,7 @@ test("Ocean MCP lists core tools, opens groups, and keeps every tool callable", 
   const all = serve({ OCEAN_MCP_TOOLS: "all" });
   try {
     await all.request(1, "initialize", { clientInfo: { name: "groups-test" } });
-    assert.equal(names(await all.request(2, "tools/list")).length, 33);
+    assert.equal(names(await all.request(2, "tools/list")).length, 34);
   } finally {
     all.child.kill();
   }

@@ -30,6 +30,15 @@ import {
   writeRemoteConfig,
 } from "@ocean/services/integrations/mcp/remote/remote-store.js";
 import {
+  buildActionRecord,
+  decide,
+} from "@ocean/work/runs/decision/decision.js";
+import {
+  recordDecision,
+  resolveQueued,
+} from "@ocean/work/runs/decision/ledger.js";
+import { openSessionStore } from "@ocean/work/sessions/session-store.js";
+import {
   defaultBrainIndexPort,
   defaultSessionStoreFactory,
   defaultWrapperManager,
@@ -329,6 +338,133 @@ test("ocean_tasks_list from a remote caller spans every project, whatever cwd it
       .map((task) => task.id)
       .sort();
     assert.deepEqual(ids, ["T-001", "T-101"]);
+  });
+});
+
+// T-341 phase 10, option A: a phone can see what waits for approval, never decide it.
+async function seedQueue(root, items) {
+  const store = await openSessionStore();
+  try {
+    store.create({
+      sessionId: "s1",
+      provider: "claude",
+      providerSessionId: null,
+      parentSessionId: null,
+      profile: "helper",
+      workingDirectory: root,
+      resumeData: null,
+    });
+    for (const over of items)
+      recordDecision(
+        store,
+        "s1",
+        decide(
+          buildActionRecord({
+            profile: "helper",
+            op: "task.update",
+            target: path.join(root, "t.md"),
+            confidence: "high",
+            ...over,
+          }),
+        ),
+      );
+    return store;
+  } catch (error) {
+    store.close();
+    throw error;
+  }
+}
+
+test("ocean_queue_list is read-only: both scopes list it, and no approve or reject tool is offered", async () => {
+  await withRemote(async ({ read, propose, rpc }) => {
+    await on();
+    for (const token of [read, propose]) {
+      const names = (
+        await (await rpc(token, "tools/list")).json()
+      ).result.tools.map((tool) => tool.name);
+      assert.ok(names.includes("ocean_queue_list"));
+      assert.equal(
+        names.some((name) => /approve|reject|decide|resolve/i.test(name)),
+        false,
+      );
+    }
+  });
+});
+
+test("ocean_queue_list answers an empty queue before any ledger exists", async () => {
+  await withRemote(async ({ read, call }) => {
+    await on();
+    const reply = await call(read, "ocean_queue_list", {});
+    assert.deepEqual(reply.result.structuredContent, {
+      total: 0,
+      shown: 0,
+      items: [],
+    });
+  });
+});
+
+test("ocean_queue_list shows only what waits, trimmed, redacted, limited, and writes nothing", async () => {
+  await withRemote(async ({ root, read, propose, call }) => {
+    await on();
+    const store = await seedQueue(root, [
+      { id: "auto-1" },
+      { id: "q-1", money: true, identifier: "T-1", projectId: "ocean" },
+      {
+        id: "q-2",
+        newRecipient: true,
+        target: `${"x".repeat(300)} ${FAKE_KEY}`,
+      },
+      { id: "q-3", money: true },
+    ]);
+    resolveQueued(store, "q-3", "rejected", "owner");
+    const before = store.listEventsByType([
+      "decision_queued",
+      "decision_resolved",
+      "decision_auto",
+    ]).length;
+    store.close();
+
+    const reply = await call(read, "ocean_queue_list", {});
+    const body = reply.result.structuredContent;
+    assert.equal(body.total, 2);
+    assert.deepEqual(
+      body.items.map((item) => item.id),
+      ["q-1", "q-2"],
+    );
+    assert.deepEqual(body.items[0].reasons, ["money"]);
+    assert.deepEqual(Object.keys(body.items[0]).sort(), [
+      "confidence",
+      "id",
+      "op",
+      "profile",
+      "queuedAt",
+      "reasons",
+      "target",
+    ]);
+    const text = JSON.stringify(reply);
+    assert.equal(text.includes(FAKE_KEY), false);
+    assert.ok(body.items[1].target.length <= 160);
+    assert.equal(body.items[1].target.includes("\n"), false);
+
+    const limited = await call(propose, "ocean_queue_list", { limit: 1 });
+    assert.equal(limited.result.structuredContent.total, 2);
+    assert.equal(limited.result.structuredContent.shown, 1);
+    const huge = await call(read, "ocean_queue_list", { limit: 9999 });
+    assert.equal(huge.result.structuredContent.shown, 2);
+
+    const after = await openSessionStore();
+    try {
+      assert.equal(
+        after.listEventsByType([
+          "decision_queued",
+          "decision_resolved",
+          "decision_auto",
+        ]).length,
+        before,
+      );
+    } finally {
+      after.close();
+    }
   });
 });
 

@@ -7,6 +7,7 @@ with `!` (`feat!: …`). Each push to `main` releases what is under Unreleased (
 
 ## Unreleased
 
+- feat(mcp): `ocean_queue_list` shows what waits in the approvals queue (id, operation, one-line target, profile, reasons, queued time; the grant inputs, session and undo plan are never returned) and is on the read and propose remote tokens, so a phone can answer "what is waiting?"; read-only, there is still no approve or reject tool outside the Mac (T-341 phase 10, option A)
 - feat(projects): `ocean project links [<id>]` shows, for each project, every place it is linked (folders, former folders, Claude projects, tracker, repo) and flags a folder that no longer exists; read-only, `--json` for scripts (#464)
 - feat(projects): a Claude project link now records the Claude account it was made on (`links` in `project.json`; the account label you give with `ocean project accounts label <account> <label>`, never an e-mail or token), so `ocean project links` tells your accounts' links apart and flags a name the active account no longer lists; old `aliases` keep working (#464)
 - feat(projects): `ocean project relink --from <account|unknown> [--to <account>] [--write]` copies the Claude project links of one account (or the old links that name no account) to another, as a preview unless `--write`; copies stay unconfirmed until Claude Desktop on that account lists the name, and a scan confirms and records links on its own (#464)

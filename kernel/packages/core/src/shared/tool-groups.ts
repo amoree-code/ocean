@@ -83,6 +83,18 @@ export const TOOL_GROUPS: Record<string, ToolGroup> = {
       "تكت",
     ],
   },
+  approvals: {
+    tools: ["ocean_queue_list"],
+    triggers: [
+      "approval",
+      "approvals",
+      "approve",
+      "what is waiting",
+      "pending queue",
+      "موافقه",
+      "موافقات",
+    ],
+  },
   projects: {
     tools: ["ocean_projects_list", "ocean_project_link"],
     triggers: [
