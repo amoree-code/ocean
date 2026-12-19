@@ -24,6 +24,7 @@ export const REMOTE_READ_TOOLS = [
   "ocean_tasks_list",
   "ocean_task_get",
   "ocean_projects_list",
+  "ocean_queue_list",
   "ocean_ping",
 ] as const;
 const REMOTE_PROPOSE_TOOLS = ["memory_propose"] as const;
@@ -54,6 +55,7 @@ const ALLOWED_ARGS: Record<string, readonly string[]> = {
   ocean_tasks_list: ["state", "project"],
   ocean_task_get: ["taskId", "project"],
   ocean_projects_list: [],
+  ocean_queue_list: ["limit"],
   ocean_ping: [],
   memory_propose: ["content", "reason", "contradicts"],
 };
@@ -74,6 +76,7 @@ const REMOTE_INSTRUCTIONS = [
   "Ocean is the user's own memory, reached remotely and read-only. It is the authority; this client's built-in memory is only a copy.",
   "Call brain_search before answering anything about the user's own world: their projects, code, tasks, people, past decisions or preferences, or words like my, our, last time, as before. Read hits with brain_read and cite the path.",
   'For "what is my active task", call ocean_tasks_list with state "active": it lists every project\'s tasks. brain_search covers global records and the workspace project; pass project (an id from ocean_projects_list) to search inside one project. Call ocean_context once at the start of a conversation.',
+  'For "what is waiting for my approval", call ocean_queue_list: it only lists the queue. Approving or rejecting happens on the user\'s computer, never here.',
   "When the user states a decision, preference or correction and the memory_propose tool is listed, call it: it only queues a candidate for the user's review. Never store secrets.",
 ].join("\n");
 

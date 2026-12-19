@@ -89,6 +89,7 @@ import { listTasksForFolder } from "@ocean/work/tasks/list-tasks.js";
 import { hasFailures, workspaceReport } from "../../health/workspace-doctor.js";
 import { recordMcpCall } from "./call-ledger.js";
 import type { McpSessionRecorder } from "./mcp-session.js";
+import { queueList } from "./queue-list.js";
 import { installedVersion, serverVersion } from "./server-version.js";
 import { McpToolRegistry } from "./tool-registry.js";
 
@@ -783,6 +784,17 @@ const tools = new McpToolRegistry(
       },
     },
     {
+      name: "ocean_queue_list",
+      description:
+        "What is waiting for the user's approval in the Ocean approvals queue, oldest first: id, operation, target, profile, why it queued and when. Read-only; approving or rejecting is done on the user's computer, not here.",
+      annotations: { readOnlyHint: true },
+      inputSchema: {
+        type: "object",
+        properties: { limit: { type: "number" } },
+        additionalProperties: false,
+      },
+    },
+    {
       name: "ocean_projects_list",
       description: "List the user's Ocean projects (id and name only).",
       annotations: { readOnlyHint: true },
@@ -1208,6 +1220,7 @@ async function callTool(
       indexPort: ports.brainIndex,
     });
   if (name === "ocean_ping") return { ok: true };
+  if (name === "ocean_queue_list") return queueList(args);
   if (name === "ocean_chat_skill") return chatSkillInstall();
   if (name === "ocean_capabilities")
     return {

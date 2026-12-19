@@ -49,6 +49,7 @@ where memory lives, a model answers from Ocean instead of listing two equal stor
 | `ocean_context` | the bounded start line (256 bytes or less: project bound to `cwd`, or the `project` named, operations) for clients without a session-start hook, then, when the user has rules, one line naming the `ocean_policy` names that hold them, then the project's start brief; read-only, no records |
 | `ocean_policy` | the user's own rules: `core` (`charter/core.md`: language, direction, working style) or one policy module such as `response` (report shape); the same reader as `ocean policy`; an unknown or malformed name is refused |
 | `ocean_projects_list` | project ids and names |
+| `ocean_queue_list` | what waits in the approvals queue, oldest first: id, operation, target (one line, 160 characters at most), profile, reasons, confidence, queued time; `limit` 1-50 (20 by default) and the `total`; read-only, there is no approve or reject tool, deciding stays on the user's computer (T-341 phase 10) |
 | `ocean_project_link` | Claude Desktop chat: binds this chat, and the Claude project it sits in (as an alias), to `project`, or to a new project from `name` with `create: true`; the project is resolved now, the binding runs as a detached `ocean capture desktop link <id>` once the app has stored the chat (T-333) |
 | `ocean_handoff_create` | a new cross-client handoff on the user's request: summary + next action, 4 KB at most, secrets and home paths redacted, the calling client recorded as provider; never overwrites; read back with `ocean_handoffs_list` / `ocean_handoff_get` |
 
@@ -543,7 +544,7 @@ connector from the account when it is enabled for that environment.
 
 **What a caller gets.** A `read` token lists and calls `brain_search`, `brain_read`,
 `brain_neighbors`, `ocean_context`, `ocean_policy`, `ocean_tasks_list`, `ocean_task_get`,
-`ocean_projects_list` and `ocean_ping`. A `propose` token adds `memory_propose`, which only queues a
+`ocean_projects_list`, `ocean_queue_list` and `ocean_ping`. A `propose` token adds `memory_propose`, which only queues a
 candidate for `ocean memory review`: it takes `content`, `reason` and `contradicts`, is recorded as
 `origin: inferred` from `remote/<token name>`, and refuses `project`, `kind`, `target` and `name`,
 so nothing is ever filed, registered or written into a record without review. Every other tool
