@@ -4,12 +4,16 @@ export type ClonePolicy = {
   // The one git transport the clone may use. A real adopt is "https"; a test clones a local
   // fixture with "file". Nothing else (ssh, git, ext) is ever allowed.
   protocol: "https" | "file";
+  // Killed if git prints no progress for this long (a stalled connection)...
+  stallMs: number;
+  // ...or if it runs this long in all, however slowly it is going.
   timeoutMs: number;
 };
 
 export const defaultClonePolicy: ClonePolicy = {
   protocol: "https",
-  timeoutMs: 300_000,
+  stallMs: 60_000,
+  timeoutMs: 1_800_000,
 };
 
 // The environment a clone runs in: a short allow-list, so no token or key in the shell reaches
@@ -82,6 +86,8 @@ export function cloneArguments(
     "1",
     "--single-branch",
     "--no-tags",
+    // Progress goes to stderr even when it is not a terminal; the stall timeout reads it.
+    "--progress",
     "--no-recurse-submodules",
     "--template=",
     "--",
@@ -107,17 +113,31 @@ function git(
     child.stdout.on("data", (chunk) => {
       if (stdout.length < 65_536) stdout += chunk;
     });
+    // Keep the tail of stderr: with --progress the error that matters comes last.
     child.stderr.on("data", (chunk) => {
-      if (stderr.length < 65_536) stderr += chunk;
+      stderr = (stderr + chunk).slice(-4096);
+      armStall();
     });
-    const timer = setTimeout(() => {
+    const kill = (reason: string) => {
       child.kill("SIGKILL");
-      reject(
-        new Error(`git did not finish within ${policy.timeoutMs / 1000}s`),
+      reject(new Error(reason));
+    };
+    let stall: NodeJS.Timeout;
+    const armStall = () => {
+      clearTimeout(stall);
+      stall = setTimeout(
+        () => kill(`git stalled: no progress for ${policy.stallMs / 1000}s`),
+        policy.stallMs,
       );
-    }, policy.timeoutMs);
+    };
+    armStall();
+    const timer = setTimeout(
+      () => kill(`git did not finish within ${policy.timeoutMs / 1000}s`),
+      policy.timeoutMs,
+    );
     child.on("error", (error) => {
       clearTimeout(timer);
+      clearTimeout(stall);
       reject(
         (error as NodeJS.ErrnoException).code === "ENOENT"
           ? new Error("git is not installed or not on PATH")
@@ -126,9 +146,28 @@ function git(
     });
     child.on("close", (code) => {
       clearTimeout(timer);
+      clearTimeout(stall);
       resolve({ code, stdout, stderr });
     });
   });
+}
+
+// The last lines git said that are not download progress (progress ends in \r, not \n).
+export function gitErrorText(stderr: string): string {
+  return (
+    stderr
+      .split(/[\r\n]+/)
+      .map((line) => line.trim())
+      .filter(
+        (line) =>
+          line &&
+          !/^(Receiving|Resolving|Counting|Compressing|remote: (Enumerating|Counting|Compressing|Total)|Cloning)/.test(
+            line,
+          ),
+      )
+      .slice(-3)
+      .join(" ") || ""
+  );
 }
 
 // Shallow-clones `url` into `destination` (which must not exist) and returns the commit it
@@ -141,7 +180,7 @@ export async function safeClone(
   const cloned = await git(cloneArguments(url, destination, policy), policy);
   if (cloned.code !== 0)
     throw new Error(
-      `git clone failed: ${cloned.stderr.trim().split("\n").slice(-3).join(" ") || `exit ${cloned.code}`}`,
+      `git clone failed: ${gitErrorText(cloned.stderr) || `exit ${cloned.code}`}`,
     );
   const head = await git(["rev-parse", "HEAD"], policy, destination);
   const sha = head.stdout.trim();

@@ -19,6 +19,7 @@ import { parseGithubUrl } from "@ocean/connect/adopt/github-url.js";
 import {
   cloneArguments,
   cloneEnvironment,
+  gitErrorText,
 } from "@ocean/connect/adopt/safe-clone.js";
 
 const cli = path.resolve("dist/main.js");
@@ -67,6 +68,7 @@ test("only a plain https github.com owner/repo link is accepted", () => {
 test("the clone runs no hook, submodule or filter, and sees no secret from the shell", () => {
   const args = cloneArguments("https://github.com/o/r.git", "/dest", {
     protocol: "https",
+    stallMs: 1,
     timeoutMs: 1,
   });
   for (const part of [
@@ -83,7 +85,7 @@ test("the clone runs no hook, submodule or filter, and sees no secret from the s
   // The URL comes after `--`, so it can never be read as an option.
   assert.equal(args[args.indexOf("--") + 1], "https://github.com/o/r.git");
   const env = cloneEnvironment(
-    { protocol: "https", timeoutMs: 1 },
+    { protocol: "https", stallMs: 1, timeoutMs: 1 },
     { PATH: "/bin", GITHUB_TOKEN: "x", ANTHROPIC_API_KEY: "y", HOME: "/h" },
   );
   assert.equal(env.GITHUB_TOKEN, undefined);
@@ -91,6 +93,15 @@ test("the clone runs no hook, submodule or filter, and sees no secret from the s
   assert.equal(env.GIT_TERMINAL_PROMPT, "0");
   assert.equal(env.GIT_ALLOW_PROTOCOL, "https");
   assert.equal(env.GIT_CONFIG_GLOBAL, "/dev/null");
+});
+
+test("a failed clone's message drops the download progress and keeps git's last words", () => {
+  const stderr =
+    "Cloning into 'x'...\nReceiving objects:  54% (121/221), 12.71 MiB | 20.00 KiB/s\rReceiving objects:  54% (121/221), 12.75 MiB | 22.00 KiB/s\rerror: RPC failed; curl 92 stream not closed cleanly\nfatal: early EOF\nfatal: invalid index-pack output\n";
+  assert.equal(
+    gitErrorText(stderr),
+    "error: RPC failed; curl 92 stream not closed cleanly fatal: early EOF fatal: invalid index-pack output",
+  );
 });
 
 test("detects a skill from SKILL.md", () => {
@@ -241,7 +252,7 @@ function runAdopt(workspace, fixture, options = {}) {
         url: "https://github.com/Fixture/Evil",
         dryRun: ${options.dryRun === true},
         now: new Date("2026-12-19T10:00:00Z"),
-        source: { cloneUrl: ${JSON.stringify(fixture)}, policy: { protocol: "file", timeoutMs: 30000 } },
+        source: { cloneUrl: ${JSON.stringify(fixture)}, policy: { protocol: "file", stallMs: 30000, timeoutMs: 30000 } },
       });
       console.log(JSON.stringify(result));
     } catch (error) {
