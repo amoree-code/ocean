@@ -11,9 +11,30 @@ The dashboard webview is thin: it calls the `api` command and never sees the tok
 
 ## Download
 
-Each release attaches `Ocean-macos-arm64.zip` (Apple silicon, macOS 12 or newer). Unzip it and
-move `Ocean.app` to Applications. The app talks to the local Ocean service, so Ocean itself
-(`@amoree-code/ocean`) has to be installed and running.
+Each release attaches:
+
+| System | File |
+|---|---|
+| macOS, Apple silicon (12 or newer) | `Ocean-macos-arm64.zip` |
+| Windows 10 or newer, 64-bit | `Ocean-windows-x64.msi` |
+| Linux, 64-bit | `Ocean-linux-x64.AppImage` or `Ocean-linux-x64.deb` |
+
+On a Mac, unzip it and move `Ocean.app` to Applications. The app talks to the local Ocean
+service, so Ocean itself (`@amoree-code/ocean`) has to be installed and running.
+
+Windows and Linux (T-341 phase 11) are built and tested by CI on every change to the app, but
+nobody has run them on a real machine yet: expect rough edges. Two differences from the Mac:
+
+- Start on login, the Dock icon and the installed-font list are macOS only; the other systems
+  show them as off.
+- The API token is read the way the service stores it: the macOS keychain, `secret-tool`
+  (libsecret) on Linux, and on every system the file `bridge/state/api-token` when there is no
+  keychain (Windows always). The installers are not signed, and the in-app update only knows the
+  Mac build: download a new installer to update.
+
+On Linux the AppImage needs `libfuse2` (or run it with `--appimage-extract-and-run`); the
+`.deb` pulls in WebKitGTK. Windows may show a SmartScreen warning for an unsigned installer:
+choose More info, then Run anyway.
 
 The app is not signed or notarized by Apple, so macOS blocks the first launch. Open it once, then
 go to System Settings > Privacy & Security and press **Open Anyway**. On macOS 14 or older,

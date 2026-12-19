@@ -2,7 +2,7 @@ name: Pages
 on:
   push:
     branches: [main]
-    paths: ['kernel/site/**', '.github/workflows/pages.yml']
+    paths: ['kernel/site/**', 'kernel/docs/**', 'kernel/scripts/docs-site.mjs', '.github/workflows/pages.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -20,6 +20,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
+      # The documentation pages are made from kernel/docs on every deploy (T-341 phase 11).
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node kernel/scripts/docs-site.mjs
       - uses: actions/upload-pages-artifact@v3
         with:
           path: kernel/site

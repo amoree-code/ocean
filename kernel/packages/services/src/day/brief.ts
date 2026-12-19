@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { mkdir, readdir, readFile, stat } from "node:fs/promises";
 import path from "node:path";
 import { atomicWrite, parseFrontmatter } from "@ocean/core/shared/fs-utils.js";
+import { isOffline } from "@ocean/core/shared/offline.js";
 import {
   KNOWLEDGE_DIR,
   NOTES_DIR,
@@ -130,6 +131,8 @@ export function parseFeed(xml: string): FeedItem[] {
 }
 
 const defaultFetch: FetchText = async (url) => {
+  // Offline mode: every source reads as unreachable, nothing is requested.
+  if (await isOffline()) return null;
   try {
     const response = await fetch(url, {
       signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),

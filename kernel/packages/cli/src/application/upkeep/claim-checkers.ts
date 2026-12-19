@@ -2,6 +2,7 @@ import { execFile } from "node:child_process";
 import { access } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
+import { isOffline } from "@ocean/core/shared/offline.js";
 import type { Checker } from "@ocean/services/health/hygiene.js";
 
 // The memory-hygiene checkers (T-322, C1): a path on disk, a URL's HEAD, a repo through the
@@ -21,6 +22,7 @@ const checkPath: Checker = async ({ value }) => {
 };
 
 const checkUrl: Checker = async ({ value }) => {
+  if (await isOffline()) return "unknown";
   const request = (method: string) =>
     fetch(value, {
       method,

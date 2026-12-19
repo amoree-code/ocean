@@ -88,3 +88,6 @@ __pycache__/
 # companion app (Rust build output and the assembled front end)
 /packages/companion/src-tauri/target/
 /packages/companion/src-tauri/gen/
+
+# --- the documentation pages the Pages workflow builds from docs/ (scripts/docs-site.mjs) ---
+/site/docs/
