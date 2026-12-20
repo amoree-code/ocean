@@ -9,6 +9,11 @@ export type LockEntry = {
   manifest: CapabilityManifest;
   sourceId: string;
   installedAt: string;
+  // Set for a capability brought in by `ocean adopt`: where it came from, and the profiles the
+  // owner chose for it. An adopted capability loads only where a profile lists it.
+  origin?: "adopted";
+  adoptedFrom?: { repo: string; sha: string };
+  profiles?: string[];
 };
 export type LockFile = { lockVersion: 1; installed: Record<string, LockEntry> };
 

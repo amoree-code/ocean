@@ -499,3 +499,55 @@ test("an exact npm version runs from its pinned copy, else through npx with a pi
   assert.deepEqual(pinned.args, [path.join(packageDir, "bin", "cli.js")]);
   assert.equal(pinned.pin, undefined);
 });
+
+test("an adopted server loads only where a profile lists it, never for a client with no profile", async () => {
+  const { members, started } = await fixture();
+  const adopted = {
+    ...members[1],
+    capability: "io.github.acme/thing",
+    prefix: "thing",
+    adopted: true,
+  };
+  const all = [...members, adopted];
+  const available = [
+    { name: "base", mcp: [] },
+    { name: "dev", mcp: ["io.github.acme/thing"] },
+  ];
+  const withProfile = (name) => ({
+    active: available.find((profile) => profile.name === name),
+    available,
+  });
+  const gatewayWith = (options) => gatewayFor(all, options);
+
+  // No profile: the open gateway lists everything else, but not the adopted server.
+  const open = gatewayWith({});
+  try {
+    const listed = await names(open.gateway);
+    assert.ok(
+      !listed.some((tool) => tool.startsWith("thing__")),
+      listed.join(),
+    );
+    assert.ok(listed.some((tool) => tool.startsWith("chrome-devtools__")));
+  } finally {
+    open.gateway.close();
+  }
+  // A profile that does not list it leaves it out and never starts it.
+  const base = gatewayWith({ profiles: withProfile("base") });
+  try {
+    assert.ok(
+      !(await names(base.gateway)).some((tool) => tool.startsWith("thing__")),
+    );
+  } finally {
+    base.gateway.close();
+  }
+  // A profile that lists it by its capability name gets it.
+  const dev = gatewayWith({ profiles: withProfile("dev") });
+  try {
+    assert.ok(
+      (await names(dev.gateway)).some((tool) => tool.startsWith("thing__")),
+    );
+  } finally {
+    dev.gateway.close();
+  }
+  assert.ok((await started()).length >= 1);
+});

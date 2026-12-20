@@ -16,6 +16,7 @@ import os from "node:os";
 import path from "node:path";
 import { profileCatalog } from "@ocean/core/profiles/session-profile.js";
 import { oceanPath, SYSTEM_DIR } from "@ocean/core/shared/paths.js";
+import { withheldAdoptedSkills } from "../adopt/withheld.js";
 import {
   clientSkillRoots,
   coreSkillNames,
@@ -96,7 +97,10 @@ export async function linkClientSkills(options: {
   );
   const actions: LinkAction[] = [];
   let backedUp = false;
-  const names = await skillDirectories(hub);
+  const withheld = await withheldAdoptedSkills();
+  const names = (await skillDirectories(hub)).filter(
+    (skill) => !withheld.has(skill),
+  );
   for (const client of Object.keys(clientSkillRoots) as SkillClient[]) {
     const root = clientSkillRoots[client](home);
     try {
@@ -213,7 +217,10 @@ export async function copyClientSkills(options: {
   let backedUp = false;
   let names: string[];
   try {
-    names = await skillDirectories(hub);
+    const withheld = await withheldAdoptedSkills();
+    names = (await skillDirectories(hub)).filter(
+      (skill) => !withheld.has(skill),
+    );
   } catch (error) {
     if (options.auto) return { actions, backup: null };
     throw error;
