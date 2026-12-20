@@ -13,7 +13,13 @@ export type LockEntry = {
   // owner chose for it. An adopted capability loads only where a profile lists it.
   origin?: "adopted";
   // `folder` is the skill folder inside the repository ("." for the root); an update needs it.
-  adoptedFrom?: { repo: string; sha: string; folder?: string };
+  adoptedFrom?: {
+    repo: string;
+    sha: string;
+    folder?: string;
+    slot?: "computer";
+    serverJson?: string;
+  };
   profiles?: string[];
 };
 export type LockFile = { lockVersion: 1; installed: Record<string, LockEntry> };

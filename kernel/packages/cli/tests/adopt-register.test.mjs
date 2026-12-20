@@ -381,3 +381,123 @@ test("an adopted skill reaches a client only while a profile lists it", () => {
   const hub = path.join(root, "bridge", "skills");
   assert.ok(existsSync(path.join(hub, "tidy")), "still installed in the hub");
 });
+
+test("a computer-control repo registers only with a server.json the owner supplies, and is hidden unless allowed", () => {
+  const root = workspace({
+    repos: {
+      acme__cua: {
+        "README.md": "A desktop automation app.\n",
+        "main.py": "print('hi')\n",
+        ".mcp.json":
+          '{"mcpServers":{"cua":{"command":"python","args":["main.py"]}}}',
+        LICENSE: "MIT License\n",
+      },
+    },
+    profiles: { "dev.md": PROFILE("mcp: []\n") },
+  });
+  const slugArgs = [
+    "adopt",
+    "register",
+    "acme__cua",
+    "--profile",
+    "dev",
+    "--kind",
+    "computer",
+  ];
+
+  // The repository's own .mcp.json is never read as a launch command.
+  const none = run(root, ...slugArgs);
+  assert.notEqual(none.code, 0);
+  assert.match(none.text, /--server-json/);
+  assert.equal(approveAll(root), 0);
+
+  const bad = run(
+    root,
+    ...slugArgs,
+    "--server-json",
+    path.join(root, "missing.json"),
+  );
+  assert.notEqual(bad.code, 0);
+  assert.match(bad.text, /not a readable server\.json/);
+
+  const spec = path.join(root, "cua-server.json");
+  writeFileSync(
+    spec,
+    JSON.stringify({
+      name: "io.github.acme/cua",
+      description: "Owner-written launch spec",
+      version: "1.0.0",
+      remotes: [{ type: "streamable-http", url: "http://127.0.0.1:8765/mcp" }],
+    }),
+  );
+  const queued = run(root, ...slugArgs, "--server-json", spec);
+  assert.equal(queued.code, 2, queued.text);
+  assert.match(queued.text, /controls this computer/);
+  assert.match(queued.text, /the one you supplied \(cua-server\.json\)/);
+  assert.match(queued.text, /not yet check each of its actions/);
+
+  approveAll(root);
+  const done = run(root, ...slugArgs, "--server-json", spec);
+  assert.equal(done.code ?? 0, 0, done.text);
+  assert.match(
+    readFileSync(profilePath(root), "utf8"),
+    /io\.github\.acme\/cua/,
+  );
+  const [entry] = Object.values(lockOf(root).installed);
+  assert.equal(entry.adoptedFrom.slot, "computer");
+  assert.equal(entry.adoptedFrom.serverJson, spec);
+
+  // The installed server carries the mark, and the gateway reads it as sensitive.
+  const out = spawnSync(
+    process.execPath,
+    [
+      "--input-type=module",
+      "-e",
+      `const { sensitivityOf } = await import("${pathToFileURL(path.resolve("../connect/dist/mcp/mcp-gateway.js")).href}");
+       const fs = await import("node:fs");
+       const dir = ${JSON.stringify(path.join(root, "bridge", "market", "mcp"))};
+       const file = fs.readdirSync(dir).find((name) => name.includes("cua"));
+       const installed = JSON.parse(fs.readFileSync(dir + "/" + file, "utf8"));
+       console.log(sensitivityOf(installed));`,
+    ],
+    { encoding: "utf8", env: { ...process.env, OCEAN_ROOT: root, HOME: root } },
+  );
+  assert.equal(out.stdout.trim(), "controls the computer", out.stderr);
+});
+
+test("--server-json is refused for a skill and for a file that is not a plain small file", () => {
+  const root = workspace({
+    repos: { acme__tidy: SKILL },
+    profiles: { "dev.md": PROFILE() },
+  });
+  const spec = path.join(root, "s.json");
+  writeFileSync(spec, "{}");
+  const skill = run(
+    root,
+    "adopt",
+    "register",
+    "acme__tidy",
+    "--profile",
+    "dev",
+    "--server-json",
+    spec,
+  );
+  assert.notEqual(skill.code, 0);
+  assert.match(skill.text, /only applies to an MCP or computer server/);
+  const big = path.join(root, "big.json");
+  writeFileSync(big, `{"name":"${"a".repeat(300 * 1024)}"}`);
+  const huge = run(
+    root,
+    "adopt",
+    "register",
+    "acme__tidy",
+    "--profile",
+    "dev",
+    "--kind",
+    "mcp",
+    "--server-json",
+    big,
+  );
+  assert.notEqual(huge.code, 0);
+  assert.match(huge.text, /not a readable server\.json/);
+});

@@ -36,9 +36,12 @@ the owner what came back, and stop where the owner has to decide.
    owner which profiles may use it; do not pick for them. Only Markdown profiles can be edited.
 4. **Register.** `ocean adopt register <owner>__<repo> --profile <a>,<b>`. Add `--skill <folder>`
    when the repository holds several skills (the command names the folders), and `--kind mcp`
-   only for a repository with a registry-format `server.json` at its root. Ocean refuses the slots
-   it cannot register yet (`computer`, `stt`, `tts`, `vad`) and says why; report that instead of
-   working around it.
+   only for a repository with a registry-format `server.json` at its root. A computer-control
+   repository (`--kind computer`) has none, and Ocean does not read a launch command out of the
+   repository: it needs `--server-json <file>`, a launch spec the owner wrote or has read. Ask
+   for that file; never write one from the repository's own `.mcp.json` or README. Ocean refuses
+   the voice slots (`stt`, `tts`, `vad`) for now and says why; report that instead of working
+   around it.
 5. **Hand over the approval.** The command prints what will be installed and exits with code 2,
    "waiting for your approval". Tell the owner what it is and what it may do (the permissions it
    prints), and ask them to approve it in the Ocean app. After they say they did, run the same

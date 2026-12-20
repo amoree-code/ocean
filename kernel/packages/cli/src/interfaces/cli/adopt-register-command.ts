@@ -17,7 +17,7 @@ import { loadAcceptedRules } from "@ocean/work/runs/decision/rules.js";
 import { openSessionStore } from "@ocean/work/sessions/session-store.js";
 
 export const registerUsage =
-  "Usage: ocean adopt register <owner__repo | github-url> --profile <name>[,<name>...] [--skill <folder>] [--kind skill|mcp] [--json]";
+  "Usage: ocean adopt register <owner__repo | github-url> --profile <name>[,<name>...] [--skill <folder>] [--kind skill|mcp|computer] [--server-json <file>] [--json]";
 
 const SESSION = "cli-adopt";
 
@@ -107,6 +107,8 @@ export async function registerCapability(
       repo: plan.repo,
       sha: plan.sha,
       ...(plan.folder ? { folder: plan.folder } : {}),
+      ...(plan.slot ? { slot: plan.slot } : {}),
+      ...(plan.serverJson ? { serverJson: plan.serverJson } : {}),
     },
     profiles,
   });
@@ -186,12 +188,14 @@ export function printOutcome(outcome: RegisterOutcome, json: boolean): void {
 // exact content digest): the first run queues it and stops, the second, after approval, installs.
 // Nothing is installed or listed before then.
 export async function runRegisterCommand(args: string[]): Promise<void> {
-  const known = ["--profile", "--skill", "--kind", "--json"];
+  const known = ["--profile", "--skill", "--kind", "--server-json", "--json"];
   const flags = args.filter((arg) => arg.startsWith("--"));
   const positional = args.filter(
     (arg, index) =>
       !arg.startsWith("--") &&
-      !["--profile", "--skill", "--kind"].includes(args[index - 1]),
+      !["--profile", "--skill", "--kind", "--server-json"].includes(
+        args[index - 1],
+      ),
   );
   if (flags.some((flag) => !known.includes(flag)) || positional.length !== 1)
     throw new Error(registerUsage);
@@ -207,8 +211,13 @@ export async function runRegisterCommand(args: string[]): Promise<void> {
       `name the profile(s) that may use it: --profile <name>. An adopted capability loads only where a profile lists it.\n${registerUsage}`,
     );
   const kindFlag = values(args, "--kind")[0];
-  if (kindFlag && kindFlag !== "skill" && kindFlag !== "mcp")
-    throw new Error("--kind must be skill or mcp");
+  if (
+    kindFlag &&
+    kindFlag !== "skill" &&
+    kindFlag !== "mcp" &&
+    kindFlag !== "computer"
+  )
+    throw new Error("--kind must be skill, mcp or computer");
   const slug = positional[0].includes("/")
     ? parseGithubUrl(positional[0]).slug
     : positional[0];
@@ -217,6 +226,9 @@ export async function runRegisterCommand(args: string[]): Promise<void> {
     ...(kindFlag ? { kind: kindFlag as RegisterKind } : {}),
     ...(values(args, "--skill")[0]
       ? { skill: values(args, "--skill")[0] }
+      : {}),
+    ...(values(args, "--server-json")[0]
+      ? { serverJson: values(args, "--server-json")[0] }
       : {}),
   });
   printOutcome(outcome, args.includes("--json"));

@@ -127,7 +127,12 @@ export async function runUpdateCommand(args: string[]): Promise<void> {
   const outcomes: RegisterOutcome[] = [];
   for (const [, entry] of entries) {
     if (entry.adoptedFrom?.sha === (await readHeadSha(copy))) continue;
-    const kind = entry.manifest.kind === "mcp" ? "mcp" : "skill";
+    const kind =
+      entry.adoptedFrom?.slot === "computer"
+        ? "computer"
+        : entry.manifest.kind === "mcp"
+          ? "mcp"
+          : "skill";
     if (kind === "skill" && !entry.adoptedFrom?.folder)
       throw new Error(
         `${entry.manifest.name} was registered without a recorded skill folder; remove it and register it again`,
@@ -140,6 +145,9 @@ export async function runUpdateCommand(args: string[]): Promise<void> {
           profiles: entry.profiles ?? [],
           ...(entry.adoptedFrom?.folder
             ? { skill: entry.adoptedFrom.folder }
+            : {}),
+          ...(entry.adoptedFrom?.serverJson
+            ? { serverJson: entry.adoptedFrom.serverJson }
             : {}),
         },
         { fromVersion: entry.manifest.version },

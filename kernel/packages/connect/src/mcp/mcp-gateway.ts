@@ -249,6 +249,14 @@ export function sensitivityOf(
     ...(installed.server.packages ?? []).map((item) => String(item.identifier)),
   ];
   if (names.some((name) => BROWSER.test(name))) return "controls a browser";
+  const meta = installed.server?._meta as Record<string, unknown> | undefined;
+  const adopted = meta?.["dev.ocean/adopted"];
+  if (
+    adopted &&
+    typeof adopted === "object" &&
+    (adopted as { slot?: unknown }).slot === "computer"
+  )
+    return "controls the computer";
   return undefined;
 }
 

@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, lstatSync, readFileSync } from "node:fs";
 import { cp, mkdir, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import {
@@ -25,13 +25,19 @@ import { readHeadSha } from "./safe-clone.js";
 const SLUG = /^[a-z0-9][a-z0-9-]{0,38}__[a-z0-9._-]{1,100}$/;
 const MAX_PAYLOAD_BYTES = 20 * 1024 * 1024;
 
-export type RegisterKind = "skill" | "mcp";
+// `computer` is an MCP server that drives this computer: registered like one, but hidden from
+// every client unless it is allowed by name.
+export type RegisterKind = "skill" | "mcp" | "computer";
 
 export type RegisterPlan = {
   slug: string;
   repo: string;
   sha: string;
-  kind: RegisterKind;
+  // The capability kind that is installed (a computer server is an `mcp` one).
+  kind: "skill" | "mcp";
+  slot?: "computer";
+  // The launch spec the owner supplied instead of the repository's own server.json.
+  serverJson?: string;
   // The skill folder that was registered ("." for the root); absent for an MCP server.
   folder?: string;
   manifest: CapabilityManifest;
@@ -96,6 +102,9 @@ export type PlanOptions = {
   kind?: RegisterKind;
   // For a repository with several skills: which folder ("." for the root).
   skill?: string;
+  // A registry-format server.json the owner wrote or read, used instead of the repository's own
+  // (a repository with none, such as a computer-control app, cannot be registered without it).
+  serverJson?: string;
   profiles: string[];
 };
 
@@ -114,15 +123,24 @@ export async function planRegistration(
   const walk = walkRepo(copy);
   const detection = detectSlot(copy, undefined, walk);
 
-  const kind = options.kind ?? detection.slot;
-  if (kind === "reference")
+  const requested = options.kind ?? detection.slot;
+  if (requested === "reference")
     throw new Error(
       `${owner}/${repo} is knowledge only (slot reference): there is nothing to register. Its note is in 05-knowledge/repos/.`,
     );
-  if (kind !== "skill" && kind !== "mcp")
+  if (requested !== "skill" && requested !== "mcp" && requested !== "computer")
     throw new Error(
-      `${owner}/${repo} looks like a ${kind} capability, and registering that slot is not built yet. Registering handles skill and mcp only; use --kind skill or --kind mcp to register it as one of those if it really is.`,
+      `${owner}/${repo} looks like a ${requested} capability, and registering that slot is not built yet (voice servers come with the companion's Settings > Voice). Registering handles skill, mcp and computer; use --kind skill or --kind mcp to register it as one of those if it really is.`,
     );
+  // A repository that looks like it drives the computer is registered as such even when the
+  // owner says mcp: the extra gate only ever hides it.
+  const computer =
+    requested === "computer" ||
+    (requested === "mcp" &&
+      (detection.slot === "computer" || detection.also.includes("computer")));
+  const kind: "skill" | "mcp" = requested === "skill" ? "skill" : "mcp";
+  if (options.serverJson && kind === "skill")
+    throw new Error("--server-json only applies to an MCP or computer server");
 
   const outDir = registrationDir(slug);
   const payload = path.join(outDir, "payload");
@@ -179,13 +197,27 @@ export async function planRegistration(
       "its instructions will be read by an agent; they were scanned for injected instructions and passed",
     ];
   } else {
-    const serverFile = path.join(copy, "server.json");
+    const supplied = options.serverJson
+      ? path.resolve(options.serverJson)
+      : undefined;
+    const serverFile = supplied ?? path.join(copy, "server.json");
     let raw: unknown;
     try {
+      if (supplied) {
+        const info = lstatSync(supplied);
+        if (!info.isFile() || info.size > 256 * 1024)
+          throw new Error("not a regular file of at most 256 KB");
+      }
       raw = JSON.parse(readFileSync(serverFile, "utf8"));
     } catch {
       throw new Error(
-        `${owner}/${repo} has no readable server.json at its root. Registering an MCP server needs one in the official registry format (packages or remotes); Ocean does not guess a launch command from a repository, because that would run its code.`,
+        supplied
+          ? `${supplied} is not a readable server.json (a regular file of at most 256 KB, in the official registry format)`
+          : `${owner}/${repo} has no readable server.json at its root. Registering an MCP server needs one in the official registry format (packages or remotes); Ocean does not guess a launch command from a repository, because that would run its code.${
+              computer
+                ? " For a computer-control app, write one yourself and pass it with --server-json <file>."
+                : ""
+            }`,
       );
     }
     const spec = createMcpAdapter(() => "").parseSpec(raw);
@@ -232,7 +264,11 @@ export async function planRegistration(
         ...spec,
         _meta: {
           ...((spec._meta as object | undefined) ?? {}),
-          "dev.ocean/adopted": { repo: `${owner}/${repo}`, sha },
+          "dev.ocean/adopted": {
+            repo: `${owner}/${repo}`,
+            sha,
+            ...(computer ? { slot: "computer" } : {}),
+          },
         },
       },
     };
@@ -243,6 +279,17 @@ export async function planRegistration(
       ),
       ...remotes.map((item) => `connects to the remote server ${item.url}`),
       `declared permissions: network ${network.join(", ") || "none"}; run ${exec.join(", ") || "nothing"}`,
+      ...(supplied
+        ? [
+            `the launch spec is the one you supplied (${path.basename(supplied)}); Ocean did not read a command from the repository`,
+          ]
+        : []),
+      ...(computer
+        ? [
+            "it controls this computer (screen, keyboard, mouse): no client sees it until you allow it by name (ocean clients allow <client> <name>), and it loads only in the profiles listed here",
+            "Ocean does not yet check each of its actions against the decision engine (computer control is a later track): approve it only for a Mac you are present at",
+          ]
+        : []),
     ];
   }
 
@@ -287,6 +334,10 @@ export async function planRegistration(
     repo: `${owner}/${repo}`,
     sha,
     kind,
+    ...(computer ? { slot: "computer" as const } : {}),
+    ...(options.serverJson
+      ? { serverJson: path.resolve(options.serverJson) }
+      : {}),
     ...(kind === "skill" && chosenFolder ? { folder: chosenFolder } : {}),
     manifest,
     indexFile,
