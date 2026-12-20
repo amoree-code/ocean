@@ -14,6 +14,7 @@ import {
 test("lists the public core skill catalog without loading full instructions", async () => {
   const skills = await listSkills();
   assert.deepEqual(skills.map((skill) => skill.name).sort(), [
+    "adopt-repo",
     "business-logic",
     "catch-up",
     "core-thinking",
