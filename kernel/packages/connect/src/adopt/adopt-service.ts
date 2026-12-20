@@ -64,7 +64,7 @@ export async function adoptRepo(options: AdoptOptions): Promise<AdoptResult> {
   const dryRun = options.dryRun === true;
   if (!dryRun && existsSync(destination))
     throw new Error(
-      `${ref.owner}/${ref.repo} is already adopted at ${destination}. Updating an adopted repository is not built yet; remove that folder to adopt it again.`,
+      `${ref.owner}/${ref.repo} is already adopted at ${destination}. To pick up its newer commits use: ocean adopt update ${ref.slug}`,
     );
   const staging = dryRun
     ? await mkdtemp(path.join(os.tmpdir(), "ocean-adopt-"))

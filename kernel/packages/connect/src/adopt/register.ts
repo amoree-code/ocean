@@ -32,6 +32,8 @@ export type RegisterPlan = {
   repo: string;
   sha: string;
   kind: RegisterKind;
+  // The skill folder that was registered ("." for the root); absent for an MCP server.
+  folder?: string;
   manifest: CapabilityManifest;
   indexFile: string;
   // The name the capability is listed under in a profile: a skill's hub folder, or an MCP
@@ -44,7 +46,7 @@ export type RegisterPlan = {
 
 export const adoptedCopy = (slug: string) =>
   oceanPath(SYSTEM_DIR, "adopted", slug);
-const registrationDir = (slug: string) =>
+export const registrationDir = (slug: string) =>
   oceanPath(SYSTEM_DIR, "market", "adopted", slug);
 
 export function assertSlug(slug: string): string {
@@ -131,6 +133,7 @@ export async function planRegistration(
   let profileEntry: string;
   let summary: string[];
   let skillDirectory: string | undefined;
+  let chosenFolder: string | undefined;
 
   if (kind === "skill") {
     const candidates = skillCandidates(copy);
@@ -148,6 +151,7 @@ export async function planRegistration(
       throw new Error(
         `${chosen} is not a skill folder of ${owner}/${repo}; the choices are ${candidates.join(", ")}`,
       );
+    chosenFolder = chosen;
     skillDirectory = chosen === "." ? undefined : chosen;
     const files = await stage(
       chosen === "." ? copy : path.join(copy, chosen),
@@ -283,6 +287,7 @@ export async function planRegistration(
     repo: `${owner}/${repo}`,
     sha,
     kind,
+    ...(kind === "skill" && chosenFolder ? { folder: chosenFolder } : {}),
     manifest,
     indexFile,
     profileEntry,

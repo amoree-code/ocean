@@ -3,6 +3,7 @@ import {
   type PlanOptions,
   planRegistration,
   type RegisterKind,
+  type RegisterPlan,
 } from "@ocean/connect/adopt/register.js";
 import { createDefaultMarketplace } from "@ocean/connect/install/default-marketplace.js";
 import {
@@ -20,16 +21,170 @@ export const registerUsage =
 
 const SESSION = "cli-adopt";
 
-function values(args: string[], flag: string): string[] {
+export function values(args: string[], flag: string): string[] {
   return args.flatMap((arg, index) =>
     arg === flag && args[index + 1] ? [args[index + 1]] : [],
   );
 }
 
+export type RegisterOutcome = {
+  plan: RegisterPlan;
+  description: string[];
+  profiles: string[];
+} & (
+  | { queued: true; actionId: string; reasons: string[] }
+  | {
+      queued: false;
+      status: string;
+      previous?: string;
+      listed: { profile: string; added: boolean }[];
+    }
+);
+
+// Plans a registration, asks the decision engine, and installs once the owner has approved. The
+// approval item is bound to the exact content digest, so a changed payload is a new question.
+// `update` only changes the wording of the item: it is the same operation.
+export async function registerCapability(
+  slug: string,
+  options: PlanOptions,
+  update?: { fromVersion: string },
+): Promise<RegisterOutcome> {
+  const { profiles } = options;
+  // Every profile must be editable before anything is staged, queued or installed.
+  for (const profile of profiles) await editableProfile(profile);
+  const plan = await planRegistration(slug, options);
+  const { manifest } = plan;
+
+  const store = await openSessionStore();
+  let routed: ReturnType<typeof routeAction>;
+  try {
+    routed = routeAction(
+      store,
+      SESSION,
+      {
+        profile: SESSION,
+        op: "capability.install",
+        target: `${update ? `update ${update.fromVersion} to ` : ""}${manifest.name}@${manifest.version} for profiles ${profiles.join(", ")}`,
+        identifier: manifest.integrity.sha256,
+        projectId: null,
+        confidence: "high",
+      },
+      {
+        rules: loadAcceptedRules(),
+        paused: isPaused(SESSION),
+        cwd: oceanRoot(),
+      },
+    );
+  } finally {
+    store.close();
+  }
+
+  const description = [
+    ...(update ? [`update from ${update.fromVersion}`] : []),
+    `${plan.repo} @ ${plan.sha.slice(0, 7)}: ${plan.kind} ${manifest.name}`,
+    ...plan.summary.map((line) => `  - ${line}`),
+    `  - listed in the profile(s): ${profiles.join(", ")} (${plan.profileField})`,
+  ];
+  if (routed.kind === "queued")
+    return {
+      plan,
+      description,
+      profiles,
+      queued: true,
+      actionId: routed.decision.action.id,
+      reasons: routed.decision.reasons,
+    };
+
+  const marketplace = createDefaultMarketplace({
+    indexFiles: [plan.indexFile],
+    // The owner's approval above was the consent; the marketplace still scans, verifies the
+    // digest and refuses flagged text.
+    consent: async () => true,
+  });
+  const installed = await marketplace.install(manifest.name, manifest.version, {
+    origin: "adopted",
+    adoptedFrom: {
+      repo: plan.repo,
+      sha: plan.sha,
+      ...(plan.folder ? { folder: plan.folder } : {}),
+    },
+    profiles,
+  });
+  const listed: { profile: string; added: boolean }[] = [];
+  for (const profile of profiles) {
+    const { added } = await addToProfileList(
+      profile,
+      plan.profileField,
+      plan.profileEntry,
+    );
+    listed.push({ profile, added });
+  }
+  return {
+    plan,
+    description,
+    profiles,
+    queued: false,
+    status: installed.status,
+    ...("previous" in installed && installed.previous
+      ? { previous: installed.previous }
+      : {}),
+    listed,
+  };
+}
+
+export function printOutcome(outcome: RegisterOutcome, json: boolean): void {
+  const { manifest } = outcome.plan;
+  if (outcome.queued) {
+    if (json)
+      console.log(
+        JSON.stringify({
+          ok: false,
+          queued: true,
+          actionId: outcome.actionId,
+          reasons: outcome.reasons,
+          capability: manifest.name,
+          summary: outcome.plan.summary,
+        }),
+      );
+    else
+      console.log(
+        [
+          ...outcome.description,
+          "",
+          `Waiting for your approval (${outcome.actionId}). Approve it in the Ocean app, then run the same command again.`,
+        ].join("\n"),
+      );
+    return;
+  }
+  if (json)
+    console.log(
+      JSON.stringify({
+        ok: true,
+        name: manifest.name,
+        version: manifest.version,
+        status: outcome.status,
+        kind: outcome.plan.kind,
+        listed: outcome.listed,
+      }),
+    );
+  else
+    console.log(
+      [
+        ...outcome.description,
+        "",
+        `${outcome.status}: ${manifest.name}@${manifest.version}${outcome.previous ? ` (was ${outcome.previous})` : ""}`,
+        ...outcome.listed.map(
+          (item) =>
+            `${item.added ? "listed in" : "already listed in"} profile ${item.profile}`,
+        ),
+      ].join("\n"),
+    );
+}
+
 // `ocean adopt register`: puts an adopted repository into the marketplace pipeline and into the
 // profiles the owner names. The install needs the owner's approval (one queue item, bound to the
-// exact content digest and the profile list): the first run queues it and stops, the second, after
-// approval, installs. Nothing is installed or listed before then.
+// exact content digest): the first run queues it and stops, the second, after approval, installs.
+// Nothing is installed or listed before then.
 export async function runRegisterCommand(args: string[]): Promise<void> {
   const known = ["--profile", "--skill", "--kind", "--json"];
   const flags = args.filter((arg) => arg.startsWith("--"));
@@ -57,109 +212,13 @@ export async function runRegisterCommand(args: string[]): Promise<void> {
   const slug = positional[0].includes("/")
     ? parseGithubUrl(positional[0]).slug
     : positional[0];
-
-  // Every profile must be editable before anything is staged, queued or installed.
-  for (const profile of profiles) await editableProfile(profile);
-
-  const options: PlanOptions = {
+  const outcome = await registerCapability(slug, {
     profiles,
     ...(kindFlag ? { kind: kindFlag as RegisterKind } : {}),
     ...(values(args, "--skill")[0]
       ? { skill: values(args, "--skill")[0] }
       : {}),
-  };
-  const plan = await planRegistration(slug, options);
-  const { manifest } = plan;
-
-  const store = await openSessionStore();
-  let routed: ReturnType<typeof routeAction>;
-  try {
-    routed = routeAction(
-      store,
-      SESSION,
-      {
-        profile: SESSION,
-        op: "capability.install",
-        target: `${manifest.name}@${manifest.version} for profiles ${profiles.join(", ")}`,
-        // The approval covers this exact content: a changed payload is a new question.
-        identifier: manifest.integrity.sha256,
-        projectId: null,
-        confidence: "high",
-      },
-      {
-        rules: loadAcceptedRules(),
-        paused: isPaused(SESSION),
-        cwd: oceanRoot(),
-      },
-    );
-  } finally {
-    store.close();
-  }
-
-  const description = [
-    `${plan.repo} @ ${plan.sha.slice(0, 7)}: ${plan.kind} ${manifest.name}`,
-    ...plan.summary.map((line) => `  - ${line}`),
-    `  - listed in the profile(s): ${profiles.join(", ")} (${plan.profileField})`,
-  ];
-
-  if (routed.kind === "queued") {
-    if (args.includes("--json"))
-      console.log(
-        JSON.stringify({
-          ok: false,
-          queued: true,
-          actionId: routed.decision.action.id,
-          reasons: routed.decision.reasons,
-          capability: manifest.name,
-          summary: plan.summary,
-        }),
-      );
-    else
-      console.log(
-        [
-          ...description,
-          "",
-          `Waiting for your approval (${routed.decision.action.id}). Approve it in the Ocean app, then run the same command again.`,
-        ].join("\n"),
-      );
-    process.exitCode = 2;
-    return;
-  }
-
-  const marketplace = createDefaultMarketplace({
-    indexFiles: [plan.indexFile],
-    // The owner's approval above was the consent; the marketplace still scans, verifies the
-    // digest and refuses flagged text.
-    consent: async () => true,
   });
-  const installed = await marketplace.install(manifest.name, manifest.version, {
-    origin: "adopted",
-    adoptedFrom: { repo: plan.repo, sha: plan.sha },
-    profiles,
-  });
-  const listed: { profile: string; added: boolean }[] = [];
-  for (const profile of profiles) {
-    const { added } = await addToProfileList(
-      profile,
-      plan.profileField,
-      plan.profileEntry,
-    );
-    listed.push({ profile, added });
-  }
-  if (args.includes("--json"))
-    console.log(
-      JSON.stringify({ ok: true, ...installed, kind: plan.kind, listed }),
-    );
-  else
-    console.log(
-      [
-        ...description,
-        "",
-        `${installed.status}: ${manifest.name}@${manifest.version}`,
-        ...listed.map(
-          (item) =>
-            `${item.added ? "listed in" : "already listed in"} profile ${item.profile}`,
-        ),
-      ].join("\n"),
-    );
+  printOutcome(outcome, args.includes("--json"));
+  if (outcome.queued) process.exitCode = 2;
 }
