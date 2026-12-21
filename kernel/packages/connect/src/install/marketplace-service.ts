@@ -23,6 +23,9 @@ export type MarketplaceOptions = {
   acceptFlagged?: boolean;
 };
 
+// What a caller may add to the lock entry it is installing (`ocean adopt register`).
+export type LockExtras = Pick<LockEntry, "origin" | "adoptedFrom" | "profiles">;
+
 export type InstallResult = {
   name: string;
   version: string;
@@ -50,7 +53,11 @@ export class MarketplaceService {
     return (await readLock(this.#options.lockFile)).installed;
   }
 
-  async install(name: string, version?: string): Promise<InstallResult> {
+  async install(
+    name: string,
+    version?: string,
+    extras?: LockExtras,
+  ): Promise<InstallResult> {
     const entry = await this.#options.catalog.find(name, version);
     if (!entry)
       throw new Error(
@@ -68,7 +75,8 @@ export class MarketplaceService {
     if (
       current &&
       current.manifest.version === manifest.version &&
-      current.manifest.integrity.sha256 === manifest.integrity.sha256
+      current.manifest.integrity.sha256 === manifest.integrity.sha256 &&
+      !extras
     )
       return {
         name: manifest.name,
@@ -127,10 +135,18 @@ export class MarketplaceService {
         }
       throw error;
     }
+    // An update keeps what the owner chose for an adopted capability unless told otherwise.
+    const carried: LockExtras = {
+      ...(current?.origin ? { origin: current.origin } : {}),
+      ...(current?.adoptedFrom ? { adoptedFrom: current.adoptedFrom } : {}),
+      ...(current?.profiles ? { profiles: current.profiles } : {}),
+    };
     lock.installed[manifest.name] = {
       manifest: entry.manifest,
       sourceId: entry.sourceId,
       installedAt: new Date().toISOString(),
+      ...carried,
+      ...extras,
     };
     await writeLock(lockFile, lock);
     return current

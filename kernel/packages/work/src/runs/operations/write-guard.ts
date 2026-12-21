@@ -18,7 +18,11 @@ import {
 // the user typed: it exists only as an explicit grant object bound to one session, one
 // action, one target, and one scope hash, with an explicit expiry. Defaults are closed.
 
-type GuardAction = OperationName | "execute.command" | "provider.invoke";
+type GuardAction =
+  | OperationName
+  | "execute.command"
+  | "provider.invoke"
+  | "capability.install";
 
 export type ConsentState = "none" | "granted" | "revoked" | "expired";
 

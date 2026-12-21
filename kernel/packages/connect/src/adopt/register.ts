@@ -1,0 +1,292 @@
+import { existsSync, readFileSync } from "node:fs";
+import { cp, mkdir, rm, writeFile } from "node:fs/promises";
+import path from "node:path";
+import {
+  type CapabilityManifest,
+  capabilityManifestSchema,
+} from "@ocean/core/domain/capabilities/capability-manifest.js";
+import { oceanPath, SYSTEM_DIR } from "@ocean/core/shared/paths.js";
+import { createMcpAdapter } from "../adapters/mcp-adapter.js";
+import {
+  expectDirectoryName,
+  markdownTexts,
+} from "../adapters/owned-directory.js";
+import { contentDigest } from "../capability/content-digest.js";
+import { runnerCommand } from "../mcp/mcp-launch.js";
+import { scanText } from "../security/description-scan.js";
+import { detectSlot, walkRepo } from "./detect-slot.js";
+import { readHeadSha } from "./safe-clone.js";
+
+// `ocean adopt register` (T-368 PR 2): turns an adopted copy into a marketplace capability. This
+// file only plans: it stages a payload, builds and checks the manifest, scans what a model would
+// read, and writes a per-adoption index. Nothing is installed here; installing waits for the
+// owner's approval (the CLI routes it through the decision engine).
+
+const SLUG = /^[a-z0-9][a-z0-9-]{0,38}__[a-z0-9._-]{1,100}$/;
+const MAX_PAYLOAD_BYTES = 20 * 1024 * 1024;
+
+export type RegisterKind = "skill" | "mcp";
+
+export type RegisterPlan = {
+  slug: string;
+  repo: string;
+  sha: string;
+  kind: RegisterKind;
+  manifest: CapabilityManifest;
+  indexFile: string;
+  // The name the capability is listed under in a profile: a skill's hub folder, or an MCP
+  // server's capability name.
+  profileEntry: string;
+  profileField: "skills" | "mcp";
+  // What the owner is told before approving, one line each.
+  summary: string[];
+};
+
+export const adoptedCopy = (slug: string) =>
+  oceanPath(SYSTEM_DIR, "adopted", slug);
+const registrationDir = (slug: string) =>
+  oceanPath(SYSTEM_DIR, "market", "adopted", slug);
+
+export function assertSlug(slug: string): string {
+  if (!SLUG.test(slug) || slug.includes(".."))
+    throw new Error(
+      `${JSON.stringify(slug.slice(0, 60))} is not an adopted repository folder name (owner__repo); see bridge/adopted/`,
+    );
+  return slug;
+}
+
+// Folders that hold a SKILL.md, as paths relative to the copy ("." is the root).
+function skillCandidates(copy: string): string[] {
+  return walkRepo(copy)
+    .files.filter((entry) => /(^|\/)SKILL\.md$/.test(entry.rel))
+    .map((entry) => path.posix.dirname(entry.rel))
+    .filter((dir) => dir === "." || dir.split("/").length <= 3)
+    .sort();
+}
+
+const skipGit = (source: string) => path.basename(source) !== ".git";
+
+async function stage(from: string, to: string): Promise<number> {
+  await rm(to, { recursive: true, force: true });
+  await mkdir(path.dirname(to), { recursive: true });
+  await cp(from, to, {
+    recursive: true,
+    filter: skipGit,
+    verbatimSymlinks: true,
+  });
+  const walked = walkRepo(to);
+  if (walked.bytes > MAX_PAYLOAD_BYTES)
+    throw new Error(
+      `the payload is ${(walked.bytes / 1024 / 1024).toFixed(0)} MB, over the ${MAX_PAYLOAD_BYTES / 1024 / 1024} MB limit for a registered capability`,
+    );
+  return walked.files.length;
+}
+
+const lower = (text: string) => text.toLowerCase();
+const part = (text: string) => lower(text).replace(/[^a-z0-9._-]/g, "-");
+
+function nameFor(owner: string, repo: string, directory?: string): string {
+  const tail = directory ? `${part(repo)}.${part(directory)}` : part(repo);
+  return `io.github.${lower(owner)}/${tail}`;
+}
+
+export type PlanOptions = {
+  kind?: RegisterKind;
+  // For a repository with several skills: which folder ("." for the root).
+  skill?: string;
+  profiles: string[];
+};
+
+export async function planRegistration(
+  slug: string,
+  options: PlanOptions,
+): Promise<RegisterPlan> {
+  assertSlug(slug);
+  const copy = adoptedCopy(slug);
+  if (!existsSync(copy))
+    throw new Error(`${slug} is not adopted: no folder at ${copy}`);
+  const [ownerPart, ...repoParts] = slug.split("__");
+  const owner = ownerPart;
+  const repo = repoParts.join("__");
+  const sha = await readHeadSha(copy);
+  const walk = walkRepo(copy);
+  const detection = detectSlot(copy, undefined, walk);
+
+  const kind = options.kind ?? detection.slot;
+  if (kind === "reference")
+    throw new Error(
+      `${owner}/${repo} is knowledge only (slot reference): there is nothing to register. Its note is in 05-knowledge/repos/.`,
+    );
+  if (kind !== "skill" && kind !== "mcp")
+    throw new Error(
+      `${owner}/${repo} looks like a ${kind} capability, and registering that slot is not built yet. Registering handles skill and mcp only; use --kind skill or --kind mcp to register it as one of those if it really is.`,
+    );
+
+  const outDir = registrationDir(slug);
+  const payload = path.join(outDir, "payload");
+  let manifestBase: Omit<
+    CapabilityManifest,
+    "integrity" | "source" | "version" | "engines"
+  >;
+  let profileEntry: string;
+  let summary: string[];
+  let skillDirectory: string | undefined;
+
+  if (kind === "skill") {
+    const candidates = skillCandidates(copy);
+    if (!candidates.length)
+      throw new Error(
+        `${owner}/${repo} has no SKILL.md to register as a skill`,
+      );
+    const chosen =
+      options.skill ?? (candidates.length === 1 ? candidates[0] : undefined);
+    if (!chosen)
+      throw new Error(
+        `${owner}/${repo} holds ${candidates.length} skills; pick one with --skill <folder>: ${candidates.join(", ")}`,
+      );
+    if (!candidates.includes(chosen))
+      throw new Error(
+        `${chosen} is not a skill folder of ${owner}/${repo}; the choices are ${candidates.join(", ")}`,
+      );
+    skillDirectory = chosen === "." ? undefined : chosen;
+    const files = await stage(
+      chosen === "." ? copy : path.join(copy, chosen),
+      payload,
+    );
+    const hubName = expectDirectoryName(
+      part(chosen === "." ? repo : path.posix.basename(chosen)),
+      "skill folder name",
+    );
+    profileEntry = hubName;
+    manifestBase = {
+      kind: "skill",
+      name: nameFor(owner, repo, skillDirectory),
+      description: `Skill adopted from github.com/${owner}/${repo} at ${sha.slice(0, 7)}`,
+      permissions: {
+        filesystem: { read: [], write: [] },
+        network: [],
+        env: [],
+        exec: [],
+      },
+      spec: { directory: hubName },
+    };
+    summary = [
+      `a skill: ${files} files copied into the skill hub as "${hubName}", from folder ${chosen}`,
+      "its instructions will be read by an agent; they were scanned for injected instructions and passed",
+    ];
+  } else {
+    const serverFile = path.join(copy, "server.json");
+    let raw: unknown;
+    try {
+      raw = JSON.parse(readFileSync(serverFile, "utf8"));
+    } catch {
+      throw new Error(
+        `${owner}/${repo} has no readable server.json at its root. Registering an MCP server needs one in the official registry format (packages or remotes); Ocean does not guess a launch command from a repository, because that would run its code.`,
+      );
+    }
+    const spec = createMcpAdapter(() => "").parseSpec(raw);
+    const packages = spec.packages ?? [];
+    const remotes = spec.remotes ?? [];
+    const exec = [
+      ...new Set(
+        packages.map((item) => runnerCommand(String(item.registryType))),
+      ),
+    ];
+    const network = [
+      ...new Set(
+        remotes
+          .map((item) => new URL(String(item.url)).hostname)
+          .concat(
+            packages.some((item) => item.registryType === "npm")
+              ? ["registry.npmjs.org"]
+              : [],
+            packages.some((item) => item.registryType === "pypi")
+              ? ["pypi.org", "files.pythonhosted.org"]
+              : [],
+          ),
+      ),
+    ];
+    await rm(payload, { recursive: true, force: true });
+    await mkdir(payload, { recursive: true });
+    await writeFile(
+      path.join(payload, "server.json"),
+      `${JSON.stringify(raw, null, 2)}\n`,
+    );
+    const name = nameFor(owner, repo);
+    profileEntry = name;
+    manifestBase = {
+      kind: "mcp",
+      name,
+      description: `MCP server adopted from github.com/${owner}/${repo} at ${sha.slice(0, 7)}`,
+      permissions: {
+        filesystem: { read: [], write: [] },
+        network,
+        env: [],
+        exec,
+      },
+      spec: {
+        ...spec,
+        _meta: {
+          ...((spec._meta as object | undefined) ?? {}),
+          "dev.ocean/adopted": { repo: `${owner}/${repo}`, sha },
+        },
+      },
+    };
+    summary = [
+      ...packages.map(
+        (item) =>
+          `runs the ${item.registryType} package ${item.identifier}${item.version ? `@${item.version}` : ""}: it is installed from ${item.registryType === "npm" ? "npm" : item.registryType === "pypi" ? "PyPI" : "its registry"}, not from the commit pinned here, so what runs is not the code in the adopted copy`,
+      ),
+      ...remotes.map((item) => `connects to the remote server ${item.url}`),
+      `declared permissions: network ${network.join(", ") || "none"}; run ${exec.join(", ") || "nothing"}`,
+    ];
+  }
+
+  const manifest = capabilityManifestSchema.parse({
+    ...manifestBase,
+    version: `0.0.0+g${sha.slice(0, 7)}`,
+    engines: { ocean: ">=3.0.0" },
+    source: { type: "path", path: "payload" },
+    integrity: { sha256: await contentDigest(payload) },
+  });
+
+  // What a model will read, checked now, so the owner is not asked to approve something that
+  // would be refused. The marketplace scans again at install.
+  const texts =
+    kind === "skill"
+      ? await markdownTexts(payload)
+      : [{ source: "server.json", text: JSON.stringify(manifest.spec) }];
+  const findings = [
+    ...(manifest.description
+      ? scanText("manifest.description", manifest.description)
+      : []),
+    ...texts.flatMap(({ source, text }) => scanText(source, text)),
+  ];
+  if (findings.length)
+    throw new Error(
+      `${owner}/${repo} was not registered: its text matches the injection scan (${[
+        ...new Set(
+          findings.map((finding) => `${finding.rule} in ${finding.source}`),
+        ),
+      ]
+        .slice(0, 6)
+        .join("; ")}). Read it in ${copy} first.`,
+    );
+
+  const indexFile = path.join(outDir, "ocean-marketplace.json");
+  await writeFile(
+    indexFile,
+    `${JSON.stringify({ schemaVersion: 1, name: `adopted:${slug}`, capabilities: [manifest] }, null, 2)}\n`,
+  );
+  return {
+    slug,
+    repo: `${owner}/${repo}`,
+    sha,
+    kind,
+    manifest,
+    indexFile,
+    profileEntry,
+    profileField: kind === "skill" ? "skills" : "mcp",
+    summary,
+  };
+}

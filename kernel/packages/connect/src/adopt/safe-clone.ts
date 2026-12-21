@@ -188,3 +188,15 @@ export async function safeClone(
     throw new Error("could not read the commit the clone pinned");
   return { sha };
 }
+
+// The commit a clone is at.
+export async function readHeadSha(
+  directory: string,
+  policy: ClonePolicy = defaultClonePolicy,
+): Promise<string> {
+  const head = await git(["rev-parse", "HEAD"], policy, directory);
+  const sha = head.stdout.trim();
+  if (head.code !== 0 || !/^[0-9a-f]{40}$/.test(sha))
+    throw new Error(`could not read the commit of ${directory}`);
+  return sha;
+}

@@ -14,7 +14,11 @@ import {
 export const AUTO_CONFIDENCE_THRESHOLD = 0.8;
 export const UNDO_WINDOW_MS = 24 * 60 * 60 * 1000;
 
-type DecisionAction = OperationName | "execute.command" | "provider.invoke";
+type DecisionAction =
+  | OperationName
+  | "execute.command"
+  | "provider.invoke"
+  | "capability.install";
 
 type UndoStrategy = "restore-previous" | "remove-created" | "revert-command";
 
@@ -78,6 +82,10 @@ const TRAITS: Record<DecisionAction, OperationTraits> = {
   "project.update": { reversible: false, undo: null },
   "execute.command": { reversible: false, undo: null },
   "provider.invoke": { reversible: true, undo: null },
+  // Installing a capability from outside (an adopted repository) always waits for the owner: it
+  // brings in code or instructions an agent will act on, so it is never "reversible" here even
+  // though `ocean market uninstall` removes it.
+  "capability.install": { reversible: false, undo: null },
 };
 
 // Only record writes and commands change state, so only they need an undo plan. Reads have

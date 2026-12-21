@@ -34,6 +34,9 @@ type MemberBase = {
   // Set when the server is hidden unless a client is allowed it by name: why (it writes files,
   // it controls a browser).
   sensitive?: string;
+  // Brought in by `ocean adopt`: shown only to a profile that lists it, never to a client with no
+  // profile (T-368).
+  adopted?: boolean;
 };
 
 export type RemoteGatewayMember = MemberBase & {
@@ -225,6 +228,15 @@ function namespaceFor(capability: string, taken: Set<string>): string {
 const BROWSER =
   /(^|[^a-z])(browser|chrome|chromium|devtools|playwright|puppeteer|selenium|webdriver)([^a-z]|$)/i;
 
+// `ocean adopt register` marks the server.json it installs with this `_meta` key (the registry's
+// extension point), so the mark travels with the installed file and survives an update.
+export function isAdopted(installed: InstalledMcpServer): boolean {
+  const meta = installed.server?._meta;
+  return Boolean(
+    meta && typeof meta === "object" && "dev.ocean/adopted" in meta,
+  );
+}
+
 // Why an installed server is hidden from a client that was not allowed it by name, or nothing.
 // Declared file writes count; so does driving a browser, recognised by name, since a browser
 // server reads and acts inside every signed-in session whatever it declares.
@@ -402,6 +414,7 @@ export async function gatewayMembers(options: {
         capability: name,
         prefix: namespaceFor(name, taken),
         ...(sensitive ? { sensitive } : {}),
+        ...(isAdopted(installed) ? { adopted: true } : {}),
       };
       if (launch.transport === "remote") {
         members.push({
@@ -678,6 +691,8 @@ export class McpGateway {
   }
 
   #inProfile(member: GatewayMember): boolean {
+    if (member.adopted)
+      return this.#profile ? profileAllows(this.#profile, member) : false;
     return (
       !this.#profile ||
       this.#ungated(member) ||
