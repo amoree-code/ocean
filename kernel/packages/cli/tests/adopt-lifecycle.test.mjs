@@ -34,6 +34,10 @@ const git = (cwd, ...args) => {
       "user.email=ocean-test",
       "-c",
       "commit.gpgsign=false",
+      // The refresh clone ignores the global git config; so must the fixture's, or a runner's
+      // autocrlf makes an unchanged file differ in line endings.
+      "-c",
+      "core.autocrlf=false",
       ...args,
     ],
     { cwd, encoding: "utf8" },
