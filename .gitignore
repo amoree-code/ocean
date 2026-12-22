@@ -58,3 +58,6 @@
 !/charter/**/.gitkeep
 !/bridge/**/.gitkeep
 !/.index/**/.gitkeep
+
+# Cloned third-party repositories: each has its own .git, so `git add -A` would record them.
+/bridge/adopted/
