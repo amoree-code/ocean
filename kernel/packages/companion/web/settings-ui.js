@@ -275,6 +275,10 @@ globalThis.OceanSettingsUI = function createSettingsUI({
         return box;
       }
       case "choice": {
+        if (def.adopted) {
+          const picker = listenerPicker(def, v);
+          if (picker) return picker;
+        }
         // A few short options read better as a segmented control than as a menu.
         const labels = def.options.map((o) => T(o.label));
         if (labels.length <= 4 && labels.join("").length <= 40) {
@@ -713,6 +717,36 @@ globalThis.OceanSettingsUI = function createSettingsUI({
     adoptedVoices = (reply.ok && reply.json?.voices) || [];
   }
 
+  // A pack setting with the adopted speech-to-text servers for its language beside the packs.
+  // With none adopted it stays the plain choice (null).
+  function listenerPicker(def, v) {
+    if (!adoptedVoices) {
+      loadAdoptedVoices().then(() => {
+        if (open && adoptedVoices.length) refreshRow(def.id);
+      });
+    }
+    const servers = (adoptedVoices || []).filter(
+      (s) => s.slot === "stt" && s.languages.includes(def.lang),
+    );
+    if (!servers.length && !String(v).startsWith("adopted:")) return null;
+    const choices = [
+      ...def.options.map((o) => [o.value, T(o.label)]),
+      ...servers.map((s) => [`adopted:${s.name}`, s.repo || s.name]),
+    ];
+    // The chosen server stays listed even when it is gone, so the setting reads true.
+    if (!choices.some(([value]) => value === v)) choices.unshift([v, v]);
+    const select = el(
+      "select",
+      {},
+      choices.map(([value, label]) =>
+        el("option", { value, textContent: label, selected: value === v }),
+      ),
+    );
+    select.setAttribute("aria-label", T(def.label));
+    select.onchange = () => setValue(def.id, select.value).then(refreshPacks);
+    return select;
+  }
+
   function voicePicker(def, v) {
     if (!adoptedVoices) {
       loadAdoptedVoices().then(() => open && refreshRow(def.id));
@@ -725,7 +759,7 @@ globalThis.OceanSettingsUI = function createSettingsUI({
       .map((x) => x.name);
     const choices = names.map((name) => [name, name]);
     for (const voice of adoptedVoices || [])
-      if (voice.languages.includes(def.lang))
+      if (voice.slot !== "stt" && voice.languages.includes(def.lang))
         choices.push([`adopted:${voice.name}`, voice.repo || voice.name]);
     // The chosen voice stays listed even when it is gone, so the setting reads true.
     if (!choices.some(([value]) => value === v)) choices.unshift([v, v]);
@@ -851,7 +885,11 @@ globalThis.OceanSettingsUI = function createSettingsUI({
     });
     const test = el("button", {
       textContent: testing ? T("Stop and show the text") : T("Listen to me"),
-      disabled: !packs.some((p) => p.installed),
+      disabled:
+        !packs.some((p) => p.installed) &&
+        !["voice.packArabic", "voice.packEnglish"].some((id) =>
+          String(S.settingValue(values, id)).startsWith("adopted:"),
+        ),
     });
     test.onclick = async () => {
       try {

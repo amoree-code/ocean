@@ -13,7 +13,7 @@ const FITS: Record<Slot, string> = {
   mcp: "An MCP server: tools an agent calls. It can be listed in a profile's `mcp` once registered; no profile lists it yet, so it loads nowhere.",
   computer:
     "Computer control over MCP: it can see the screen and act. It is the most sensitive slot: every action must go through the decision engine, and passwords and payments always queue for approval.",
-  stt: "Speech to text, run as a local server. Once registered it can sit next to the built-in packs in Settings > Voice.",
+  stt: "Speech to text, run as a local server. Start its server yourself, register its local address (ocean adopt register <owner__repo> --url ... --protocol openai|whisper --lang ar,en), and it can be chosen next to the built-in packs in Settings > Voice.",
   tts: "Text to speech, run as a local server. Start its server yourself, register its local address (ocean adopt register <owner__repo> --url ... --protocol openai|piper --lang en), and it appears in Settings > Voice.",
   vad: "Voice activity detection, to replace the loudness gate in the companion.",
   reference:

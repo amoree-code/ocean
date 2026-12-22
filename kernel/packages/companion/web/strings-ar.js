@@ -355,15 +355,15 @@
     "{0}. Open Ocean to approve or reject.":
       "{0}. افتح Ocean حتى توافق أو ترفض.",
     Voice: "الصوت",
-    "Hold the talk keys and speak. Speech is turned into text on this Mac; the audio stays in memory and is never saved or sent. macOS asks for the microphone the first time.":
-      "اضغط مفاتيح الحچي واحچي. الكلام يتحول لنص على هذا الماك، والصوت يبقى بالذاكرة وما ينحفظ ولا ينرسل. أول مرة الماك يطلب إذن المايك.",
+    "Hold the talk keys and speak. Speech is turned into text on this Mac, by a downloaded pack or a speech server you adopted here; the audio stays in memory, is never saved and does not leave this Mac. macOS asks for the microphone the first time.":
+      "اضغط واستمر على مفاتيح الحچي واحچي. الكلام يتحول لنص على هذا الماك، بحزمة منزّلة أو بسيرفر كلام اعتمدته هنا؛ الصوت يبقى بالذاكرة، ما ينحفظ أبد وما يطلع من هذا الماك. macOS يطلب المايكروفون أول مرة.",
     "Auto hears which language you spoke and picks the pack for it. Choosing one skips that step and is a little faster.":
       "التلقائي يعرف بأي لغة حچيت ويختار الحزمة إلها. إذا اخترت لغة يعبر هالخطوة ويصير أسرع شوية.",
     Auto: "تلقائي",
     Arabic: "عربي",
     "Pack for Arabic": "حزمة العربي",
-    "Measured on your voice: the Iraqi dialect pack makes the fewest mistakes in Arabic.":
-      "انقاست على صوتك: حزمة اللهجة العراقية أقل وحدة تغلط بالعربي.",
+    "Measured on your voice: the Iraqi dialect pack makes the fewest mistakes in Arabic. A speech server you adopted can be chosen instead: it gets the recording on this Mac, at the local address you approved. The wake word still needs a downloaded pack.":
+      "انقاست على صوتك: حزمة اللهجة العراقية أقل وحدة تغلط بالعربي. تگدر تختار بداله سيرفر كلام اعتمدته: يوصله التسجيل على هذا الماك، على العنوان المحلي الي وافقت عليه. كلمة التنبيه بعدها تحتاج حزمة منزّلة.",
     "Iraqi dialect": "اللهجة العراقية",
     Turbo: "توربو",
     "Pack for English": "حزمة الإنگليزي",
@@ -423,8 +423,8 @@
     "Listen to me": "اسمعني",
     "Turning speech into text…": "دا أحوّل الحچي لنص…",
     "Wake word: say Ocean": "كلمة التنبيه: گول Ocean",
-    "Say Ocean (or أوشن) and then your request, no keys. The microphone stays open while this is on, so macOS shows its orange dot. The audio is checked on this Mac only, is not saved and is not sent. Needs The eye listens on.":
-      "گول أوشن وبعدها طلبك، بدون مفاتيح. المايكروفون يبقى مفتوح طول ما هذا شغّال، فـ macOS يبيّن النقطة البرتقالية. الصوت ينفحص على هذا الماك بس، وما ينحفظ وما ينرسل. لازم يكون الاستماع شغّال.",
+    "Say Ocean (or أوشن) and then your request, no keys. The microphone stays open while this is on, so macOS shows its orange dot. The wake word is checked by a downloaded pack; the audio is not saved and does not leave this Mac. A speech server you adopted gets what you say to Ocean. Needs The eye listens on.":
+      "گول أوشن وبعدها طلبك، بدون مفاتيح. المايكروفون يبقى مفتوح طول ما هذا شغّال، فـ macOS يبيّن النقطة البرتقالية. كلمة التنبيه تنفحص بحزمة منزّلة؛ الصوت ما ينحفظ وما يطلع من هذا الماك. سيرفر الكلام الي اعتمدته يوصله الي تحچيه لأوشن. لازم يكون الاستماع شغّال.",
     "Answer right away": "جاوب فوراً",
     "Let me check the text first": "خليني أراجع النص أول",
     "When you stop talking": "من تخلص حچي",

@@ -46,8 +46,13 @@ the owner what came back, and stop where the owner has to decide.
    language, so name just that one; a second registration of the same repository replaces the
    first. Tell the owner to start Piper with `--host 127.0.0.1` (its default is open to the
    network) and a port other than 5000, which macOS AirPlay often holds. Once approved and
-   installed, they pick it in the companion's Settings > Voice. Ocean refuses `stt` and `vad` for
-   now and says why; report that instead of working around it.
+   installed, they pick it in the companion's Settings > Voice.
+   A speech-to-text repository (`stt`) is registered the same way, with `--protocol
+   openai|whisper --lang ar,en` (`whisper` is the whisper.cpp server; add `--model <name>` when an
+   OpenAI-style server needs one). The recording of what the owner says goes to that address once
+   they choose it; the wake word is still heard by a built-in pack on the Mac. One repository
+   holds one of the two slots: remove it before registering it as the other. Ocean refuses `vad`
+   for now and says why; report that instead of working around it.
 5. **Hand over the approval.** The command prints what will be installed and exits with code 2,
    "waiting for your approval". Tell the owner what it is and what it may do (the permissions it
    prints), and ask them to approve it in the Ocean app. After they say they did, run the same
