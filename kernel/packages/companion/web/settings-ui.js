@@ -705,20 +705,35 @@ globalThis.OceanSettingsUI = function createSettingsUI({
     }
   }
 
+  // Voices the owner adopted and approved, from the service; asked again each time the page
+  // opens, so a new or removed one shows.
+  let adoptedVoices = null;
+  async function loadAdoptedVoices() {
+    const reply = await aiCall("/voices", "GET");
+    adoptedVoices = (reply.ok && reply.json?.voices) || [];
+  }
+
   function voicePicker(def, v) {
+    if (!adoptedVoices) {
+      loadAdoptedVoices().then(() => open && refreshRow(def.id));
+    }
     if (!systemVoices) {
       loadVoices().then(() => open && refreshRow(def.id));
     }
     const names = (systemVoices || [])
       .filter((x) => x.locale.startsWith(`${def.lang}_`))
       .map((x) => x.name);
-    // The chosen voice stays listed even when this Mac lacks it, so the setting reads true.
-    if (!names.includes(v)) names.unshift(v);
+    const choices = names.map((name) => [name, name]);
+    for (const voice of adoptedVoices || [])
+      if (voice.languages.includes(def.lang))
+        choices.push([`adopted:${voice.name}`, voice.repo || voice.name]);
+    // The chosen voice stays listed even when it is gone, so the setting reads true.
+    if (!choices.some(([value]) => value === v)) choices.unshift([v, v]);
     const select = el(
       "select",
       {},
-      names.map((name) =>
-        el("option", { value: name, textContent: name, selected: name === v }),
+      choices.map(([value, label]) =>
+        el("option", { value, textContent: label, selected: value === v }),
       ),
     );
     select.setAttribute("aria-label", T(def.label));
@@ -1414,6 +1429,7 @@ globalThis.OceanSettingsUI = function createSettingsUI({
   function toggle(force) {
     const was = open;
     open = typeof force === "boolean" ? force : !open;
+    if (open) adoptedVoices = null;
     panel.hidden = !open;
     if (open) {
       dock();

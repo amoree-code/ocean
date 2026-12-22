@@ -11,6 +11,7 @@ import {
   expectDirectoryName,
   markdownTexts,
 } from "../adapters/owned-directory.js";
+import { parseVoiceSpec } from "../adapters/voice-adapter.js";
 import { contentDigest } from "../capability/content-digest.js";
 import { runnerCommand } from "../mcp/mcp-launch.js";
 import { scanText } from "../security/description-scan.js";
@@ -27,15 +28,16 @@ const MAX_PAYLOAD_BYTES = 20 * 1024 * 1024;
 
 // `computer` is an MCP server that drives this computer: registered like one, but hidden from
 // every client unless it is allowed by name.
-export type RegisterKind = "skill" | "mcp" | "computer";
+export type RegisterKind = "skill" | "mcp" | "computer" | "tts";
 
 export type RegisterPlan = {
   slug: string;
   repo: string;
   sha: string;
   // The capability kind that is installed (a computer server is an `mcp` one).
-  kind: "skill" | "mcp";
+  kind: "skill" | "mcp" | "voice";
   slot?: "computer";
+  voice?: PlanOptions["voice"];
   // The launch spec the owner supplied instead of the repository's own server.json.
   serverJson?: string;
   // The skill folder that was registered ("." for the root); absent for an MCP server.
@@ -105,6 +107,13 @@ export type PlanOptions = {
   // A registry-format server.json the owner wrote or read, used instead of the repository's own
   // (a repository with none, such as a computer-control app, cannot be registered without it).
   serverJson?: string;
+  // For a text-to-speech repository: the server the owner already runs from it.
+  voice?: {
+    url: string;
+    protocol: string;
+    languages: string[];
+    voice?: string;
+  };
   profiles: string[];
 };
 
@@ -128,18 +137,30 @@ export async function planRegistration(
     throw new Error(
       `${owner}/${repo} is knowledge only (slot reference): there is nothing to register. Its note is in 05-knowledge/repos/.`,
     );
-  if (requested !== "skill" && requested !== "mcp" && requested !== "computer")
+  if (requested === "stt" || requested === "vad")
     throw new Error(
-      `${owner}/${repo} looks like a ${requested} capability, and registering that slot is not built yet (voice servers come with the companion's Settings > Voice). Registering handles skill, mcp and computer; use --kind skill or --kind mcp to register it as one of those if it really is.`,
+      `${owner}/${repo} looks like a ${requested} capability, and registering that slot is not built yet. Registering handles skill, mcp, computer and tts; use --kind to register it as one of those if it really is.`,
     );
+  if (requested === "tts") {
+    if (!options.voice)
+      throw new Error(
+        `${owner}/${repo} is a voice: start its server yourself, then pass --url http://127.0.0.1:<port> --protocol openai|piper --lang <ar|en|ar,en>. Ocean does not install or start it.`,
+      );
+    if (options.profiles.length)
+      throw new Error(
+        "a voice is chosen in the companion's Settings > Voice, not by profile: leave --profile out",
+      );
+  } else if (options.voice)
+    throw new Error("--url only applies to a voice (tts)");
   // A repository that looks like it drives the computer is registered as such even when the
   // owner says mcp: the extra gate only ever hides it.
   const computer =
     requested === "computer" ||
     (requested === "mcp" &&
       (detection.slot === "computer" || detection.also.includes("computer")));
-  const kind: "skill" | "mcp" = requested === "skill" ? "skill" : "mcp";
-  if (options.serverJson && kind === "skill")
+  const kind: "skill" | "mcp" | "voice" =
+    requested === "skill" ? "skill" : requested === "tts" ? "voice" : "mcp";
+  if (options.serverJson && kind !== "mcp")
     throw new Error("--server-json only applies to an MCP or computer server");
 
   const outDir = registrationDir(slug);
@@ -195,6 +216,33 @@ export async function planRegistration(
     summary = [
       `a skill: ${files} files copied into the skill hub as "${hubName}", from folder ${chosen}`,
       "its instructions will be read by an agent; they were scanned for injected instructions and passed",
+    ];
+  } else if (kind === "voice") {
+    const spec = parseVoiceSpec({ slot: "tts", ...options.voice });
+    await rm(payload, { recursive: true, force: true });
+    await mkdir(payload, { recursive: true });
+    // In the payload so the approval is bound to it: another address is a new question.
+    await writeFile(
+      path.join(payload, "voice.json"),
+      `${JSON.stringify({ ...spec, commit: sha }, null, 2)}\n`,
+    );
+    const name = nameFor(owner, repo);
+    profileEntry = name;
+    manifestBase = {
+      kind: "voice",
+      name,
+      description: `Voice adopted from github.com/${owner}/${repo} at ${sha.slice(0, 7)}`,
+      permissions: {
+        filesystem: { read: [], write: [] },
+        network: [new URL(spec.url).hostname],
+        env: [],
+        exec: [],
+      },
+      spec,
+    };
+    summary = [
+      `a voice: everything the eye says in ${spec.languages.join(" and ")} is sent to ${spec.url} once you choose it in Settings > Voice`,
+      "Ocean did not install or start that server and cannot check which program answers there",
     ];
   } else {
     const supplied = options.serverJson
@@ -338,6 +386,7 @@ export async function planRegistration(
     ...(options.serverJson
       ? { serverJson: path.resolve(options.serverJson) }
       : {}),
+    ...(kind === "voice" ? { voice: options.voice } : {}),
     ...(kind === "skill" && chosenFolder ? { folder: chosenFolder } : {}),
     manifest,
     indexFile,

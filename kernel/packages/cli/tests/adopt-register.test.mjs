@@ -501,3 +501,70 @@ test("--server-json is refused for a skill and for a file that is not a plain sm
   assert.notEqual(huge.code, 0);
   assert.match(huge.text, /not a readable server\.json/);
 });
+
+test("a voice needs a local address and approval, takes no profile, and can be removed", () => {
+  const root = workspace({
+    repos: {
+      acme__speak: { "README.md": "Speech.\n", LICENSE: "MIT License\n" },
+    },
+    profiles: { "dev.md": PROFILE() },
+  });
+  const voice = (url, ...extra) =>
+    run(
+      root,
+      "adopt",
+      "register",
+      "acme__speak",
+      "--kind",
+      "tts",
+      "--url",
+      url,
+      "--protocol",
+      "piper",
+      "--lang",
+      "en",
+      ...extra,
+    );
+
+  const away = voice("http://example.com:5000");
+  assert.equal(away.code, 1, away.text);
+  assert.match(away.text, /on this computer/);
+  const scoped = voice("http://127.0.0.1:5000", "--profile", "dev");
+  assert.match(scoped.text, /leave --profile out/);
+
+  const queued = voice("http://127.0.0.1:5000");
+  assert.equal(queued.code, 2, queued.text);
+  assert.match(queued.text, /sent to http:\/\/127\.0\.0\.1:5000/);
+  approveAll(root);
+  const done = voice("http://127.0.0.1:5000");
+  assert.equal(done.code, 0, done.text);
+  const entry = lockOf(root).installed["io.github.acme/speak"];
+  assert.equal(entry.manifest.kind, "voice");
+  assert.equal(entry.manifest.spec.url, "http://127.0.0.1:5000");
+
+  // Another address is another payload, so it is asked again, and replaces the first.
+  assert.equal(voice("http://127.0.0.1:6000").code, 2);
+  assert.equal(approveAll(root), 1);
+  const moved = voice("http://127.0.0.1:6000");
+  assert.equal(moved.code, 0, moved.text);
+  const second = lockOf(root).installed["io.github.acme/speak"];
+  assert.equal(second.manifest.spec.url, "http://127.0.0.1:6000");
+  assert.equal(second.adoptedFrom.voice.url, "http://127.0.0.1:6000");
+
+  // A newer commit of the repository asks again, and keeps the address.
+  const copy = path.join(root, "bridge", "adopted", "acme__speak");
+  writeFileSync(path.join(copy, "NEWS.md"), "newer\n");
+  git(copy, "add", "-A");
+  git(copy, "commit", "-q", "-m", "newer");
+  assert.equal(run(root, "adopt", "update", "acme__speak").code, 2);
+  assert.equal(approveAll(root), 1);
+  const updated = run(root, "adopt", "update", "acme__speak");
+  assert.equal(updated.code, 0, updated.text);
+  const third = lockOf(root).installed["io.github.acme/speak"];
+  assert.notEqual(third.adoptedFrom.sha, second.adoptedFrom.sha);
+  assert.equal(third.manifest.spec.url, "http://127.0.0.1:6000");
+
+  const removed = run(root, "adopt", "remove", "acme__speak");
+  assert.equal(removed.code, 0, removed.text);
+  assert.deepEqual(Object.keys(lockOf(root).installed), []);
+});

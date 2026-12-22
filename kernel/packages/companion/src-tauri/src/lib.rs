@@ -12,6 +12,7 @@ mod presence;
 mod settings;
 mod shortcuts;
 mod speech;
+mod speech_remote;
 mod respell;
 mod voice;
 mod wake;

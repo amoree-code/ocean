@@ -375,7 +375,7 @@
       default: false,
       label: "The eye speaks",
       description:
-        "The eye says its bubbles aloud with this Mac's own voices. Nothing is downloaded or sent. A line with Arabic and English is read by both voices in turn.",
+        "The eye says its bubbles aloud. This Mac's own voices download and send nothing; a voice you adopted gets the line on this Mac, at the local address you approved. A line with Arabic and English is read by both voices in turn.",
       keywords: ["voice", "speak", "speech", "talk", "say", "read aloud"],
     },
     {
@@ -779,9 +779,11 @@
           : undefined;
       }
       case "systemvoice":
-        // A name from `say -v ?`, such as "Eddy (English (US))".
+        // A name from `say -v ?`, such as "Eddy (English (US))", or "adopted:<name>" for a
+        // voice the owner approved.
         return typeof raw === "string" &&
-          /^[\p{L}\p{N} ()._'-]{1,64}$/u.test(raw)
+          (/^[\p{L}\p{N} ()._'-]{1,64}$/u.test(raw) ||
+            /^adopted:[a-z0-9._/-]{1,160}$/.test(raw))
           ? raw
           : undefined;
       case "text":
