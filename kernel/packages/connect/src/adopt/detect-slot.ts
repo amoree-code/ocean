@@ -150,8 +150,9 @@ const str = (value: unknown): string | undefined =>
 const LICENSES: [RegExp, string][] = [
   [/\bMIT License\b|Permission is hereby granted, free of charge/i, "MIT"],
   [/Apache License[\s\S]{0,40}Version 2\.0/i, "Apache-2.0"],
-  [/GNU AFFERO GENERAL PUBLIC LICENSE/i, "AGPL-3.0"],
-  [/GNU LESSER GENERAL PUBLIC LICENSE/i, "LGPL"],
+  // A GNU text names its sibling licences in its body, so only a title next to a version counts.
+  [/GNU AFFERO GENERAL PUBLIC LICENSE[\s\S]{0,40}Version 3/i, "AGPL-3.0"],
+  [/GNU LESSER GENERAL PUBLIC LICENSE[\s\S]{0,40}Version/i, "LGPL"],
   [/GNU GENERAL PUBLIC LICENSE[\s\S]{0,40}Version 3/i, "GPL-3.0"],
   [/GNU GENERAL PUBLIC LICENSE[\s\S]{0,40}Version 2/i, "GPL-2.0"],
   [/Mozilla Public License/i, "MPL-2.0"],

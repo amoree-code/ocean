@@ -14,7 +14,7 @@ import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 import { pathToFileURL } from "node:url";
-import { detectSlot } from "@ocean/connect/adopt/detect-slot.js";
+import { detectSlot, readFacts } from "@ocean/connect/adopt/detect-slot.js";
 import { parseGithubUrl } from "@ocean/connect/adopt/github-url.js";
 import {
   cloneArguments,
@@ -180,6 +180,16 @@ test("Piper named only in setup.py is still a tts server", () => {
     "script/run.py": 'run(["-m", "piper_tts.http_server"])\n',
   });
   assert.equal(found.slot, "tts");
+});
+
+test("a GPL text that mentions the Affero and Lesser licences is still GPL", () => {
+  const root = tree({
+    COPYING:
+      "GNU GENERAL PUBLIC LICENSE\n Version 3, 29 June 2007\n\n" +
+      "13. Use with the GNU Affero General Public License.\n" +
+      "use the GNU Lesser General Public License instead of this License.\n",
+  });
+  assert.equal(readFacts(root).license, "GPL-3.0");
 });
 
 test("a repository with no signal is a reference", () => {
