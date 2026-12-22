@@ -6,14 +6,16 @@
 //!   own voice, in order.
 //! - A new line or the talk keys stop whatever is being said.
 //! - A heavier Iraqi voice (Habibi) comes later as a pack; this module is the chain's first link.
+use crate::hub::Hub;
 use crate::log;
+use crate::speech_remote::{self, Remote};
 use serde::Serialize;
 use serde_json::{Map, Value};
 use std::io::Write;
 use std::process::{Child, Command, Stdio};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::collections::VecDeque;
-use std::sync::{Condvar, Mutex, MutexGuard};
+use std::sync::{Arc, Condvar, Mutex, MutexGuard};
 use std::time::Duration;
 use tauri::{AppHandle, Emitter, Manager};
 
@@ -268,6 +270,43 @@ impl Speaker {
         if let Some(mut stdin) = child.stdin.take() {
             let _ = write!(stdin, "[[volm {:.2}]] {text}", plan.volume);
         }
+        self.wait(turn, child, "say")
+    }
+
+    /// Reads one run with an adopted voice; None when its server gave no audio, so that the
+    /// Mac's own voice can say the line instead.
+    fn read_remote(&self, turn: u64, remote: &Remote, plan: &Plan, text: &str) -> Option<bool> {
+        let wav = match speech_remote::fetch(remote, text) {
+            Ok(wav) => wav,
+            Err(e) => {
+                log::line(&format!("speech: adopted voice: {}", log::clean(&e, 120)));
+                return None;
+            }
+        };
+        // The request cannot be cut short, so a stop that came during it is read here.
+        if self.turn.load(Ordering::SeqCst) != turn {
+            return Some(false);
+        }
+        let path = std::env::temp_dir().join(format!("ocean-voice-{}-{turn}.wav", std::process::id()));
+        if std::fs::write(&path, wav).is_err() {
+            return None;
+        }
+        let spawned = Command::new("afplay")
+            .args(["-v", &format!("{:.2}", plan.volume), "-r", &format!("{:.2}", f64::from(plan.wpm) / BASE_WPM)])
+            .arg(&path)
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .spawn();
+        let said = match spawned {
+            Ok(child) => Some(self.wait(turn, child, "afplay")),
+            Err(_) => None,
+        };
+        let _ = std::fs::remove_file(&path);
+        said
+    }
+
+    /// Holds the child that is speaking until it ends or is stopped.
+    fn wait(&self, turn: u64, mut child: Child, what: &str) -> bool {
         {
             let mut slot = self.child.lock().unwrap_or_else(|e| e.into_inner());
             if self.turn.load(Ordering::SeqCst) != turn {
@@ -285,7 +324,7 @@ impl Speaker {
                 Ok(Some(status)) => {
                     slot.take();
                     if !status.success() {
-                        log::line(&format!("speech: say exited {status} (voice {voice})"));
+                        log::line(&format!("speech: {what} exited {status}"));
                     }
                     return status.success() && self.turn.load(Ordering::SeqCst) == turn;
                 }
@@ -313,12 +352,22 @@ fn spawn_reader(app: &AppHandle, turn: u64) {
         let speaker = app.state::<Speaker>();
         let _ = app.emit("speech-state", true);
         let plan = speaker.line().plan.clone().unwrap_or_else(|| plan(&Map::new()));
+        // Asked once a turn, and only when an adopted voice is chosen.
+        let listing = [&plan.arabic, &plan.english]
+            .iter()
+            .any(|v| v.starts_with(speech_remote::PREFIX))
+            .then(|| app.state::<Arc<Hub>>().request("/voices", "GET", None).json);
         while let Some((lang, run)) = speaker.next(turn) {
-            let voice = match lang {
-                Lang::Arabic => &plan.arabic,
-                Lang::English => &plan.english,
+            let (chosen, own) = match lang {
+                Lang::Arabic => (&plan.arabic, "Majed"),
+                Lang::English => (&plan.english, "Samantha"),
             };
-            if !speaker.read(turn, voice, &plan, &run) {
+            let remote = listing.as_ref().and_then(|l| speech_remote::find(l, chosen));
+            let voice = if chosen.starts_with(speech_remote::PREFIX) { own } else { chosen };
+            let said = remote
+                .and_then(|r| speaker.read_remote(turn, &r, &plan, &run))
+                .unwrap_or_else(|| speaker.read(turn, voice, &plan, &run));
+            if !said {
                 speaker.give_up(turn);
                 break;
             }

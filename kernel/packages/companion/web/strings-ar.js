@@ -451,8 +451,8 @@
       "هذا Ocean قديم ما يحچي. حدّثه وأعد تشغيل الخدمة.",
     "No answer came back.": "ما رجع جواب.",
     "The eye's voice": "صوت العين",
-    "The eye says its bubbles aloud with this Mac's own voices. Nothing is downloaded or sent. A line with Arabic and English is read by both voices in turn.":
-      "العين تگول فقاعاتها بصوت، بأصوات الماك نفسه. ما ينزل شي وما ينرسل شي. السطر اللي بيه عربي وإنگليزي يقراه الصوتين بالدور.",
+    "The eye says its bubbles aloud. This Mac's own voices download and send nothing; a voice you adopted gets the line on this Mac, at the local address you approved. A line with Arabic and English is read by both voices in turn.":
+      "العين تگول فقاعاتها بصوت. أصوات الماك نفسه ما تنزل شي وما ترسل شي؛ والصوت اللي ضفته ياخذ السطر على هذا الماك، على العنوان المحلي اللي وافقت عليه. السطر اللي بيه عربي وإنگليزي يقراه الصوتين بالدور.",
     "Arabic voice": "الصوت العربي",
     "The Mac's Arabic voices speak Modern Standard Arabic; an Iraqi voice comes later as a pack.":
       "أصوات الماك العربية تحچي فصحى، والصوت العراقي يجي بعدين كحزمة.",

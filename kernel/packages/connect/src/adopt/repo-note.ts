@@ -14,7 +14,7 @@ const FITS: Record<Slot, string> = {
   computer:
     "Computer control over MCP: it can see the screen and act. It is the most sensitive slot: every action must go through the decision engine, and passwords and payments always queue for approval.",
   stt: "Speech to text, run as a local server. Once registered it can sit next to the built-in packs in Settings > Voice.",
-  tts: "Text to speech, run as a local server. Once registered it can sit next to the built-in packs in Settings > Voice.",
+  tts: "Text to speech, run as a local server. Start its server yourself, register its local address (ocean adopt register <owner__repo> --url ... --protocol openai|piper --lang ar,en), and it appears in Settings > Voice.",
   vad: "Voice activity detection, to replace the loudness gate in the companion.",
   reference:
     "Knowledge only. Nothing runs and nothing is registered; this note and the copy are here so Ocean can read it and answer questions about it.",

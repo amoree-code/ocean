@@ -19,6 +19,13 @@ export type LockEntry = {
     folder?: string;
     slot?: "computer";
     serverJson?: string;
+    // For a voice: the server the owner named, so an update can ask again with the same one.
+    voice?: {
+      url: string;
+      protocol: string;
+      languages: string[];
+      voice?: string;
+    };
   };
   profiles?: string[];
 };

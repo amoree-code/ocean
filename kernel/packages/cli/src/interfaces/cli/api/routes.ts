@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import path from "node:path";
+import { installedVoices } from "@ocean/connect/adopt/voices.js";
 import type { RuntimeEvent } from "@ocean/core/domain/process-events.js";
 import {
   profileCatalog,
@@ -880,6 +881,12 @@ export function apiRoutes(options: {
         changeSharedSettings(body, (rev) =>
           options.events.publish({ type: "settings", data: { rev } }),
         ),
+    },
+    {
+      method: "GET",
+      path: "/voices",
+      scope: "read",
+      handler: async () => ok({ voices: await installedVoices() }),
     },
     {
       method: "GET",

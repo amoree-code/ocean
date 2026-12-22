@@ -39,9 +39,12 @@ the owner what came back, and stop where the owner has to decide.
    only for a repository with a registry-format `server.json` at its root. A computer-control
    repository (`--kind computer`) has none, and Ocean does not read a launch command out of the
    repository: it needs `--server-json <file>`, a launch spec the owner wrote or has read. Ask
-   for that file; never write one from the repository's own `.mcp.json` or README. Ocean refuses
-   the voice slots (`stt`, `tts`, `vad`) for now and says why; report that instead of working
-   around it.
+   for that file; never write one from the repository's own `.mcp.json` or README.
+   A text-to-speech repository (`tts`) takes no profile: the owner starts its server themselves,
+   then `ocean adopt register <owner>__<repo> --url http://127.0.0.1:<port> --protocol
+   openai|piper --lang ar,en`. Only an address on this computer is accepted. Once approved and
+   installed, they pick it in the companion's Settings > Voice. Ocean refuses `stt` and `vad` for
+   now and says why; report that instead of working around it.
 5. **Hand over the approval.** The command prints what will be installed and exits with code 2,
    "waiting for your approval". Tell the owner what it is and what it may do (the permissions it
    prints), and ask them to approve it in the Ocean app. After they say they did, run the same

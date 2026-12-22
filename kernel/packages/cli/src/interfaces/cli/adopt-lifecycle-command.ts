@@ -128,11 +128,13 @@ export async function runUpdateCommand(args: string[]): Promise<void> {
   for (const [, entry] of entries) {
     if (entry.adoptedFrom?.sha === (await readHeadSha(copy))) continue;
     const kind =
-      entry.adoptedFrom?.slot === "computer"
-        ? "computer"
-        : entry.manifest.kind === "mcp"
-          ? "mcp"
-          : "skill";
+      entry.manifest.kind === "voice"
+        ? "tts"
+        : entry.adoptedFrom?.slot === "computer"
+          ? "computer"
+          : entry.manifest.kind === "mcp"
+            ? "mcp"
+            : "skill";
     if (kind === "skill" && !entry.adoptedFrom?.folder)
       throw new Error(
         `${entry.manifest.name} was registered without a recorded skill folder; remove it and register it again`,
@@ -148,6 +150,9 @@ export async function runUpdateCommand(args: string[]): Promise<void> {
             : {}),
           ...(entry.adoptedFrom?.serverJson
             ? { serverJson: entry.adoptedFrom.serverJson }
+            : {}),
+          ...(entry.adoptedFrom?.voice
+            ? { voice: entry.adoptedFrom.voice }
             : {}),
         },
         { fromVersion: entry.manifest.version },
@@ -205,7 +210,11 @@ export async function runRemoveCommand(args: string[]): Promise<void> {
         : String((entry.manifest.spec as { directory?: unknown }).directory);
     await marketplace.uninstall(name);
     // Every profile that lists it, not only the ones the lock remembers.
-    const profiles = (await listedInProfiles(field)).get(value) ?? [];
+    // A voice is in no profile: removing it from the lock takes it out of Settings > Voice.
+    const profiles =
+      entry.manifest.kind === "voice"
+        ? []
+        : ((await listedInProfiles(field)).get(value) ?? []);
     for (const profile of profiles)
       await removeFromProfileList(profile, field, value);
     removed.push({ name, profiles });

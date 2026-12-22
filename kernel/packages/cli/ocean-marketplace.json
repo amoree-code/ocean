@@ -14,7 +14,7 @@
         "path": "skills/core/adopt-repo"
       },
       "integrity": {
-        "sha256": "d1df88db74805e8af4270022b47b5fd000fd005a22a2869169428ef0cc557a0a"
+        "sha256": "af2cd5ec4363f97957b59a69ab066351f358df7193e4f69e400b3f1eea862f4f"
       },
       "spec": {
         "directory": "adopt-repo"

@@ -3,6 +3,7 @@ import { oceanPath, SYSTEM_DIR } from "@ocean/core/shared/paths.js";
 import { createMcpAdapter } from "../adapters/mcp-adapter.js";
 import { createPluginAdapter } from "../adapters/plugin-adapter.js";
 import { createSkillAdapter } from "../adapters/skill-adapter.js";
+import { createVoiceAdapter } from "../adapters/voice-adapter.js";
 import { CapabilityCatalog, LocalIndexSource } from "../capability/catalog.js";
 import { CapabilityRegistry } from "../capability/registry.js";
 import { engineIndexFile } from "../mcp/mcp-connection.js";
@@ -38,6 +39,7 @@ function defaultCapabilityRegistry(): CapabilityRegistry {
   const paths = marketplacePaths();
   const registry = new CapabilityRegistry();
   registry.register(createSkillAdapter());
+  registry.register(createVoiceAdapter());
   registry.register(createMcpAdapter(() => paths.mcpServers));
   registry.register(createPluginAdapter(() => paths.plugins));
   return registry;
