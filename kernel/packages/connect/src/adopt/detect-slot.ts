@@ -269,6 +269,10 @@ export function readFacts(
       if (name) facts.commands.push(`console script: ${name}`);
     }
   }
+  const setup = textAt("setup.py");
+  if (setup) {
+    facts.name ??= /^\s*name\s*=\s*["']([^"']+)["']/m.exec(setup)?.[1];
+  }
   const cargo = textAt("Cargo.toml");
   if (cargo) {
     facts.name ??= /^\s*name\s*=\s*"([^"]+)"/m.exec(cargo)?.[1];

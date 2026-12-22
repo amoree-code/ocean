@@ -173,6 +173,15 @@ test("a server of /v1/audio routes is stt or tts, a client of them is not", () =
   assert.equal(client.maybe.length, 1);
 });
 
+test("Piper named only in setup.py is still a tts server", () => {
+  const found = slotOf({
+    "setup.py": 'setup(\n    name="piper-tts",\n)\n',
+    "README.md": "A fast speech engine.\n",
+    "script/run.py": 'run(["-m", "piper_tts.http_server"])\n',
+  });
+  assert.equal(found.slot, "tts");
+});
+
 test("a repository with no signal is a reference", () => {
   const found = slotOf({ "README.md": "# Notes\nJust notes about a thing.\n" });
   assert.equal(found.slot, "reference");
