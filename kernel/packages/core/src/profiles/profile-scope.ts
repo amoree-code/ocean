@@ -70,6 +70,34 @@ export async function addToProfileList(
   return { file, added: true };
 }
 
+// Takes `value` out of the `field` list of the profile; false when it was not there. Same care as
+// the add: comments elsewhere and the body stay as they were.
+export async function removeFromProfileList(
+  name: string,
+  field: ScopedField,
+  value: string,
+): Promise<{ file: string; removed: boolean }> {
+  const { file } = await editableProfile(name);
+  const source = await readFile(file, "utf8");
+  const { frontmatter, rest } = split(source, name);
+  const doc = parseDocument(frontmatter);
+  if (doc.errors.length)
+    throw new Error(`Invalid profile frontmatter in ${name}`);
+  const current = doc.get(field, true);
+  const items =
+    current && typeof current === "object" && "items" in current
+      ? (current as { items: { value?: unknown }[] }).items
+      : undefined;
+  if (!Array.isArray(items)) return { file, removed: false };
+  const index = items.findIndex((item) => item?.value === value);
+  if (index < 0) return { file, removed: false };
+  doc.deleteIn([field, index]);
+  const fence = source.startsWith("---\r\n") ? "\r\n" : "\n";
+  const written = `---${fence}${doc.toString({ lineWidth: 0 }).trimEnd()}${fence}---${fence}${rest}`;
+  await atomicWrite(file, written);
+  return { file, removed: true };
+}
+
 // Every value of `field` across all profiles that load; for "is this adopted capability listed".
 export async function listedInProfiles(
   field: ScopedField,

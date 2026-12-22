@@ -1,5 +1,11 @@
 [
   {
+    "name": "adopt-repo",
+    "description": "Bring an open-source GitHub repository into Ocean when the owner pastes a link and says \"adopt this\", \"bring this into Ocean\" or \"add this skill\"; fetch it safely, say what it is, and register it only after the owner's approval.",
+    "version": "1.0.0",
+    "category": "core"
+  },
+  {
     "name": "business-logic",
     "description": "Convert a product request into explicit rules, states, permissions, exceptions, and verifiable acceptance criteria.",
     "version": "1.0.0",

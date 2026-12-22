@@ -12,7 +12,14 @@ export type LockEntry = {
   // Set for a capability brought in by `ocean adopt`: where it came from, and the profiles the
   // owner chose for it. An adopted capability loads only where a profile lists it.
   origin?: "adopted";
-  adoptedFrom?: { repo: string; sha: string };
+  // `folder` is the skill folder inside the repository ("." for the root); an update needs it.
+  adoptedFrom?: {
+    repo: string;
+    sha: string;
+    folder?: string;
+    slot?: "computer";
+    serverJson?: string;
+  };
   profiles?: string[];
 };
 export type LockFile = { lockVersion: 1; installed: Record<string, LockEntry> };

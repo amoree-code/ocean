@@ -13,7 +13,7 @@ import {
   rmSync,
   writeFileSync,
 } from "node:fs";
-import { dirname, join, posix, relative, resolve } from "node:path";
+import { dirname, isAbsolute, join, posix, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const SITE = "https://amoree-code.github.io/ocean";
@@ -255,7 +255,8 @@ export function buildDocsSite({ docsDir, outDir }) {
   });
   // The output folder is emptied first: never one that holds the sources.
   const rel = relative(resolve(outDir), resolve(docsDir));
-  if (rel === "" || !rel.startsWith(".."))
+  // On another drive `relative` returns an absolute path: the folders cannot overlap.
+  if (rel === "" || (!rel.startsWith("..") && !isAbsolute(rel)))
     throw new Error(`refusing to empty ${outDir}`);
   rmSync(outDir, { recursive: true, force: true });
   mkdirSync(outDir, { recursive: true });

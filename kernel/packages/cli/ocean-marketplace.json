@@ -4,6 +4,24 @@
   "capabilities": [
     {
       "kind": "skill",
+      "name": "dev.ocean.skills.adopt-repo",
+      "version": "3.19.1",
+      "engines": {
+        "ocean": ">=3.19.1"
+      },
+      "source": {
+        "type": "path",
+        "path": "skills/core/adopt-repo"
+      },
+      "integrity": {
+        "sha256": "d1df88db74805e8af4270022b47b5fd000fd005a22a2869169428ef0cc557a0a"
+      },
+      "spec": {
+        "directory": "adopt-repo"
+      }
+    },
+    {
+      "kind": "skill",
       "name": "dev.ocean.skills.business-logic",
       "version": "3.19.1",
       "engines": {
