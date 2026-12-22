@@ -719,7 +719,7 @@ pub fn transcribe(
             }
             Err(e) => {
                 log::line(&format!("voice: the adopted speech server failed: {e}"));
-                failed = Some(format!("The speech server did not answer: {e}"));
+                failed = Some("The speech server did not answer.".to_string());
             }
         }
     }

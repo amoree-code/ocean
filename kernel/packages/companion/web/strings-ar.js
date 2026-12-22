@@ -355,8 +355,8 @@
     "{0}. Open Ocean to approve or reject.":
       "{0}. افتح Ocean حتى توافق أو ترفض.",
     Voice: "الصوت",
-    "Hold the talk keys and speak. Speech is turned into text on this Mac, by a downloaded pack or a speech server you adopted here; the audio stays in memory, is never saved and does not leave this Mac. macOS asks for the microphone the first time.":
-      "اضغط واستمر على مفاتيح الحچي واحچي. الكلام يتحول لنص على هذا الماك، بحزمة منزّلة أو بسيرفر كلام اعتمدته هنا؛ الصوت يبقى بالذاكرة، ما ينحفظ أبد وما يطلع من هذا الماك. macOS يطلب المايكروفون أول مرة.",
+    "Hold the talk keys and speak. Speech is turned into text on this Mac. Ocean keeps the audio in memory and never saves it. A downloaded pack sends it nowhere; a speech server you adopted gets the recording at the local address you approved, and what it does with it is up to that server. macOS asks for the microphone the first time.":
+      "اضغط واستمر على مفاتيح الحچي واحچي. الكلام يتحول لنص على هذا الماك. أوشن يخلي الصوت بالذاكرة وما يحفظه أبد. الحزمة المنزّلة ما ترسله لأي مكان؛ سيرفر الكلام الي اعتمدته يوصله التسجيل على العنوان المحلي الي وافقت عليه، وشنو يسوي بيه يرجع لذاك السيرفر. macOS يطلب المايكروفون أول مرة.",
     "Auto hears which language you spoke and picks the pack for it. Choosing one skips that step and is a little faster.":
       "التلقائي يعرف بأي لغة حچيت ويختار الحزمة إلها. إذا اخترت لغة يعبر هالخطوة ويصير أسرع شوية.",
     Auto: "تلقائي",
@@ -421,10 +421,11 @@
     "{0} is ready to listen.": "{0} جاهز يسمع.",
     "Stop and show the text": "وگّف وطلّع النص",
     "Listen to me": "اسمعني",
+    "The speech server did not answer.": "سيرفر الكلام ما ردّ.",
     "Turning speech into text…": "دا أحوّل الحچي لنص…",
     "Wake word: say Ocean": "كلمة التنبيه: گول Ocean",
-    "Say Ocean (or أوشن) and then your request, no keys. The microphone stays open while this is on, so macOS shows its orange dot. The wake word is checked by a downloaded pack; the audio is not saved and does not leave this Mac. A speech server you adopted gets what you say to Ocean. Needs The eye listens on.":
-      "گول أوشن وبعدها طلبك، بدون مفاتيح. المايكروفون يبقى مفتوح طول ما هذا شغّال، فـ macOS يبيّن النقطة البرتقالية. كلمة التنبيه تنفحص بحزمة منزّلة؛ الصوت ما ينحفظ وما يطلع من هذا الماك. سيرفر الكلام الي اعتمدته يوصله الي تحچيه لأوشن. لازم يكون الاستماع شغّال.",
+    "Say Ocean (or أوشن) and then your request, no keys. The microphone stays open while this is on, so macOS shows its orange dot. The wake word is checked by a downloaded pack, and Ocean does not save the audio. A speech server you adopted gets what you say to Ocean, and what it does with it is up to that server. Needs The eye listens on.":
+      "گول أوشن وبعدها طلبك، بدون مفاتيح. المايكروفون يبقى مفتوح طول ما هذا شغّال، فـ macOS يبيّن النقطة البرتقالية. كلمة التنبيه تنفحص بحزمة منزّلة، وأوشن ما يحفظ الصوت. سيرفر الكلام الي اعتمدته يوصله الي تحچيه لأوشن، وشنو يسوي بيه يرجع لذاك السيرفر. لازم يكون الاستماع شغّال.",
     "Answer right away": "جاوب فوراً",
     "Let me check the text first": "خليني أراجع النص أول",
     "When you stop talking": "من تخلص حچي",

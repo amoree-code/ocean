@@ -811,9 +811,13 @@ globalThis.OceanSettingsUI = function createSettingsUI({
       refreshPacks();
     });
     await listen("voice-state", (event) => {
-      if (event.payload?.phase !== "error" || !testing) return;
+      if (!testing && !heard?.pending) return;
+      const { phase, message, note } = event.payload || {};
+      // A clip too short to hear ends with no result and no error.
+      if (phase === "idle" && note === "too short") heard = null;
+      else if (phase === "error") heard = { error: message };
+      else return;
       testing = false;
-      heard = { error: event.payload.message };
       refreshPacks();
     });
   }
@@ -898,9 +902,10 @@ globalThis.OceanSettingsUI = function createSettingsUI({
           await invoke("voice_test", { on: true });
           testing = true;
         } else {
-          await invoke("voice_test", { on: false });
+          // Set first: the result or the error can arrive before the call returns.
           heard = { pending: true };
           testing = false;
+          await invoke("voice_test", { on: false });
         }
       } catch (error) {
         testing = false;

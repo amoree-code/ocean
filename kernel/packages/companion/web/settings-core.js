@@ -449,7 +449,7 @@
       default: false,
       label: "The eye listens",
       description:
-        "Hold the talk keys and speak. Speech is turned into text on this Mac, by a downloaded pack or a speech server you adopted here; the audio stays in memory, is never saved and does not leave this Mac. macOS asks for the microphone the first time.",
+        "Hold the talk keys and speak. Speech is turned into text on this Mac. Ocean keeps the audio in memory and never saves it. A downloaded pack sends it nowhere; a speech server you adopted gets the recording at the local address you approved, and what it does with it is up to that server. macOS asks for the microphone the first time.",
       keywords: ["voice", "microphone", "speech", "talk", "listen", "whisper"],
     },
     {
@@ -460,7 +460,7 @@
       default: false,
       label: "Wake word: say Ocean",
       description:
-        "Say Ocean (or أوشن) and then your request, no keys. The microphone stays open while this is on, so macOS shows its orange dot. The wake word is checked by a downloaded pack; the audio is not saved and does not leave this Mac. A speech server you adopted gets what you say to Ocean. Needs The eye listens on.",
+        "Say Ocean (or أوشن) and then your request, no keys. The microphone stays open while this is on, so macOS shows its orange dot. The wake word is checked by a downloaded pack, and Ocean does not save the audio. A speech server you adopted gets what you say to Ocean, and what it does with it is up to that server. Needs The eye listens on.",
       keywords: ["wake", "word", "name", "hands free", "ocean", "hey"],
     },
     {

@@ -107,3 +107,12 @@ test("layers: colours, fonts with the shipped fallback, reduced motion", () => {
   assert.equal(vars["--motion-duration-base"], "0ms");
   assert.deepEqual(S.layerVars({}), {});
 });
+
+test("a pack setting also takes an adopted speech server, and nothing else", () => {
+  for (const id of ["voice.packArabic", "voice.packEnglish"]) {
+    const value = "adopted:io.github.a/listen";
+    assert.equal(S.coerce(S.byId[id], value), value);
+    for (const bad of ["adopted:", "adopted:A B", "http://x", "large"])
+      assert.equal(S.coerce(S.byId[id], bad), undefined, bad);
+  }
+});
