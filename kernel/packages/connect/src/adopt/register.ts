@@ -144,7 +144,7 @@ export async function planRegistration(
   if (requested === "tts") {
     if (!options.voice)
       throw new Error(
-        `${owner}/${repo} is a voice: start its server yourself, then pass --url http://127.0.0.1:<port> --protocol openai|piper --lang ar,en. Ocean does not install or start it.`,
+        `${owner}/${repo} is a voice: start its server yourself, then pass --url http://127.0.0.1:<port> --protocol openai|piper --lang <ar|en|ar,en>. Ocean does not install or start it.`,
       );
     if (options.profiles.length)
       throw new Error(
@@ -224,7 +224,7 @@ export async function planRegistration(
     // In the payload so the approval is bound to it: another address is a new question.
     await writeFile(
       path.join(payload, "voice.json"),
-      `${JSON.stringify(spec, null, 2)}\n`,
+      `${JSON.stringify({ ...spec, commit: sha }, null, 2)}\n`,
     );
     const name = nameFor(owner, repo);
     profileEntry = name;

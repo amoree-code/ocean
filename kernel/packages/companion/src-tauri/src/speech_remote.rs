@@ -6,7 +6,7 @@ use std::time::Duration;
 
 /// The setting's value for an adopted voice is this prefix and the capability name.
 pub const PREFIX: &str = "adopted:";
-const TIMEOUT: Duration = Duration::from_secs(20);
+const TIMEOUT: Duration = Duration::from_secs(8);
 const MAX_WAV: u64 = 20 * 1024 * 1024;
 
 #[derive(Debug, Clone, PartialEq)]
@@ -40,6 +40,10 @@ pub fn find(listing: &Value, setting: &str) -> Option<Remote> {
 }
 
 pub fn fetch(remote: &Remote, text: &str) -> Result<Vec<u8>, String> {
+    fetch_within(remote, text, TIMEOUT, MAX_WAV)
+}
+
+fn fetch_within(remote: &Remote, text: &str, timeout: Duration, max: u64) -> Result<Vec<u8>, String> {
     if !loopback(&remote.url) {
         return Err("not a local address".into());
     }
@@ -54,7 +58,7 @@ pub fn fetch(remote: &Remote, text: &str) -> Result<Vec<u8>, String> {
         ("/synthesize", body)
     };
     // No redirects: a local server must not be able to send the line somewhere else.
-    let agent = ureq::AgentBuilder::new().redirects(0).timeout(TIMEOUT).build();
+    let agent = ureq::AgentBuilder::new().redirects(0).timeout(timeout).build();
     let response = agent
         .post(&format!("{}{path}", remote.url))
         .send_json(body)
@@ -63,8 +67,8 @@ pub fn fetch(remote: &Remote, text: &str) -> Result<Vec<u8>, String> {
         return Err(format!("status {}", response.status()));
     }
     let mut wav = Vec::new();
-    response.into_reader().take(MAX_WAV + 1).read_to_end(&mut wav).map_err(|e| e.to_string())?;
-    if wav.len() as u64 > MAX_WAV {
+    response.into_reader().take(max + 1).read_to_end(&mut wav).map_err(|e| e.to_string())?;
+    if wav.len() as u64 > max {
         return Err("the answer is too large".into());
     }
     if !wav.starts_with(b"RIFF") {
@@ -136,5 +140,14 @@ mod tests {
         assert!(fetch(&piper(text), "hi").is_err());
         let moved = serve(b"HTTP/1.1 302 Found\r\nLocation: http://example.com/\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
         assert!(fetch(&piper(moved), "hi").is_err());
+    }
+
+    #[test]
+    fn a_silent_server_or_an_oversized_answer_is_given_up() {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let silent = format!("http://127.0.0.1:{}", listener.local_addr().unwrap().port());
+        assert!(fetch_within(&piper(silent), "hi", Duration::from_millis(200), MAX_WAV).is_err());
+        let big = serve(b"HTTP/1.1 200 OK\r\nContent-Length: 8\r\nConnection: close\r\n\r\nRIFFdata");
+        assert_eq!(fetch_within(&piper(big), "hi", TIMEOUT, 4).unwrap_err(), "the answer is too large");
     }
 }

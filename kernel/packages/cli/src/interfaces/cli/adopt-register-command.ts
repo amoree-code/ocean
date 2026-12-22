@@ -17,7 +17,7 @@ import { loadAcceptedRules } from "@ocean/work/runs/decision/rules.js";
 import { openSessionStore } from "@ocean/work/sessions/session-store.js";
 
 export const registerUsage =
-  "Usage: ocean adopt register <owner__repo | github-url> --profile <name>[,<name>...] [--skill <folder>] [--kind skill|mcp|computer|tts] [--server-json <file>] [--json]\n       ocean adopt register <owner__repo> --url http://127.0.0.1:<port> --protocol openai|piper --lang ar,en [--voice <name>] [--json]";
+  "Usage: ocean adopt register <owner__repo | github-url> --profile <name>[,<name>...] [--skill <folder>] [--kind skill|mcp|computer|tts] [--server-json <file>] [--json]\n       ocean adopt register <owner__repo> --url http://127.0.0.1:<port> --protocol openai|piper --lang <ar|en|ar,en> [--voice <name>] [--json]";
 
 const SESSION = "cli-adopt";
 

@@ -42,7 +42,10 @@ the owner what came back, and stop where the owner has to decide.
    for that file; never write one from the repository's own `.mcp.json` or README.
    A text-to-speech repository (`tts`) takes no profile: the owner starts its server themselves,
    then `ocean adopt register <owner>__<repo> --url http://127.0.0.1:<port> --protocol
-   openai|piper --lang ar,en`. Only an address on this computer is accepted. Once approved and
+   openai|piper --lang en`. Only an address on this computer is accepted. A Piper voice speaks one
+   language, so name just that one; a second registration of the same repository replaces the
+   first. Tell the owner to start Piper with `--host 127.0.0.1` (its default is open to the
+   network) and a port other than 5000, which macOS AirPlay often holds. Once approved and
    installed, they pick it in the companion's Settings > Voice. Ocean refuses `stt` and `vad` for
    now and says why; report that instead of working around it.
 5. **Hand over the approval.** The command prints what will be installed and exits with code 2,

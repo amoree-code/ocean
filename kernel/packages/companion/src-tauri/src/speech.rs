@@ -298,7 +298,11 @@ impl Speaker {
             .stderr(Stdio::null())
             .spawn();
         let said = match spawned {
-            Ok(child) => Some(self.wait(turn, child, "afplay")),
+            Ok(child) => {
+                let ended = self.wait(turn, child, "afplay");
+                // Failed, not stopped: the Mac's own voice still has to say the line.
+                (ended || self.turn.load(Ordering::SeqCst) != turn).then_some(ended)
+            }
             Err(_) => None,
         };
         let _ = std::fs::remove_file(&path);
@@ -357,16 +361,22 @@ fn spawn_reader(app: &AppHandle, turn: u64) {
             .iter()
             .any(|v| v.starts_with(speech_remote::PREFIX))
             .then(|| app.state::<Arc<Hub>>().request("/voices", "GET", None).json);
+        // One failure and the rest of the turn is the Mac's voice: a server that hangs would
+        // otherwise hold every sentence for the whole timeout.
+        let mut remote_failed = false;
         while let Some((lang, run)) = speaker.next(turn) {
             let (chosen, own) = match lang {
                 Lang::Arabic => (&plan.arabic, "Majed"),
                 Lang::English => (&plan.english, "Samantha"),
             };
-            let remote = listing.as_ref().and_then(|l| speech_remote::find(l, chosen));
+            let remote = listing.as_ref().filter(|_| !remote_failed).and_then(|l| speech_remote::find(l, chosen));
             let voice = if chosen.starts_with(speech_remote::PREFIX) { own } else { chosen };
-            let said = remote
-                .and_then(|r| speaker.read_remote(turn, &r, &plan, &run))
-                .unwrap_or_else(|| speaker.read(turn, voice, &plan, &run));
+            let answered = remote.and_then(|r| {
+                let said = speaker.read_remote(turn, &r, &plan, &run);
+                remote_failed |= said.is_none();
+                said
+            });
+            let said = answered.unwrap_or_else(|| speaker.read(turn, voice, &plan, &run));
             if !said {
                 speaker.give_up(turn);
                 break;
