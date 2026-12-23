@@ -13,7 +13,7 @@ pub const FILE: &str = "ggml-silero-v6.2.0.bin";
 const CHUNK: usize = 512;
 /// The model forgets everything between calls, so it is given this much each time (about 0.5 s).
 const WINDOW: usize = CHUNK * 16;
-/// New audio between two runs (60 ms).
+/// New audio before the model runs again; with the loop's 30 ms frames that is every 90 ms.
 const EVERY: usize = CHUNK * 2;
 /// Under this level there is nothing to judge, so the model is not run: well under the loudness
 /// gate, so quiet speech still reaches it.

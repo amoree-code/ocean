@@ -1,8 +1,10 @@
 //! The wake word (T-347 S7v wake): say "Ocean" (أوشن) and it listens, no keys.
 //!
 //! - Everything stays on this Mac. The microphone is read continuously, but audio is only kept
-//!   while someone is talking (a loudness gate), only in memory, and is dropped as soon as the
-//!   words are checked. Nothing is saved and nothing is sent anywhere.
+//!   while someone is talking, only in memory, and is dropped as soon as the words are checked.
+//!   Nothing is saved and nothing is sent anywhere.
+//! - Talking is told by the speech detector (`vad.rs`) when its pack is installed, else by
+//!   loudness. After the name, where no name is needed, loudness alone decides.
 //! - Each utterance's first three seconds go through the fast Small pack; only when they start
 //!   with the name does the routed pack (Arabic: the dialect pack) transcribe the whole thing.
 //!   "Ocean, what is due today" is one breath; a bare "Ocean" arms the next sentence for a few
@@ -481,9 +483,17 @@ fn run(app: &AppHandle, stop: &AtomicBool) -> Result<(), String> {
                 seg.reset();
                 continue;
             }
-            let speech = detector.as_mut().and_then(|d| d.speech(&voice::resample(&frame, rate, voice::RATE)));
-            if speech.is_none() && detector.take().is_some() {
-                detector_broken = true;
+            // The detector only listens for the name. Where no name is needed, loudness still
+            // decides, so quiet talk across the room is not taken for a request.
+            let mut speech = None;
+            if armed.is_none() && !session.active() {
+                if let Some(d) = detector.as_mut() {
+                    speech = d.speech(&voice::resample(&frame, rate, voice::RATE));
+                    if speech.is_none() {
+                        detector = None;
+                        detector_broken = true;
+                    }
+                }
             }
             let heard = seg.feed_as(&frame, speech);
             if let Some((frames, gate)) = seg.dropped.take() {
