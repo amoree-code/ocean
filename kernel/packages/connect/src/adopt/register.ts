@@ -141,7 +141,7 @@ export async function planRegistration(
     );
   if (requested === "vad")
     throw new Error(
-      `${owner}/${repo} looks like a vad capability, and registering that slot is not built yet. Registering handles skill, mcp, computer, tts and stt; use --kind to register it as one of those if it really is.`,
+      `${owner}/${repo} looks like voice activity detection, and Ocean does not register one: that would hand the always-open microphone to another program. The companion has its own, the "Speech detector" download in Settings > Voice. If it really is something else, say so with --kind skill, mcp, computer, tts or stt.`,
     );
   const speech =
     requested === "tts" || requested === "stt" ? requested : undefined;

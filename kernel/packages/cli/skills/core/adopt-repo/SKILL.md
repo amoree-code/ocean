@@ -51,8 +51,9 @@ the owner what came back, and stop where the owner has to decide.
    openai|whisper --lang ar,en` (`whisper` is the whisper.cpp server; add `--model <name>` when an
    OpenAI-style server needs one). The recording of what the owner says goes to that address once
    they choose it; the wake word is still heard by a built-in pack on the Mac. One repository
-   holds one of the two slots: remove it before registering it as the other. Ocean refuses `vad`
-   for now and says why; report that instead of working around it.
+   holds one of the two slots: remove it before registering it as the other. Ocean never
+   registers a `vad` repository (the companion has its own Speech detector download); report the
+   reason it prints instead of working around it.
 5. **Hand over the approval.** The command prints what will be installed and exits with code 2,
    "waiting for your approval". Tell the owner what it is and what it may do (the permissions it
    prints), and ask them to approve it in the Ocean app. After they say they did, run the same

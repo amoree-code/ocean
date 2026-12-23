@@ -7,6 +7,7 @@ with `!` (`feat!: …`). Each push to `main` releases what is under Unreleased (
 
 ## Unreleased
 
+- feat(companion): a small "Speech detector" download in Settings > Voice (885 KB): with it the wake word tells speech from other noise instead of going by loudness, so a quiet voice is heard and room noise is ignored; it runs inside the app, and without it loudness decides as before. A voice-activity repository is therefore not registered by `ocean adopt`
 - feat(adopt): a speech-to-text repository can be registered too: you start its server (whisper.cpp or an OpenAI-style one), `ocean adopt register <owner__repo> --url http://127.0.0.1:<port> --protocol openai|whisper --lang ar,en` asks for your approval, and it can then be chosen beside the built-in packs in Settings > Voice; the recording goes only to that address on this computer, the wake word is still heard by a built-in pack, and a server that fails leaves the packs to hear the same recording (#474)
 - feat(adopt): a text-to-speech repository can be registered: you start its server, `ocean adopt register <owner__repo> --url http://127.0.0.1:<port> --protocol openai|piper --lang en` asks for your approval, and the voice then appears in the companion's Settings > Voice; only an address on this computer is accepted, and Ocean installs and starts nothing (#473)
 - fix(adopt): a GPL-3.0 licence file is no longer labelled AGPL-3.0 because its text mentions the Affero licence (#472)

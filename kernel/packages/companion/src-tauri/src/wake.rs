@@ -15,6 +15,7 @@
 //! keeps going without the name, so a conversation needs no keys. Each pause in speech ends a
 //! sentence; the eye answers, and while it thinks or speaks the microphone is not listened to.
 //! The session ends on a goodbye (the eye decides) or after `SESSION_QUIET` with nothing said.
+use crate::vad;
 use crate::{log, settings, speech, voice};
 use serde_json::{Value, json};
 use std::collections::VecDeque;
@@ -34,6 +35,10 @@ const START_FRAMES: u32 = 3; // 90 ms
 const MIN_SPEECH_FRAMES: u32 = 5; // 150 ms
 const MAX_SEGMENT_SECONDS: f32 = 15.0;
 const PRE_ROLL_FRAMES: usize = 8;
+/// The speech detector answers a little after the word begins, so more is kept from before.
+const DETECTOR_PRE_ROLL_FRAMES: usize = 16;
+/// How often the loop looks for the detector pack appearing or being deleted.
+const DETECTOR_CHECK: Duration = Duration::from_secs(2);
 /// The name is checked in the start of the utterance only.
 const CHECK_SECONDS: usize = 3;
 /// After a bare "Ocean", the next sentence counts for this long.
@@ -102,7 +107,8 @@ pub fn after_name(text: &str) -> Option<String> {
 
 // ---------------------------------------------------------------- hearing an utterance
 
-/// Cuts a stream of 30 ms frames into utterances by loudness. The floor adapts to the room.
+/// Cuts a stream of 30 ms frames into utterances: by the speech detector when it is there, else by
+/// loudness, with a floor that adapts to the room.
 pub struct Segmenter {
     noise: f32,
     loud: u32,
@@ -148,14 +154,21 @@ impl Segmenter {
     }
 
     /// Feeds one frame; returns a finished utterance (the audio so far, mono, native rate).
+    #[cfg(test)]
     pub fn feed(&mut self, frame: &[f32]) -> Option<Vec<f32>> {
+        self.feed_as(frame, None)
+    }
+
+    /// `feed`, with the speech detector's answer for this frame; None lets loudness decide.
+    pub fn feed_as(&mut self, frame: &[f32], speech: Option<bool>) -> Option<Vec<f32>> {
         let level = rms(frame);
         let gate = (self.noise * 3.0).max(0.015);
-        let loud = level > gate;
+        let loud = speech.unwrap_or(level > gate);
+        let pre_roll = if speech.is_some() { DETECTOR_PRE_ROLL_FRAMES } else { PRE_ROLL_FRAMES };
         if !self.in_speech {
             self.noise = 0.95 * self.noise + 0.05 * level.min(0.05);
             self.pre.push_back(frame.to_vec());
-            if self.pre.len() > PRE_ROLL_FRAMES {
+            while self.pre.len() > pre_roll {
                 self.pre.pop_front();
             }
             self.loud = if loud { self.loud + 1 } else { 0 };
@@ -426,6 +439,10 @@ fn run(app: &AppHandle, stop: &AtomicBool) -> Result<(), String> {
     let mut pending: Vec<f32> = Vec::new();
     let mut deaf_until = Instant::now();
     let mut armed: Option<Instant> = None;
+    let detector_path = voice::packs_dir(&crate::data_dir(app).unwrap_or_default()).join(vad::FILE);
+    let mut detector: Option<vad::Detector> = None;
+    let mut detector_broken = false;
+    let mut look_at = Instant::now();
     while !stop.load(Ordering::SeqCst) {
         match rx.recv_timeout(Duration::from_millis(100)) {
             Ok(chunk) => pending.extend(chunk),
@@ -440,6 +457,21 @@ fn run(app: &AppHandle, stop: &AtomicBool) -> Result<(), String> {
         if session.quiet_over(Instant::now(), app.state::<speech::Speaker>().is_speaking()) {
             session_end(app, "quiet");
         }
+        if Instant::now() >= look_at {
+            look_at = Instant::now() + DETECTOR_CHECK;
+            if !detector_path.is_file() {
+                detector = None;
+                detector_broken = false;
+            } else if detector.is_none() && !detector_broken {
+                match vad::Detector::load(&detector_path) {
+                    Ok(d) => detector = Some(d),
+                    Err(e) => {
+                        detector_broken = true;
+                        log::line(&format!("wake: speech detector not loaded: {e}"));
+                    }
+                }
+            }
+        }
         while pending.len() >= frame_len {
             let frame: Vec<f32> = pending.drain(..frame_len).collect();
             if app.state::<speech::Speaker>().is_speaking() {
@@ -449,7 +481,11 @@ fn run(app: &AppHandle, stop: &AtomicBool) -> Result<(), String> {
                 seg.reset();
                 continue;
             }
-            let heard = seg.feed(&frame);
+            let speech = detector.as_mut().and_then(|d| d.speech(&voice::resample(&frame, rate, voice::RATE)));
+            if speech.is_none() && detector.take().is_some() {
+                detector_broken = true;
+            }
+            let heard = seg.feed_as(&frame, speech);
             if let Some((frames, gate)) = seg.dropped.take() {
                 log::line(&format!("wake: too short ({} ms loud, gate {gate:.3})", frames as usize * FRAME_MS));
             }
@@ -707,14 +743,24 @@ mod tests {
     /// The wake check on real recordings, through the same segmenter, quick check and name match
     /// as the app. `name-*.wav` should each wake it once; `room*.wav` (talk without the name)
     /// should never. Needs the packs and recordings on this Mac, so it is ignored by default:
+    /// With the detector pack in that folder, a second run uses it, to compare.
     /// OCEAN_VOICE_PACKS=<dir> OCEAN_VOICE_CLIPS=<dir> cargo test --release --lib wake_real -- --ignored --nocapture
     #[test]
     #[ignore]
     fn wake_real() {
         let packs = std::path::PathBuf::from(std::env::var("OCEAN_VOICE_PACKS").unwrap());
         let clips = std::path::PathBuf::from(std::env::var("OCEAN_VOICE_CLIPS").unwrap());
+        wake_run(&packs, &clips, None);
+        if packs.join(vad::FILE).is_file() {
+            wake_run(&packs, &clips, Some(vad::Detector::load(&packs.join(vad::FILE)).unwrap()));
+        }
+    }
+
+    fn wake_run(packs: &std::path::Path, clips: &std::path::Path, mut detector: Option<vad::Detector>) {
         let v = voice::Voice::default();
-        let mut paths: Vec<_> = std::fs::read_dir(&clips).unwrap().filter_map(|e| e.ok()).map(|e| e.path()).filter(|p| p.extension().is_some_and(|x| x == "wav")).collect();
+        let how = if detector.is_some() { "detector" } else { "loudness" };
+        let mut gate_ms = 0_u128;
+        let mut paths: Vec<_> = std::fs::read_dir(clips).unwrap().filter_map(|e| e.ok()).map(|e| e.path()).filter(|p| p.extension().is_some_and(|x| x == "wav")).collect();
         paths.sort();
         let (mut names, mut woke, mut room_sec, mut false_wakes, mut checks, mut check_ms) = (0, 0, 0.0_f32, 0, 0, 0_u128);
         for path in paths {
@@ -725,7 +771,10 @@ mod tests {
             let mut seg = Segmenter::new(voice::RATE);
             let (mut heard, mut hit, mut dropped) = (vec![], false, 0);
             for frame in audio.chunks(voice::RATE as usize * FRAME_MS / 1000) {
-                let utterance = seg.feed(frame);
+                let started = Instant::now();
+                let speech = detector.as_mut().and_then(|d| d.speech(frame));
+                gate_ms += started.elapsed().as_micros();
+                let utterance = seg.feed_as(frame, speech);
                 if seg.dropped.take().is_some() {
                     dropped += 1;
                 }
@@ -735,7 +784,7 @@ mod tests {
                 }
                 let head = &u[..u.len().min(voice::RATE as usize * CHECK_SECONDS)];
                 let started = Instant::now();
-                let text = voice::quick_text(&v, &packs, head).unwrap_or_default();
+                let text = voice::quick_text(&v, packs, head).unwrap_or_default();
                 check_ms += started.elapsed().as_millis();
                 checks += 1;
                 let named = after_name(&text).is_some();
@@ -755,6 +804,30 @@ mod tests {
                 println!("{id} | {} | {} | {dropped} too short", if hit { "woke" } else { "MISSED" }, heard.join(" / "));
             }
         }
-        println!("summary | name {woke}/{names} | false wakes {false_wakes} in {:.1} min of room talk | {checks} checks, {:.0} ms each", room_sec / 60.0, check_ms as f64 / checks.max(1) as f64);
+        println!("{how} | gate took {:.0} ms in all", gate_ms as f64 / 1000.0);
+        println!("summary {how} | name {woke}/{names} | false wakes {false_wakes} in {:.1} min of room talk | {checks} checks, {:.0} ms each", room_sec / 60.0, check_ms as f64 / checks.max(1) as f64);
+    }
+
+    #[test]
+    fn the_detector_decides_instead_of_loudness() {
+        let frame = |level: f32| vec![level; 480];
+        // Quiet speech the gate would miss is cut, with more kept from before it.
+        let mut seg = Segmenter::new(16_000);
+        for _ in 0..40 {
+            assert!(seg.feed_as(&frame(0.001), Some(false)).is_none());
+        }
+        let mut cut = None;
+        for i in 0..40 {
+            cut = cut.or(seg.feed_as(&frame(0.008), Some(i < 10)));
+        }
+        let audio = cut.expect("quiet speech is an utterance");
+        assert!(audio.len() >= (DETECTOR_PRE_ROLL_FRAMES + 10) * 480, "{}", audio.len());
+        // A loud noise that is not speech is nothing.
+        let mut seg = Segmenter::new(16_000);
+        assert!((0..100).all(|_| seg.feed_as(&frame(0.5), Some(false)).is_none()));
+        // No answer from the detector: loudness, as before.
+        let mut seg = Segmenter::new(16_000);
+        let heard = (0..60).filter_map(|i| seg.feed_as(&frame(if i < 20 { 0.2 } else { 0.001 }), None)).count();
+        assert_eq!(heard, 1);
     }
 }

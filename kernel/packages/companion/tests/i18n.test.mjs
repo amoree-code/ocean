@@ -62,6 +62,8 @@ export function uiStrings() {
   for (const m of require("../web/talk-core.js").MESSAGES) add(m);
   // Sent by voice.rs and shown through T(variable).
   add("The speech server did not answer.");
+  // A voice pack's label, from voice.rs.
+  add("Speech detector");
   const live = { connection: "live" };
   for (const b of [
     P.bubbleForHub({ ...live, needs_you: 0 }, { ...live, needs_you: 1 }),

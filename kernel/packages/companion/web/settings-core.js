@@ -557,7 +557,7 @@
       default: null,
       label: "Installed packs",
       description:
-        "Packs are downloaded only when you press Download; the size and source are shown first. Delete frees the space.",
+        "Packs are downloaded only when you press Download; the size and source are shown first. Delete frees the space. With the speech detector, the wake word tells speech from other noise instead of going by loudness.",
       keywords: ["download", "pack", "model", "delete", "whisper", "test"],
     },
     // The AI switch (T-348 S2). Off: the app sends no call that needs a model (talk, agents, the
