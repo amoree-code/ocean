@@ -291,6 +291,11 @@ Speech and typing both reach a spoken answer with no queue in between.
   needs no approval, but it stops while Ocean is paused. An instruction to act comes back as
   `action`, and the companion offers Approve to run, which goes through `POST /ask` with its
   usual approval.
+- Memory: when the answer is in neither the conversation nor the work snapshot, the model says it
+  is checking and names a search. Ocean runs that one search of your memory itself (the model still
+  has no tools) and asks again with what it found, on Sonnet unless you chose a model. This works
+  with Claude and Codex; with DeepSeek or OpenRouter nothing is looked up, so your memory is not
+  sent to them. An action offered after a lookup always needs Approve pressed.
 - Voice: when you let go of the talk keys the text goes to `/talk` at once (Settings > Voice >
   When you stop talking; the other choice opens the summon bar first). The eye shows Listening,
   Thinking, then Speaking with the pupil moving; the answer is shown beside it and said aloud
