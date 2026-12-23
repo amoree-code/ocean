@@ -14,7 +14,7 @@ import {
 import { runAgent } from "@ocean/work/runs/run-agent.js";
 import { spentTokens } from "@ocean/work/runs/session-tokens.js";
 import { finalText } from "@ocean/work/runs/workflow/execute.js";
-import { roleProblems } from "@ocean/work/tasks/agent-roles.js";
+import { type AgentRole, roleProblems } from "@ocean/work/tasks/agent-roles.js";
 import { approveDispatch } from "@ocean/work/tasks/approve-dispatch.js";
 import { completeTask } from "@ocean/work/tasks/archive-tasks.js";
 import {
@@ -22,13 +22,16 @@ import {
   dispatchOnce,
 } from "@ocean/work/tasks/dispatch-task.js";
 import { finishDispatch } from "@ocean/work/tasks/finish-dispatch.js";
+import { dispatchNight } from "@ocean/work/tasks/night-dispatch.js";
 import { defaultAgentRuntime } from "../../../composition/runtime.js";
 
 const USAGE =
-  "Usage: ocean tasks dispatch once [--project <id>] [--repo <path>] [--reviewer <profile>]\n       ocean tasks dispatch approve <task-id> [--yes] [--base <branch>] [--project <id>] [--repo <path>]\n       ocean tasks dispatch finish <task-id> [--done] [--project <id>] [--repo <path>]";
+  "Usage: ocean tasks dispatch once [--project <id>] [--repo <path>] [--reviewer <profile>]\n       ocean tasks dispatch night [--yes] [--project <id>] [--repo <path>] [--reviewer <profile>]\n       ocean tasks dispatch approve <task-id> [--yes] [--base <branch>] [--project <id>] [--repo <path>]\n       ocean tasks dispatch finish <task-id> [--done] [--project <id>] [--repo <path>]";
 
 // A task marked `assignee: <profile>` + `dispatch: ready` is developed in its own worktree and
 // reviewed by a different profile. Nothing is pushed until the owner runs `approve <id> --yes`.
+// `night` does that for every ready task whose profile has `autonomy: dispatch`, inside that
+// profile's window and night budget; without --yes it only says what would run.
 export async function commandDispatch(args: string[]): Promise<void> {
   const flag = (name: string) => {
     const at = args.indexOf(name);
@@ -37,6 +40,7 @@ export async function commandDispatch(args: string[]): Promise<void> {
   const [action, taskId] = args;
   if (
     action !== "once" &&
+    action !== "night" &&
     !((action === "approve" || action === "finish") && taskId)
   ) {
     console.error(USAGE);
@@ -128,27 +132,34 @@ export async function commandDispatch(args: string[]): Promise<void> {
       return;
     }
     const manifest = await readProjectManifest(project);
-    console.log(
-      JSON.stringify(
-        await dispatchOnce({
-          checks: manifest ? projectVerify(manifest) : [],
-          tasksRoot,
-          repo,
-          worktreesRoot: path.join(
-            path.dirname(repo),
-            `${path.basename(repo)}-dispatch`,
-          ),
-          run,
-          reviewer: flag("--reviewer"),
-          roleProblems: async (name, role) =>
-            roleProblems(role, await defaultAgentRuntime.loadProfile(name)),
-          budgetFor: async (name) =>
-            (await defaultAgentRuntime.loadProfile(name)).budgetTokens,
-        }),
-        null,
-        2,
+    const options = {
+      checks: manifest ? projectVerify(manifest) : [],
+      tasksRoot,
+      repo,
+      worktreesRoot: path.join(
+        path.dirname(repo),
+        `${path.basename(repo)}-dispatch`,
       ),
-    );
+      run,
+      reviewer: flag("--reviewer"),
+      roleProblems: async (name: string, role: AgentRole) =>
+        roleProblems(role, await defaultAgentRuntime.loadProfile(name)),
+      budgetFor: async (name: string) =>
+        (await defaultAgentRuntime.loadProfile(name)).budgetTokens,
+    };
+    if (action === "night") {
+      const yes = args.includes("--yes");
+      const tasks = await dispatchNight({
+        ...options,
+        yes,
+        loadProfile: defaultAgentRuntime.loadProfile,
+      });
+      console.log(JSON.stringify({ tasks }, null, 2));
+      if (!yes && tasks.some((task) => !task.held))
+        console.log("Nothing started. Add --yes to run them.");
+      return;
+    }
+    console.log(JSON.stringify(await dispatchOnce(options), null, 2));
   } catch (error) {
     console.error(error instanceof Error ? error.message : String(error));
     process.exitCode = 1;

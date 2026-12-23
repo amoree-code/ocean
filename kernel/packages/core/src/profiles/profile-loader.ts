@@ -92,7 +92,8 @@ const MAX_EXTENDS = 4;
 
 // `extends: <parent>` (T-338): the child's fields replace the parent's, key by key (a nested
 // map such as `clients` is replaced whole, never merged). `name` and `extends` are the child's.
-// A parent must declare its own file's name, like any profile.
+// A parent must declare its own file's name, like any profile. The night-shift fields are never
+// inherited: permission to work unattended is given to one profile at a time.
 async function resolveRawProfile(
   name: string,
   chain: string[] = [],
@@ -112,7 +113,13 @@ async function resolveRawProfile(
     throw new Error(`Profile ${name}: extends must be a profile name`);
   const parent = await resolveRawProfile(parentName, [...chain, name]);
   requireName(parent.raw, parentName, parent.file);
-  const { extends: _parentExtends, ...inherited } = parent.raw;
+  const {
+    extends: _parentExtends,
+    autonomy: _autonomy,
+    nightBudget: _nightBudget,
+    nightWindow: _nightWindow,
+    ...inherited
+  } = parent.raw;
   return { raw: { ...inherited, ...own.raw }, file: own.file };
 }
 
