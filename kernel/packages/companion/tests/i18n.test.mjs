@@ -60,6 +60,8 @@ export function uiStrings() {
   for (const label of Object.values(states)) add(label);
   // Talk errors, shown through T(variable).
   for (const m of require("../web/talk-core.js").MESSAGES) add(m);
+  // Sent by voice.rs and shown through T(variable).
+  add("The speech server did not answer.");
   const live = { connection: "live" };
   for (const b of [
     P.bubbleForHub({ ...live, needs_you: 0 }, { ...live, needs_you: 1 }),

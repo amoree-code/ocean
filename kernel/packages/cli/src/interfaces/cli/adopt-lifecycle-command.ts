@@ -129,7 +129,9 @@ export async function runUpdateCommand(args: string[]): Promise<void> {
     if (entry.adoptedFrom?.sha === (await readHeadSha(copy))) continue;
     const kind =
       entry.manifest.kind === "voice"
-        ? "tts"
+        ? (entry.manifest.spec as { slot?: string }).slot === "stt"
+          ? "stt"
+          : "tts"
         : entry.adoptedFrom?.slot === "computer"
           ? "computer"
           : entry.manifest.kind === "mcp"

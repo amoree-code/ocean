@@ -17,6 +17,7 @@ import { runnerCommand } from "../mcp/mcp-launch.js";
 import { scanText } from "../security/description-scan.js";
 import { detectSlot, walkRepo } from "./detect-slot.js";
 import { readHeadSha } from "./safe-clone.js";
+import { installedVoices } from "./voices.js";
 
 // `ocean adopt register` (T-368 PR 2): turns an adopted copy into a marketplace capability. This
 // file only plans: it stages a payload, builds and checks the manifest, scans what a model would
@@ -28,7 +29,7 @@ const MAX_PAYLOAD_BYTES = 20 * 1024 * 1024;
 
 // `computer` is an MCP server that drives this computer: registered like one, but hidden from
 // every client unless it is allowed by name.
-export type RegisterKind = "skill" | "mcp" | "computer" | "tts";
+export type RegisterKind = "skill" | "mcp" | "computer" | "tts" | "stt";
 
 export type RegisterPlan = {
   slug: string;
@@ -107,12 +108,13 @@ export type PlanOptions = {
   // A registry-format server.json the owner wrote or read, used instead of the repository's own
   // (a repository with none, such as a computer-control app, cannot be registered without it).
   serverJson?: string;
-  // For a text-to-speech repository: the server the owner already runs from it.
+  // For a speech repository (tts or stt): the server the owner already runs from it.
   voice?: {
     url: string;
     protocol: string;
     languages: string[];
     voice?: string;
+    model?: string;
   };
   profiles: string[];
 };
@@ -137,21 +139,31 @@ export async function planRegistration(
     throw new Error(
       `${owner}/${repo} is knowledge only (slot reference): there is nothing to register. Its note is in 05-knowledge/repos/.`,
     );
-  if (requested === "stt" || requested === "vad")
+  if (requested === "vad")
     throw new Error(
-      `${owner}/${repo} looks like a ${requested} capability, and registering that slot is not built yet. Registering handles skill, mcp, computer and tts; use --kind to register it as one of those if it really is.`,
+      `${owner}/${repo} looks like a vad capability, and registering that slot is not built yet. Registering handles skill, mcp, computer, tts and stt; use --kind to register it as one of those if it really is.`,
     );
-  if (requested === "tts") {
+  const speech =
+    requested === "tts" || requested === "stt" ? requested : undefined;
+  if (speech) {
     if (!options.voice)
       throw new Error(
-        `${owner}/${repo} is a voice: start its server yourself, then pass --url http://127.0.0.1:<port> --protocol openai|piper --lang <ar|en|ar,en>. Ocean does not install or start it.`,
+        `${owner}/${repo} is a ${speech === "tts" ? "voice" : "speech-to-text server"}: start its server yourself, then pass --url http://127.0.0.1:<port> --protocol ${speech === "tts" ? "openai|piper" : "openai|whisper"} --lang <ar|en|ar,en>. Ocean does not install or start it.`,
       );
     if (options.profiles.length)
       throw new Error(
         "a voice is chosen in the companion's Settings > Voice, not by profile: leave --profile out",
       );
+    // Both slots are named after the repository: never let one silently replace the other.
+    const taken = (await installedVoices()).find(
+      (item) => item.name === nameFor(owner, repo) && item.slot !== speech,
+    );
+    if (taken)
+      throw new Error(
+        `${owner}/${repo} is already registered as ${taken.slot}; remove it first (ocean adopt remove ${slug}) to register it as ${speech}`,
+      );
   } else if (options.voice)
-    throw new Error("--url only applies to a voice (tts)");
+    throw new Error("--url only applies to a voice (tts or stt)");
   // A repository that looks like it drives the computer is registered as such even when the
   // owner says mcp: the extra gate only ever hides it.
   const computer =
@@ -159,7 +171,7 @@ export async function planRegistration(
     (requested === "mcp" &&
       (detection.slot === "computer" || detection.also.includes("computer")));
   const kind: "skill" | "mcp" | "voice" =
-    requested === "skill" ? "skill" : requested === "tts" ? "voice" : "mcp";
+    requested === "skill" ? "skill" : speech ? "voice" : "mcp";
   if (options.serverJson && kind !== "mcp")
     throw new Error("--server-json only applies to an MCP or computer server");
 
@@ -218,7 +230,7 @@ export async function planRegistration(
       "its instructions will be read by an agent; they were scanned for injected instructions and passed",
     ];
   } else if (kind === "voice") {
-    const spec = parseVoiceSpec({ slot: "tts", ...options.voice });
+    const spec = parseVoiceSpec({ ...options.voice, slot: speech });
     await rm(payload, { recursive: true, force: true });
     await mkdir(payload, { recursive: true });
     // In the payload so the approval is bound to it: another address is a new question.
@@ -231,7 +243,7 @@ export async function planRegistration(
     manifestBase = {
       kind: "voice",
       name,
-      description: `Voice adopted from github.com/${owner}/${repo} at ${sha.slice(0, 7)}`,
+      description: `${spec.slot === "tts" ? "Voice" : "Speech to text"} adopted from github.com/${owner}/${repo} at ${sha.slice(0, 7)}`,
       permissions: {
         filesystem: { read: [], write: [] },
         network: [new URL(spec.url).hostname],
@@ -241,7 +253,9 @@ export async function planRegistration(
       spec,
     };
     summary = [
-      `a voice: everything the eye says in ${spec.languages.join(" and ")} is sent to ${spec.url} once you choose it in Settings > Voice`,
+      spec.slot === "tts"
+        ? `a voice: everything the eye says in ${spec.languages.join(" and ")} is sent to ${spec.url} once you choose it in Settings > Voice`
+        : `speech to text: the recording of what you say to Ocean in ${spec.languages.join(" and ")} is sent to ${spec.url} once you choose it in Settings > Voice`,
       "Ocean did not install or start that server and cannot check which program answers there",
     ];
   } else {

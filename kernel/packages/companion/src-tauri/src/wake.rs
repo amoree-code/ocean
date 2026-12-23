@@ -496,7 +496,7 @@ fn handle(app: &AppHandle, audio: Vec<f32>, rate: u32, armed: &mut Option<Instan
     };
     // From here the audio is used: the keys wait, the eye shows it.
     let _ = app.emit("voice-state", json!({ "phase": "transcribing" }));
-    let result = voice::transcribe_busy(&v, &dir, &values, &audio16);
+    let result = voice::transcribe_busy(&v, &dir, &values, &audio16, &|| voice::listing(app));
     drop(audio16);
     let t = match result {
         Ok(t) => t,

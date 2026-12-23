@@ -25,6 +25,7 @@ export type LockEntry = {
       protocol: string;
       languages: string[];
       voice?: string;
+      model?: string;
     };
   };
   profiles?: string[];

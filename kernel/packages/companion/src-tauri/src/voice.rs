@@ -8,6 +8,7 @@
 //! - Routing comes from the S7v-0 benchmark on the owner's voice: Arabic goes to the Iraqi dialect
 //!   pack, English to turbo (the dialect pack writes English in Arabic letters).
 use crate::log;
+use crate::speech_remote;
 use serde::Serialize;
 use serde_json::{Map, Value, json};
 use sha2::{Digest, Sha256};
@@ -173,6 +174,37 @@ pub fn fixed_language(values: &Map<String, Value>, route: &Route) -> Option<&'st
         },
         _ => None,
     }
+}
+
+/// Where a request goes when a pack setting names an adopted speech-to-text server: the setting's
+/// value and the language to say, or None to use the built-in packs. `detect` is only asked when
+/// the two languages are set differently; None from it means no built-in pack can tell.
+pub fn adopted_choice(
+    values: &Map<String, Value>,
+    detect: impl FnOnce() -> Option<&'static str>,
+) -> (Option<String>, Option<&'static str>) {
+    let ar = setting(values, "voice.packArabic", "dialect");
+    let en = setting(values, "voice.packEnglish", "turbo");
+    let adopted = |v: &str| v.starts_with(speech_remote::PREFIX).then(|| v.to_string());
+    if adopted(ar).is_none() && adopted(en).is_none() {
+        return (None, None);
+    }
+    match setting(values, "voice.language", "auto") {
+        "ar" => (adopted(ar), Some("ar")),
+        "en" => (adopted(en), Some("en")),
+        _ if ar == en => (adopted(ar), None), // one server for both: it detects
+        _ => match detect() {
+            Some("en") => (adopted(en), Some("en")),
+            Some(_) => (adopted(ar), Some("ar")),
+            // Nothing here can tell the language: the server is left to, the Arabic one first.
+            None => (adopted(ar).or_else(|| adopted(en)), None),
+        },
+    }
+}
+
+/// The language of a server's text, when none was asked for.
+fn language_of(text: &str) -> &'static str {
+    if text.chars().any(|c| ('\u{0600}'..='\u{06FF}').contains(&c)) { "ar" } else { "en" }
 }
 
 // ---------------------------------------------------------------- packs on disk
@@ -639,22 +671,65 @@ fn transcribe_with(st: &Mutex<whisper_rs::WhisperState>, audio: &[f32], lang: Op
 pub struct Transcript {
     pub text: String,
     pub language: String,
-    pub pack: &'static str,
+    /// The built-in pack's id, or the adopted server's name.
+    pub pack: String,
     pub ms: u128,
 }
 
-/// Turns speech into text with the routed pack.
-pub fn transcribe(voice: &Voice, dir: &Path, values: &Map<String, Value>, audio: &[f32]) -> Result<Transcript, String> {
+fn finished(text: String, language: String, pack: &str, started: Instant) -> Transcript {
+    // English work words in an Arabic line come back in Latin ("ديپلوي" → "deploy").
+    let text = if language == "ar" { crate::respell::latin_terms(&text) } else { text };
+    Transcript { text, language, pack: pack.to_string(), ms: started.elapsed().as_millis() }
+}
+
+/// Turns speech into text: with the adopted server the settings name, else the routed pack.
+/// `listing` is `GET /voices`, asked only when a setting names a server. A server that is gone or
+/// fails leaves the built-in packs to hear the same recording.
+pub fn transcribe(
+    voice: &Voice,
+    dir: &Path,
+    values: &Map<String, Value>,
+    audio: &[f32],
+    listing: &dyn Fn() -> Option<Value>,
+) -> Result<Transcript, String> {
     let have = installed(dir);
     let r = route(values, &have);
-    if r.arabic.is_none() && r.english.is_none() {
-        return Err("no voice pack installed".into());
-    }
     let started = Instant::now();
-    let lang = match (fixed_language(values, &r), r.detect_with) {
-        (Some(l), _) => Some(l),
-        (None, Some(id)) => Some(detect(&*model(voice, dir, id)?, audio)?),
-        (None, None) => None,
+    let local = !(r.arabic.is_none() && r.english.is_none());
+    // Never the dialect pack: it does not tell English from Arabic.
+    let detector = ["small", "turbo"].into_iter().find(|id| have.contains(id));
+    let mut heard = None;
+    let (chosen, asked) = adopted_choice(values, || {
+        let id = detector?;
+        let lang = model(voice, dir, id).and_then(|m| detect(&m, audio)).ok();
+        heard = lang;
+        lang
+    });
+    let mut failed = None;
+    if let Some(chosen) = chosen {
+        let server = listing().and_then(|l| speech_remote::find_listener(&l, &chosen));
+        let answer = match &server {
+            Some(s) => speech_remote::transcribe(s, audio, RATE, asked).map(|text| (text, s.name.clone())),
+            None => Err("it is no longer registered, or the Ocean service is not answering".into()),
+        };
+        match answer {
+            Ok((text, name)) => {
+                let language = asked.unwrap_or_else(|| language_of(&text)).to_string();
+                return Ok(finished(text, language, &name, started));
+            }
+            Err(e) => {
+                log::line(&format!("voice: the adopted speech server failed: {e}"));
+                failed = Some("The speech server did not answer.".to_string());
+            }
+        }
+    }
+    if !local {
+        return Err(failed.unwrap_or_else(|| "no voice pack installed".into()));
+    }
+    let lang = match (fixed_language(values, &r), heard, r.detect_with) {
+        (Some(l), _, _) | (None, Some(l), _) => Some(l),
+        (None, None, Some(id)) => Some(detect(&*model(voice, dir, id)?, audio)?),
+        (None, None, None) => None,
     };
     let id = match lang {
         Some("ar") => r.arabic.or(r.english),
@@ -663,9 +738,7 @@ pub fn transcribe(voice: &Voice, dir: &Path, values: &Map<String, Value>, audio:
     }
     .ok_or("no voice pack installed")?;
     let (text, language) = transcribe_with(&*model(voice, dir, id)?, audio, lang, Pass::Full)?;
-    // English work words in an Arabic line come back in Latin ("ديپلوي" → "deploy").
-    let text = if language == "ar" { crate::respell::latin_terms(&text) } else { text };
-    Ok(Transcript { text, language, pack: id, ms: started.elapsed().as_millis() })
+    Ok(finished(text, language, id, started))
 }
 
 /// A fast look at what was said, for the wake word: the Small pack when installed (else the
@@ -679,11 +752,22 @@ pub fn quick_text(voice: &Voice, dir: &Path, audio: &[f32]) -> Result<String, St
 }
 
 /// `transcribe`, holding the microphone's busy flag so the talk keys wait their turn.
-pub fn transcribe_busy(voice: &Voice, dir: &Path, values: &Map<String, Value>, audio: &[f32]) -> Result<Transcript, String> {
+pub fn transcribe_busy(
+    voice: &Voice,
+    dir: &Path,
+    values: &Map<String, Value>,
+    audio: &[f32],
+    listing: &dyn Fn() -> Option<Value>,
+) -> Result<Transcript, String> {
     voice.lock().busy = true;
-    let result = transcribe(voice, dir, values, audio);
+    let result = transcribe(voice, dir, values, audio, listing);
     voice.lock().busy = false;
     result
+}
+
+/// The owner's adopted speech servers, from the service.
+pub fn listing(app: &AppHandle) -> Option<Value> {
+    app.state::<std::sync::Arc<crate::hub::Hub>>().request("/voices", "GET", None).json.into()
 }
 
 /// Stops listening and transcribes on a worker thread. `then` gets the text (never the audio).
@@ -708,7 +792,7 @@ pub fn finish(app: &AppHandle, dir: PathBuf, values: Map<String, Value>, then: i
     state(app, "transcribing", json!({}));
     let app = app.clone();
     std::thread::spawn(move || {
-        let result = transcribe(&app.state::<Voice>(), &dir, &values, &audio);
+        let result = transcribe(&app.state::<Voice>(), &dir, &values, &audio, &|| listing(&app));
         drop(audio); // the speech leaves memory here
         app.state::<Voice>().lock().busy = false;
         match result {
@@ -870,9 +954,35 @@ mod tests {
                         v.insert(k.to_string(), json!(val));
                     }
                 }
-                let t = transcribe(&voice, &packs, &v, &audio).unwrap();
+                let t = transcribe(&voice, &packs, &v, &audio, &|| None).unwrap();
                 println!("{} | {mode} | {} | {} | {} ms | {}", path.file_stem().unwrap().to_string_lossy(), t.language, t.pack, t.ms, t.text);
             }
         }
+    }
+
+    #[test]
+    fn an_adopted_server_is_chosen_by_the_language_spoken() {
+        let both = values(&[("voice.packArabic", "adopted:a/x"), ("voice.packEnglish", "adopted:a/x")]);
+        let server = Some("adopted:a/x".to_string());
+        assert_eq!(adopted_choice(&both, || panic!("one server detects")), (server.clone(), None));
+
+        let mixed = values(&[("voice.packArabic", "adopted:a/x"), ("voice.packEnglish", "turbo")]);
+        assert_eq!(adopted_choice(&mixed, || Some("ar")), (server.clone(), Some("ar")));
+        assert_eq!(adopted_choice(&mixed, || Some("en")), (None, Some("en")));
+        assert_eq!(adopted_choice(&mixed, || None), (server.clone(), None));
+
+        let fixed = values(&[("voice.language", "en"), ("voice.packArabic", "adopted:a/x")]);
+        assert_eq!(adopted_choice(&fixed, || panic!("the language is set")), (None, Some("en")));
+        assert_eq!(adopted_choice(&Map::new(), || panic!("nothing adopted")), (None, None));
+    }
+
+    #[test]
+    fn with_no_packs_a_missing_server_is_an_error_not_silence() {
+        let voice = Voice::default();
+        let v = values(&[("voice.packArabic", "adopted:a/x"), ("voice.packEnglish", "adopted:a/x")]);
+        let none = std::env::temp_dir().join("ocean-no-packs-here");
+        let gone = transcribe(&voice, &none, &v, &[0.1], &|| None).err().unwrap();
+        assert!(gone.contains("speech server"), "{gone}");
+        assert_eq!(transcribe(&voice, &none, &Map::new(), &[0.1], &|| None).err().unwrap(), "no voice pack installed");
     }
 }

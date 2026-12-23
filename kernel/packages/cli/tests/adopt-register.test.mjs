@@ -568,3 +568,59 @@ test("a voice needs a local address and approval, takes no profile, and can be r
   assert.equal(removed.code, 0, removed.text);
   assert.deepEqual(Object.keys(lockOf(root).installed), []);
 });
+
+test("speech to text is its own slot: registered, updated as stt, never over a voice", () => {
+  const root = workspace({
+    repos: {
+      acme__listen: { "README.md": "Speech.\n", LICENSE: "MIT License\n" },
+    },
+    profiles: { "dev.md": PROFILE() },
+  });
+  const register = (kind, protocol, ...extra) =>
+    run(
+      root,
+      "adopt",
+      "register",
+      "acme__listen",
+      "--kind",
+      kind,
+      "--url",
+      "http://127.0.0.1:8080",
+      "--protocol",
+      protocol,
+      "--lang",
+      "ar,en",
+      ...extra,
+    );
+
+  assert.match(register("stt", "piper").text, /openai or whisper for stt/);
+  assert.match(
+    register("stt", "whisper", "--voice", "x").text,
+    /only applies to text to speech/,
+  );
+
+  const queued = register("stt", "openai", "--model", "org/name");
+  assert.equal(queued.code, 2, queued.text);
+  assert.match(queued.text, /what you say to Ocean/);
+  approveAll(root);
+  assert.equal(register("stt", "openai", "--model", "org/name").code, 0);
+  const first = lockOf(root).installed["io.github.acme/listen"];
+  assert.equal(first.manifest.spec.slot, "stt");
+  assert.equal(first.manifest.spec.model, "org/name");
+
+  const other = register("tts", "openai");
+  assert.equal(other.code, 1, other.text);
+  assert.match(other.text, /already registered as stt/);
+
+  const copy = path.join(root, "bridge", "adopted", "acme__listen");
+  writeFileSync(path.join(copy, "NEWS.md"), "newer\n");
+  git(copy, "add", "-A");
+  git(copy, "commit", "-q", "-m", "newer");
+  assert.equal(run(root, "adopt", "update", "acme__listen").code, 2);
+  assert.equal(approveAll(root), 1);
+  assert.equal(run(root, "adopt", "update", "acme__listen").code, 0);
+  const second = lockOf(root).installed["io.github.acme/listen"];
+  assert.notEqual(second.adoptedFrom.sha, first.adoptedFrom.sha);
+  assert.equal(second.manifest.spec.slot, "stt");
+  assert.equal(second.manifest.spec.model, "org/name");
+});

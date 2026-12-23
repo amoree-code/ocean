@@ -449,7 +449,7 @@
       default: false,
       label: "The eye listens",
       description:
-        "Hold the talk keys and speak. Speech is turned into text on this Mac; the audio stays in memory and is never saved or sent. macOS asks for the microphone the first time.",
+        "Hold the talk keys and speak. Speech is turned into text on this Mac. Ocean keeps the audio in memory and never saves it. A downloaded pack sends it nowhere; a speech server you adopted gets the recording at the local address you approved, and what it does with it is up to that server. macOS asks for the microphone the first time.",
       keywords: ["voice", "microphone", "speech", "talk", "listen", "whisper"],
     },
     {
@@ -460,7 +460,7 @@
       default: false,
       label: "Wake word: say Ocean",
       description:
-        "Say Ocean (or أوشن) and then your request, no keys. The microphone stays open while this is on, so macOS shows its orange dot. The audio is checked on this Mac only, is not saved and is not sent. Needs The eye listens on.",
+        "Say Ocean (or أوشن) and then your request, no keys. The microphone stays open while this is on, so macOS shows its orange dot. The wake word is checked by a downloaded pack, and Ocean does not save the audio. A speech server you adopted gets what you say to Ocean, and what it does with it is up to that server. Needs The eye listens on.",
       keywords: ["wake", "word", "name", "hands free", "ocean", "hey"],
     },
     {
@@ -517,6 +517,9 @@
       category: "voice",
       section: "Listening",
       type: "choice",
+      // Also takes a speech-to-text server the owner adopted, in this language.
+      adopted: "stt",
+      lang: "ar",
       default: "dialect",
       options: [
         { value: "dialect", label: "Iraqi dialect" },
@@ -525,7 +528,7 @@
       ],
       label: "Pack for Arabic",
       description:
-        "Measured on your voice: the Iraqi dialect pack makes the fewest mistakes in Arabic.",
+        "Measured on your voice: the Iraqi dialect pack makes the fewest mistakes in Arabic. A speech server you adopted can be chosen instead: it gets the recording on this Mac, at the local address you approved. The wake word still needs a downloaded pack.",
       keywords: ["arabic", "iraqi", "dialect", "model", "pack"],
     },
     {
@@ -533,6 +536,9 @@
       category: "voice",
       section: "Listening",
       type: "choice",
+      // Also takes a speech-to-text server the owner adopted, in this language.
+      adopted: "stt",
+      lang: "en",
       default: "turbo",
       options: [
         { value: "turbo", label: "Turbo" },
@@ -760,7 +766,12 @@
       case "toggle":
         return typeof raw === "boolean" ? raw : undefined;
       case "choice":
-        return def.options.some((o) => o.value === raw) ? raw : undefined;
+        if (def.options.some((o) => o.value === raw)) return raw;
+        return def.adopted &&
+          typeof raw === "string" &&
+          /^adopted:[a-z0-9._/-]{1,160}$/.test(raw)
+          ? raw
+          : undefined;
       case "number": {
         if (typeof raw !== "number" || !Number.isFinite(raw)) return undefined;
         return Math.min(def.max, Math.max(def.min, Math.round(raw)));

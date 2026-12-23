@@ -17,7 +17,7 @@ import { loadAcceptedRules } from "@ocean/work/runs/decision/rules.js";
 import { openSessionStore } from "@ocean/work/sessions/session-store.js";
 
 export const registerUsage =
-  "Usage: ocean adopt register <owner__repo | github-url> --profile <name>[,<name>...] [--skill <folder>] [--kind skill|mcp|computer|tts] [--server-json <file>] [--json]\n       ocean adopt register <owner__repo> --url http://127.0.0.1:<port> --protocol openai|piper --lang <ar|en|ar,en> [--voice <name>] [--json]";
+  "Usage: ocean adopt register <owner__repo | github-url> --profile <name>[,<name>...] [--skill <folder>] [--kind skill|mcp|computer|tts|stt] [--server-json <file>] [--json]\n       ocean adopt register <owner__repo> --url http://127.0.0.1:<port> --protocol openai|piper|whisper --lang <ar|en|ar,en> [--voice <name>] [--model <name>] [--json]";
 
 const SESSION = "cli-adopt";
 
@@ -64,7 +64,7 @@ export async function registerCapability(
       {
         profile: SESSION,
         op: "capability.install",
-        target: `${update ? `update ${update.fromVersion} to ` : ""}${manifest.name}@${manifest.version} ${plan.voice ? `speaking through ${plan.voice.url}` : `for profiles ${profiles.join(", ")}`}`,
+        target: `${update ? `update ${update.fromVersion} to ` : ""}${manifest.name}@${manifest.version} ${plan.voice ? `${plan.kind === "voice" && (plan.manifest.spec as { slot?: string }).slot === "stt" ? "transcribing" : "speaking"} through ${plan.voice.url}` : `for profiles ${profiles.join(", ")}`}`,
         identifier: manifest.integrity.sha256,
         projectId: null,
         confidence: "high",
@@ -84,7 +84,7 @@ export async function registerCapability(
     `${plan.repo} @ ${plan.sha.slice(0, 7)}: ${plan.kind} ${manifest.name}`,
     ...plan.summary.map((line) => `  - ${line}`),
     plan.kind === "voice"
-      ? "  - offered in the companion's Settings > Voice; nothing speaks with it until you choose it there"
+      ? "  - offered in the companion's Settings > Voice; nothing uses it until you choose it there"
       : `  - listed in the profile(s): ${profiles.join(", ")} (${plan.profileField})`,
   ];
   if (routed.kind === "queued")
@@ -200,6 +200,7 @@ export async function runRegisterCommand(args: string[]): Promise<void> {
     "--protocol",
     "--lang",
     "--voice",
+    "--model",
   ];
   const known = [...valued, "--json"];
   const flags = args.filter((arg) => arg.startsWith("--"));
@@ -215,13 +216,14 @@ export async function runRegisterCommand(args: string[]): Promise<void> {
       ),
     ),
   ];
-  const [url, protocol, lang, voice] = [
+  const [url, protocol, lang, voice, model] = [
     "--url",
     "--protocol",
     "--lang",
     "--voice",
+    "--model",
   ].map((flag) => values(args, flag)[0]);
-  const speaks = Boolean(url || protocol || lang || voice);
+  const speaks = Boolean(url || protocol || lang || voice || model);
   if (!profiles.length && !speaks)
     throw new Error(
       `name the profile(s) that may use it: --profile <name>. An adopted capability loads only where a profile lists it.\n${registerUsage}`,
@@ -232,9 +234,10 @@ export async function runRegisterCommand(args: string[]): Promise<void> {
     kindFlag !== "skill" &&
     kindFlag !== "mcp" &&
     kindFlag !== "computer" &&
-    kindFlag !== "tts"
+    kindFlag !== "tts" &&
+    kindFlag !== "stt"
   )
-    throw new Error("--kind must be skill, mcp, computer or tts");
+    throw new Error("--kind must be skill, mcp, computer, tts or stt");
   const slug = positional[0].includes("/")
     ? parseGithubUrl(positional[0]).slug
     : positional[0];
@@ -247,6 +250,7 @@ export async function runRegisterCommand(args: string[]): Promise<void> {
             protocol: protocol ?? "",
             languages: (lang ?? "").split(",").filter(Boolean),
             ...(voice ? { voice } : {}),
+            ...(model ? { model } : {}),
           },
         }
       : {}),
