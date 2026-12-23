@@ -105,3 +105,13 @@ export async function createOllamaEmbedder(
 
   return { model, dimensions, embed };
 }
+
+// A search uses vectors when the local embedder answers (T-307), and full text when it does not;
+// a working embedder is kept, a failure is retried on the next search.
+export function lazyOllamaEmbedder(): () => Promise<EmbedderPort | null> {
+  let ready: EmbedderPort | null = null;
+  return async () => {
+    if (!ready) ready = await createOllamaEmbedder().catch(() => null);
+    return ready;
+  };
+}

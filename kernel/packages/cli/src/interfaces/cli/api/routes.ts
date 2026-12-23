@@ -66,12 +66,17 @@ import {
   type GroupBy,
 } from "../../../application/spend/claude-spend.js";
 import { spendCapStatus } from "../../../application/spend/spend-caps.js";
+import { memoryLookup } from "../../../application/talk/memory-lookup.js";
 import {
   readWorkDigest,
   type WorkDigest,
 } from "../../../application/talk/work-digest.js";
-import { defaultAgentRuntime } from "../../../composition/runtime.js";
+import {
+  defaultAgentRuntime,
+  defaultBrainIndexPort,
+} from "../../../composition/runtime.js";
 import { serviceStatus } from "../../../infrastructure/process/service.js";
+import { lazyOllamaEmbedder } from "../../../infrastructure/providers/ollama-embedder.js";
 import { finalText } from "../../../infrastructure/providers/session-facts-completer.js";
 import {
   TALK_HISTORY_MAX,
@@ -319,7 +324,8 @@ async function ask(body: unknown, caller: string) {
 // One spoken turn with the companion (T-347 S7v talk). A bare model call with no tools: it
 // cannot change anything, so unlike /ask it needs no approval. An instruction to act comes back
 // as `action` for the caller to send through /ask. Pause stops it like any model call. Each turn
-// carries a read-only digest of his work, so questions about it need no agent run.
+// carries a read-only digest of his work, so questions about it need no agent run; for the rest of
+// his world the model may ask for one search of his memory, which Ocean runs (memory-lookup.ts).
 // With `stream: true` the answer comes as NDJSON (T-347 S7v D part 2): a `sentence` line for each
 // sentence of `say` as the model writes it, then one `reply` (the same fields as the JSON answer)
 // or one `error` line. Bad input and pause still answer with a plain status first.
@@ -535,7 +541,14 @@ export function apiRoutes(options: {
   workDigest?: WorkDigest;
   clientEnv?: () => ClientEnv;
 }): ApiRoute[] {
-  const talkWith = options.talk ?? talkCompleter();
+  const talkWith =
+    options.talk ??
+    talkCompleter(undefined, {
+      lookup: memoryLookup({
+        indexPort: defaultBrainIndexPort,
+        embedder: lazyOllamaEmbedder(),
+      }),
+    });
   const digestWith = options.workDigest ?? readWorkDigest;
   const routes: ApiRoute[] = [
     {

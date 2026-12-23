@@ -4,7 +4,6 @@ import {
   playwrightMcpConfig,
 } from "@ocean/connect/mcp/mcp-connection.js";
 import { GATEWAY_CAPABILITY } from "@ocean/connect/mcp/mcp-gateway.js";
-import type { EmbedderPort } from "@ocean/core/domain/ports/embedder-port.js";
 import { createMcpSessionRecorder } from "@ocean/services/integrations/mcp/mcp-session.js";
 import {
   type OceanMcpPorts,
@@ -19,29 +18,19 @@ import {
   defaultSessionStoreFactory,
   defaultWrapperManager,
 } from "../../../composition/runtime.js";
-import { createOllamaEmbedder } from "../../../infrastructure/providers/ollama-embedder.js";
+import { lazyOllamaEmbedder } from "../../../infrastructure/providers/ollama-embedder.js";
 import { runBrowserServiceCommand } from "../browser-service-command.js";
 import { runMcpGatewayCommand } from "../mcp-gateway-command.js";
 import { runMcpProbeCommand } from "../mcp-probe-command.js";
 import { runMcpRemoteCommand } from "../mcp-remote-command.js";
 import { runMcpStatusCommand } from "../mcp-status-command.js";
 
-// brain_search over MCP uses vectors when the local embedder answers (T-307), and full text when
-// it does not; a working embedder is kept, a failure is retried on the next search.
-function mcpEmbedder(): () => Promise<EmbedderPort | null> {
-  let ready: EmbedderPort | null = null;
-  return async () => {
-    if (!ready) ready = await createOllamaEmbedder().catch(() => null);
-    return ready;
-  };
-}
-
 function mcpPorts(): OceanMcpPorts {
   return {
     brainIndex: defaultBrainIndexPort,
     sessionStoreFactory: defaultSessionStoreFactory,
     wrapperManager: defaultWrapperManager,
-    embedder: mcpEmbedder(),
+    embedder: lazyOllamaEmbedder(),
   };
 }
 
