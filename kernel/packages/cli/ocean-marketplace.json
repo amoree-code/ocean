@@ -303,16 +303,16 @@
         "path": "market/mcp/chrome-devtools"
       },
       "integrity": {
-        "sha256": "7ba422768c1d32a595f6a3cb77884c199978fc1e689e83c94d52708b867cdb8e"
+        "sha256": "48d40da4445af0addbe539f8e683740e7fac7ffb353b19b0377fa5fc515c0a20"
       },
       "spec": {
         "name": "dev.ocean/chrome-devtools",
-        "description": "ocean-browser-mcp runs Chrome DevTools MCP 1.13.0 attached to the owner's running Chromium browser, with usage statistics and CrUX lookups off, so page URLs stay on this machine.",
+        "description": "ocean-browser-mcp runs Chrome DevTools MCP 1.17.0 attached to the owner's running Chromium browser, with usage statistics and CrUX lookups off, so page URLs stay on this machine.",
         "packages": [
           {
             "registryType": "npm",
             "identifier": "ocean-browser-mcp",
-            "version": "0.3.0",
+            "version": "0.4.0",
             "transport": {
               "type": "stdio"
             },

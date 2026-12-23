@@ -32,12 +32,12 @@
   },
   "server": {
     "name": "dev.ocean/chrome-devtools",
-    "description": "ocean-browser-mcp runs Chrome DevTools MCP 1.13.0 attached to the owner's running Chromium browser, with usage statistics and CrUX lookups off, so page URLs stay on this machine.",
+    "description": "ocean-browser-mcp runs Chrome DevTools MCP 1.17.0 attached to the owner's running Chromium browser, with usage statistics and CrUX lookups off, so page URLs stay on this machine.",
     "packages": [
       {
         "registryType": "npm",
         "identifier": "ocean-browser-mcp",
-        "version": "0.3.0",
+        "version": "0.4.0",
         "transport": {
           "type": "stdio"
         },
