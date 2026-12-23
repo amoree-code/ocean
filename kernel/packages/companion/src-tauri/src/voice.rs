@@ -9,6 +9,7 @@
 //!   pack, English to turbo (the dialect pack writes English in Arabic letters).
 use crate::log;
 use crate::speech_remote;
+use crate::vad;
 use serde::Serialize;
 use serde_json::{Map, Value, json};
 use sha2::{Digest, Sha256};
@@ -38,6 +39,13 @@ pub struct Pack {
     pub licence: &'static str,
     pub source: &'static str,
     pub english: bool,
+}
+
+impl Pack {
+    /// Turns speech into text; the speech detector does not.
+    pub fn hears_words(&self) -> bool {
+        self.id != vad::PACK
+    }
 }
 
 pub const PACKS: &[Pack] = &[
@@ -79,6 +87,17 @@ pub const PACKS: &[Pack] = &[
         sha256: Some("7c8eae29df8fb8c2e783f70798ad65ece8aeacf153a7159b7334d6d5369690cd"),
         licence: "Apache-2.0",
         source: "oddadmix Arabic dialect Whisper, huggingface.co/JoaoZaokk (whisper.cpp)",
+        english: false,
+    },
+    Pack {
+        id: vad::PACK,
+        label: "Speech detector",
+        file: vad::FILE,
+        bytes: 885_098,
+        url: Some("https://huggingface.co/ggml-org/whisper-vad/resolve/main/ggml-silero-v6.2.0.bin"),
+        sha256: Some("2aa269b785eeb53a82983a20501ddf7c1d9c48e33ab63a41391ac6c9f7fb6987"),
+        licence: "MIT",
+        source: "Silero voice activity detection, huggingface.co/ggml-org/whisper-vad",
         english: false,
     },
 ];
@@ -220,6 +239,8 @@ pub struct PackInfo {
     downloadable: bool,
     installed: bool,
     english: bool,
+    /// False for the speech detector, which turns nothing into text.
+    words: bool,
     /// Bytes so far while a download runs.
     progress: Option<u64>,
     /// Bytes an earlier, stopped download left; the next Download continues from there.
@@ -227,7 +248,7 @@ pub struct PackInfo {
 }
 
 pub fn installed(dir: &Path) -> Vec<&'static str> {
-    PACKS.iter().filter(|p| dir.join(p.file).is_file()).map(|p| p.id).collect()
+    PACKS.iter().filter(|p| p.hears_words() && dir.join(p.file).is_file()).map(|p| p.id).collect()
 }
 
 #[derive(Default)]
@@ -272,6 +293,7 @@ impl Voice {
                 downloadable: p.url.is_some(),
                 installed: dir.join(p.file).is_file(),
                 english: p.english,
+                words: p.hears_words(),
                 progress: inner.downloads.get(p.id).copied(),
                 partial: std::fs::metadata(part_path(dir, p))
                     .ok()

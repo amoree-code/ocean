@@ -135,13 +135,18 @@ export async function planRegistration(
   const detection = detectSlot(copy, undefined, walk);
 
   const requested = options.kind ?? detection.slot;
+  // Voice activity detection is only ever a weak signal, so such a repository reads as reference.
+  if (
+    requested === "vad" ||
+    (requested === "reference" &&
+      detection.maybe.some((line) => line.startsWith("vad:")))
+  )
+    throw new Error(
+      `${owner}/${repo} looks like voice activity detection, and Ocean does not register one: that would hand the always-open microphone to another program. The companion has its own, the "Speech detector" download in Settings > Voice. If it really is something else, say so with --kind skill, mcp, computer, tts or stt.`,
+    );
   if (requested === "reference")
     throw new Error(
       `${owner}/${repo} is knowledge only (slot reference): there is nothing to register. Its note is in 05-knowledge/repos/.`,
-    );
-  if (requested === "vad")
-    throw new Error(
-      `${owner}/${repo} looks like a vad capability, and registering that slot is not built yet. Registering handles skill, mcp, computer, tts and stt; use --kind to register it as one of those if it really is.`,
     );
   const speech =
     requested === "tts" || requested === "stt" ? requested : undefined;

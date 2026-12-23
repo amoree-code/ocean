@@ -365,13 +365,14 @@
     "Measured on your voice: the Iraqi dialect pack makes the fewest mistakes in Arabic. A speech server you adopted can be chosen instead: it gets the recording on this Mac, at the local address you approved. The wake word still needs a downloaded pack.":
       "انقاست على صوتك: حزمة اللهجة العراقية أقل وحدة تغلط بالعربي. تگدر تختار بداله سيرفر كلام اعتمدته: يوصله التسجيل على هذا الماك، على العنوان المحلي الي وافقت عليه. كلمة التنبيه بعدها تحتاج حزمة منزّلة.",
     "Iraqi dialect": "اللهجة العراقية",
+    "Speech detector": "كاشف الكلام",
     Turbo: "توربو",
     "Pack for English": "حزمة الإنگليزي",
     "The Iraqi dialect pack writes English in Arabic letters, so English uses another pack.":
       "حزمة اللهجة العراقية تكتب الإنگليزي بحروف عربية، فالإنگليزي ياخذ حزمة ثانية.",
     "Installed packs": "الحزم المنزّلة",
-    "Packs are downloaded only when you press Download; the size and source are shown first. Delete frees the space.":
-      "الحزم ما تنزل إلا من تضغط تنزيل، والحجم والمصدر يبينون قبل. الحذف يفضّي المساحة.",
+    "Packs are downloaded only when you press Download; the size and source are shown first. Delete frees the space. With the speech detector, the wake word tells speech from other noise instead of going by loudness.":
+      "الحزم ما تنزل إلا من تضغط تنزيل، والحجم والمصدر يبينون قبل. الحذف يفضّي المساحة. وياه كاشف الكلام، كلمة التنبيه تميّز الكلام عن باقي الأصوات بدل ما تعتمد على علو الصوت.",
     "Voice packs": "حزم الصوت",
     AI: "الذكاء الاصطناعي",
     "Who answers": "منو يجاوب",

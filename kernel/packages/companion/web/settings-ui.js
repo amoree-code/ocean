@@ -890,7 +890,7 @@ globalThis.OceanSettingsUI = function createSettingsUI({
     const test = el("button", {
       textContent: testing ? T("Stop and show the text") : T("Listen to me"),
       disabled:
-        !packs.some((p) => p.installed) &&
+        !packs.some((p) => p.installed && p.words) &&
         !["voice.packArabic", "voice.packEnglish"].some((id) =>
           String(S.settingValue(values, id)).startsWith("adopted:"),
         ),

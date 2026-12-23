@@ -20,6 +20,7 @@ mod sse;
 mod store;
 mod tray;
 mod updates;
+mod vad;
 mod watchdog;
 mod widget;
 mod windows;
