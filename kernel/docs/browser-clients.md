@@ -19,7 +19,7 @@ AI client -> ocean connectors market exec dev.ocean/chrome-devtools -> ocean-bro
 
 Each client starts its own stdio server per session; there is no extension. The server is the
 npm package `ocean-browser-mcp` (source: amoree-code/Ocean-BROWSER-MCP), which runs Chrome
-DevTools MCP 1.13.0 pinned exactly, with usage statistics and CrUX off, and it attaches to the
+DevTools MCP 1.17.0 pinned exactly, with usage statistics and CrUX off, and it attaches to the
 Chrome you already use, with its open tabs and signed-in sessions. The first session starts one
 background connection (upstream's daemon) that every later session reuses; it disconnects after
 8 idle hours (`OCEAN_BROWSER_IDLE_MIN`, `0` keeps it) and the browser stays open.
