@@ -389,6 +389,9 @@
     CREATE: "أنشئ",
     "Create task {0} in {1}?": "أنشئ التاسك {0} بمشروع {1}؟",
     "Created {0}: {1}": "انشأ {0}: {1}",
+    "Work offline": "اشتغل بدون إنترنت",
+    "On keeps everything on this Mac: no model on another machine, no feeds, no link checks. A model that runs here, the queue, approvals, tasks and memory keep working.":
+      "التشغيل يخلي كلشي على هذا الماك: ولا موديل على جهاز ثاني، ولا أخبار، ولا فحص روابط. الموديل الي يشتغل هنا والطابور والموافقات والمهام والذاكرة يبقون يشتغلون.",
     "The model that answers when you talk to Ocean. Ocean keeps any key on its own side; this app never sees one.":
       "الموديل الي يجاوبك من تحچي ويا أوشن. أوشن يحتفظ بأي مفتاح عنده، والتطبيق ما يشوف ولا مفتاح.",
     "Loading…": "جاري التحميل…",
