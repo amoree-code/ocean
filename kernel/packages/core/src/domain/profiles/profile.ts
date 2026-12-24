@@ -66,6 +66,10 @@ export function assertProfileName(name: string): string {
   return name;
 }
 
+// The least a night may spend: under this a task's developer and reviewer cannot both finish.
+export const MIN_NIGHT_TOKENS = 50_000;
+const nightWindowPattern = /^([01]\d|2[0-3]):[0-5]\d-([01]\d|2[0-3]):[0-5]\d$/;
+
 const bundleList = z.array(z.string().min(1)).optional();
 
 const rawProfileSchema = z.object({
@@ -98,6 +102,20 @@ const rawProfileSchema = z.object({
   contextCompression: z.enum(["none", "ocean-bounded"]).default("none"),
   // Tokens one dispatched run of this profile may spend (T-358).
   budgetTokens: z.coerce.number().int().positive().optional(),
+  // Night shift (v4 track 2): what this profile may do with nobody watching. Absent means off,
+  // and a child never inherits it (profile-loader.ts). Only `dispatch` is acted on so far.
+  autonomy: z.enum(["off", "read", "draft", "dispatch"]).optional(),
+  // Tokens all of one night's tasks for this profile may spend, developer and reviewer together.
+  nightBudget: z.coerce.number().int().min(MIN_NIGHT_TOKENS).optional(),
+  // Local clock times a night task may start in, "22:00-06:00"; it may cross midnight.
+  nightWindow: z
+    .string()
+    .regex(nightWindowPattern, 'nightWindow is "HH:MM-HH:MM"')
+    .refine((window) => {
+      const [start, end] = window.split("-");
+      return start !== end;
+    }, "nightWindow must not start and end at the same time")
+    .optional(),
   instructions: z.string().default(""),
   // v3 (T-338): a profile as a domain bundle. Names only, never launch config or secrets.
   kind: z.enum(["role", "domain"]).optional(),
@@ -169,6 +187,15 @@ export const profileSchema = rawProfileSchema
             code: z.ZodIssueCode.custom,
             path: [field],
             message: `${field} requires schemaVersion 3`,
+          });
+    // Unattended work is always bounded: no window or no budget is an error, not a default.
+    if (input.autonomy === "dispatch")
+      for (const field of ["nightBudget", "nightWindow"] as const)
+        if (input[field] === undefined)
+          context.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: [field],
+            message: `autonomy "dispatch" requires ${field}`,
           });
     for (const [client, binding] of Object.entries(input.clients)) {
       if (!providerSchema.safeParse(client).success)
@@ -291,6 +318,9 @@ export function profileIdentity(profile: Profile): string {
     instructions: profile.instructions,
     // Only when set, so every earlier identity holds.
     ...(profile.budgetTokens ? { budgetTokens: profile.budgetTokens } : {}),
+    ...(profile.autonomy ? { autonomy: profile.autonomy } : {}),
+    ...(profile.nightBudget ? { nightBudget: profile.nightBudget } : {}),
+    ...(profile.nightWindow ? { nightWindow: profile.nightWindow } : {}),
     // v2-only fields are appended only for v2, so every v1 identity stays what it was and a
     // v1 session can still be resumed after this release.
     ...(profile.schemaVersion >= 2

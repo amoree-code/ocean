@@ -72,6 +72,15 @@ starts. `description` and `version` are both optional on disk (they default to `
   command must appear in the list. `writePolicy` is validated at the same boundary;
   `allowed-paths` requires at least one allowed path. Provider processes still need a
   sandbox or client-native write boundary to enforce individual file writes.
+- `autonomy` (`off` | `read` | `draft` | `dispatch`, absent means off) says what the profile may
+  do with nobody watching. Only `dispatch` is acted on so far: `ocean tasks dispatch night --yes`
+  then runs the tasks you marked `dispatch: ready` for this profile, one after the other.
+  `read` and `draft` are accepted and start nothing yet. `dispatch` needs both
+  `nightWindow: "22:00-06:00"` (local times a task may *start* in; one already running is not
+  stopped at the end) and `nightBudget` (tokens for the whole night, developer and reviewer
+  together, at least 50000). A child profile never inherits these three fields through `extends`.
+  Nothing starts the loop on its own yet, and it never pushes: each result waits for
+  `ocean tasks dispatch approve`.
 - `description` is a free-text summary of what the profile is for; it has no runtime effect.
 - `clients` is the provider capability overlay. It does not duplicate role policy: the same role,
   paths, commands, approval, verification, and skills apply to every enabled client. Only the

@@ -78,7 +78,8 @@ export function withField(source: string, key: string, value: string): string {
 
 // A task is ready when the owner (or the Chief of Staff) set both fields: an assignee, and
 // `dispatch: ready`. Setting them is the approval for level-1 work (write in a worktree).
-export async function findReadyTask(tasksRoot: string): Promise<Ready | null> {
+export async function listReadyTasks(tasksRoot: string): Promise<Ready[]> {
+  const ready: Ready[] = [];
   const entries = await readdir(tasksRoot, { withFileTypes: true });
   for (const entry of entries.sort((a, b) => a.name.localeCompare(b.name))) {
     if (!entry.isDirectory() || entry.name === "archive") continue;
@@ -94,9 +95,17 @@ export async function findReadyTask(tasksRoot: string): Promise<Ready | null> {
     const fields = frontmatter(source);
     if (fields.dispatch !== "ready" || !fields.assignee) continue;
     if (["done", "cancelled"].includes(fields.state)) continue;
-    return { id: entry.name, assignee: fields.assignee, source };
+    ready.push({ id: entry.name, assignee: fields.assignee, source });
   }
-  return null;
+  return ready;
+}
+
+export async function findReadyTask(
+  tasksRoot: string,
+  only?: string,
+): Promise<Ready | null> {
+  const ready = await listReadyTasks(tasksRoot);
+  return ready.find((task) => !only || task.id === only) ?? null;
 }
 
 export const git = (cwd: string, ...args: string[]) =>
@@ -142,10 +151,13 @@ export async function dispatchOnce(input: {
   runCheck?: CommandRunner;
   install?: (worktree: string) => Promise<void>;
   budgetFor?: (profile: string) => Promise<number | undefined>;
+  // The night loop's choice of task, and what is left of its night's budget.
+  only?: string;
+  maxTokens?: number;
   // What is wrong with a profile for its role (agent-roles.ts); checked before the task is claimed.
   roleProblems?: (profile: string, role: AgentRole) => Promise<string[]>;
 }): Promise<DispatchResult> {
-  const ready = await findReadyTask(input.tasksRoot);
+  const ready = await findReadyTask(input.tasksRoot, input.only);
   if (!ready) return { dispatched: null };
   const { id, assignee } = ready;
   const reviewer = input.reviewer ?? "reviewer";
@@ -174,9 +186,11 @@ export async function dispatchOnce(input: {
   const worktree = path.join(input.worktreesRoot, `${id}-${suffix}`);
   // One budget for the whole task, whatever the number of rounds. Spend is written to the task as
   // it happens, so a failed dispatch shows what it cost too.
-  const budget =
+  const budget = Math.min(
     ((await input.budgetFor?.(assignee)) ?? DEFAULT_BUDGET_TOKENS) +
-    ((await input.budgetFor?.(reviewer)) ?? DEFAULT_BUDGET_TOKENS);
+      ((await input.budgetFor?.(reviewer)) ?? DEFAULT_BUDGET_TOKENS),
+    input.maxTokens ?? Number.POSITIVE_INFINITY,
+  );
   let spent = 0;
   const spend: string[] = [];
   const runUnderBudget = async (

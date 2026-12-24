@@ -1,0 +1,238 @@
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import {
+  mkdir,
+  mkdtemp,
+  readFile,
+  rm,
+  stat,
+  writeFile,
+} from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import test from "node:test";
+import { profileIdentity } from "@ocean/core/domain/profiles/profile.js";
+import { validateProfile } from "@ocean/core/domain/profiles/profile-validator.js";
+import { loadProfile } from "@ocean/core/profiles/profile-loader.js";
+import { dispatchNight, nightOf } from "@ocean/work/tasks/night-dispatch.js";
+
+const git = (cwd, ...args) =>
+  execFileSync("git", args, { cwd, encoding: "utf8" }).trim();
+const NIGHT = {
+  autonomy: "dispatch",
+  nightBudget: 100_000,
+  nightWindow: "22:00-06:00",
+};
+const at = (day, hour, minute = 0) => new Date(2026, 0, day, hour, minute);
+
+async function sandbox(tasks, body) {
+  const base = await mkdtemp(path.join(os.tmpdir(), "ocean-night-"));
+  const before = process.env.OCEAN_ROOT;
+  process.env.OCEAN_ROOT = path.join(base, "root");
+  const repo = path.join(base, "repo");
+  const tasksRoot = path.join(base, "tasks");
+  await mkdir(repo);
+  git(repo, "init", "-q", "-b", "main");
+  await writeFile(path.join(repo, "a.txt"), "a\n");
+  git(repo, "add", "-A");
+  git(
+    repo,
+    "-c",
+    "user.name=t",
+    "-c",
+    "user.email=t@t",
+    "commit",
+    "-qm",
+    "init",
+  );
+  for (const [id, fields] of Object.entries(tasks)) {
+    await mkdir(path.join(tasksRoot, id), { recursive: true });
+    await writeFile(
+      path.join(tasksRoot, id, "task.md"),
+      `---\nid: ${id}\ntitle: demo\nstate: todo\nupdated: 2026-01-01\n${fields}---\n\n## Objective\n\nAdd a file.\n\n## Log\n\n- start\n`,
+    );
+  }
+  const calls = [];
+  const night = (options = {}) =>
+    dispatchNight({
+      tasksRoot,
+      repo,
+      worktreesRoot: path.join(base, "wt"),
+      yes: true,
+      now: () => at(2, 23),
+      loadProfile: async () => NIGHT,
+      run: async (request) => {
+        calls.push(request);
+        if (!request.readOnly)
+          await writeFile(path.join(request.cwd, "new.txt"), "hi\n");
+        return { ok: true, text: "VERDICT: approve", tokens: 15_000 };
+      },
+      ...options,
+    });
+  try {
+    await body({ base, night, calls, tasksRoot, repo });
+  } finally {
+    if (before === undefined) delete process.env.OCEAN_ROOT;
+    else process.env.OCEAN_ROOT = before;
+    await rm(base, { recursive: true, force: true });
+  }
+}
+const READY = "assignee: developer\ndispatch: ready\n";
+
+test("autonomy is off by default, and dispatch needs a window and a budget", () => {
+  const base = { name: "p", provider: "claude", role: "developer" };
+  const plain = validateProfile(base);
+  assert.equal(plain.autonomy, undefined);
+  assert.throws(
+    () => validateProfile({ ...base, autonomy: "dispatch" }),
+    /nightBudget/,
+  );
+  for (const bad of [
+    { nightWindow: "22:00-22:00" },
+    { nightWindow: "25:00-06:00" },
+    { nightBudget: 10 },
+    { autonomy: "all" },
+  ])
+    assert.throws(() => validateProfile({ ...base, ...NIGHT, ...bad }));
+  const night = validateProfile({ ...base, ...NIGHT });
+  assert.notEqual(profileIdentity(night), profileIdentity(plain));
+});
+
+test("a child profile does not inherit autonomy", () =>
+  sandbox({}, async () => {
+    const dir = path.join(process.env.OCEAN_ROOT, "bridge", "profiles");
+    await mkdir(dir, { recursive: true });
+    await writeFile(
+      path.join(dir, "parent.md"),
+      '---\nname: parent\nprovider: claude\nrole: developer\nautonomy: dispatch\nnightBudget: 100000\nnightWindow: "22:00-06:00"\n---\n\nHi.\n',
+    );
+    await writeFile(
+      path.join(dir, "child.md"),
+      "---\nname: child\nextends: parent\n---\n\nHi.\n",
+    );
+    const parent = await loadProfile("parent");
+    assert.equal(parent.autonomy, "dispatch");
+    assert.equal(parent.nightWindow, "22:00-06:00");
+    assert.equal(parent.nightBudget, 100_000);
+    const child = await loadProfile("child");
+    assert.equal(child.role, "developer");
+    for (const field of ["autonomy", "nightBudget", "nightWindow"])
+      assert.equal(child[field], undefined, field);
+  }));
+
+test("the hours after midnight belong to the night before", () => {
+  const w = "22:00-06:00";
+  assert.equal(nightOf(at(2, 23), w), "2026-01-02");
+  assert.equal(nightOf(at(3, 2), w), "2026-01-02");
+  assert.equal(nightOf(at(3, 2), "01:00-05:00"), "2026-01-03");
+});
+
+test("without yes nothing starts, and a held task says why", () =>
+  sandbox({ "T-1": READY }, async ({ night, calls }) => {
+    assert.deepEqual(await night({ yes: false }), [
+      { id: "T-1", profile: "developer" },
+    ]);
+    const held = async (options) => (await night(options))[0].held;
+    assert.match(await held({ now: () => at(2, 12) }), /outside the night/);
+    assert.match(await held({ loadProfile: async () => ({}) }), /autonomy off/);
+    assert.match(
+      await held({ loadProfile: async () => ({ ...NIGHT, autonomy: "read" }) }),
+      /autonomy read/,
+    );
+    const paused = path.join(process.env.OCEAN_ROOT, "bridge", "state");
+    await mkdir(paused, { recursive: true });
+    await writeFile(path.join(paused, "paused"), "{}");
+    assert.match(await held(), /paused/);
+    assert.equal(calls.length, 0);
+  }));
+
+test("ready tasks run one after the other until the night budget is too low", () =>
+  sandbox(
+    { "T-1": READY, "T-2": READY, "T-3": READY, "T-4": "state2: x\n" },
+    async ({ night, calls, repo, tasksRoot }) => {
+      const first = await night();
+      // Two tasks spend 60,000 of 100,000; 40,000 is under what a task needs.
+      assert.deepEqual(
+        first.map((t) => t.result?.outcome ?? "held"),
+        ["reviewed", "reviewed", "held"],
+      );
+      assert.match(first[2].held, /40000 of 100000 night tokens left/);
+      assert.equal(calls[0].maxTokens, 100_000);
+      assert.equal(calls[2].maxTokens, 70_000);
+      assert.match(
+        await readFile(path.join(tasksRoot, "T-1", "task.md"), "utf8"),
+        /dispatch: awaiting-approval/,
+      );
+      assert.equal(git(repo, "remote"), "");
+      // The same night after midnight is still spent; the next night is not.
+      assert.match((await night({ now: () => at(3, 2) }))[0].held, /tokens/);
+      const next = await night({ now: () => at(3, 23) });
+      assert.equal(next[0].id, "T-3");
+      assert.equal(next[0].result.outcome, "reviewed");
+    },
+  ));
+
+test("a run that breaks counts as all it was allowed", () =>
+  sandbox({ "T-1": READY, "T-2": READY }, async ({ night }) => {
+    const broken = await night({
+      run: async () => {
+        throw new Error("boom");
+      },
+    });
+    assert.equal(broken[0].result.outcome, "failed");
+    assert.match(broken[1].held, /0 of 100000/);
+  }));
+
+test("the window closing during a task lets it finish and holds the next", () =>
+  sandbox({ "T-1": READY, "T-2": READY }, async ({ night }) => {
+    let hour = 5;
+    const tasks = await night({
+      now: () => at(5, hour),
+      run: async (request) => {
+        hour = 7;
+        if (!request.readOnly)
+          await writeFile(path.join(request.cwd, "new.txt"), "hi\n");
+        return { ok: true, text: "VERDICT: approve", tokens: 1 };
+      },
+    });
+    assert.equal(tasks[0].result.outcome, "reviewed");
+    assert.match(tasks[1].held, /outside the night window/);
+  }));
+
+test("a refused task does not stop the next, and a second loop is refused", () =>
+  sandbox({ "T-1": READY, "T-2": READY }, async ({ night }) => {
+    let checked = 0;
+    let second;
+    const tasks = await night({
+      roleProblems: async () => (checked++ === 0 ? ["wrong role"] : []),
+      run: async (request) => {
+        second ??= await night().catch((error) => error);
+        if (!request.readOnly)
+          await writeFile(path.join(request.cwd, "new.txt"), "hi\n");
+        return { ok: true, text: "VERDICT: approve", tokens: 1 };
+      },
+    });
+    assert.match(tasks[0].held, /wrong role/);
+    assert.equal(tasks[1].result.outcome, "reviewed");
+    assert.match(second.message, /already running/);
+    const lock = path.join(
+      process.env.OCEAN_ROOT,
+      "bridge/state/night-dispatch.lock",
+    );
+    await assert.rejects(stat(lock), "the lock is released");
+    // A lock left by a dead process does not block the night.
+    await writeFile(lock, "999999999");
+    assert.deepEqual(
+      (await night()).map((t) => t.id),
+      ["T-1"],
+    );
+  }));
+
+test("an unreadable spend record starts nothing", () =>
+  sandbox({ "T-1": READY }, async ({ night, calls }) => {
+    const dir = path.join(process.env.OCEAN_ROOT, "bridge", "state");
+    await mkdir(dir, { recursive: true });
+    await writeFile(path.join(dir, "night-dispatch.json"), "not json");
+    await assert.rejects(night(), /cannot be read/);
+    assert.equal(calls.length, 0);
+  }));
