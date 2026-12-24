@@ -13,12 +13,12 @@ import { refreshClaudeProjects } from "../../application/pull/server-capture.js"
 import { checkSpendCaps } from "../../application/spend/spend-caps.js";
 import { defaultNotify } from "../../composition/notify.js";
 import { createOllamaEmbedder } from "../providers/ollama-embedder.js";
+import { keepAwakeAtNight, NIGHT_MS } from "./keep-awake.js";
 
 const HOUR_MS = 60 * 60 * 1000;
 const REINDEX_CHECK_MS = 2 * 60 * 1000;
 const CLAUDE_PROJECTS_MS = 15 * 60 * 1000;
 const SPEND_CAPS_MS = 5 * 60 * 1000;
-const NIGHT_MS = 10 * 60 * 1000;
 
 let reindexing = false;
 
@@ -133,6 +133,11 @@ function startBackgroundSchedules(): void {
 // `autonomy: dispatch`, inside their night window and budget. Most passes find nothing to start.
 function startBackgroundNight(): void {
   if (process.env.OCEAN_NO_PULL_ON_START === "1") return;
+  keepAwakeAtNight().catch((error) => {
+    console.error(
+      `Not kept awake for the night window: ${error instanceof Error ? error.message : String(error)}`,
+    );
+  });
   try {
     spawn(
       process.execPath,
