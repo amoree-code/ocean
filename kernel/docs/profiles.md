@@ -81,9 +81,13 @@ starts. `description` and `version` are both optional on disk (they default to `
   together, at least 50000). A child profile never inherits these three fields through `extends`.
   The always-on service starts the loop: every 10 minutes it looks through all projects
   (`ocean tasks dispatch night --all --yes`), each in the one repository its `project.json` names.
-  What a pass did, or why it held a task, is in `bridge/state/night-runs.log`. It does not keep the
-  computer awake: a sleeping Mac starts nothing until it wakes. It never pushes: each result waits
-  for `ocean tasks dispatch approve`.
+  What a pass did, or why it held a task, is in `bridge/state/night-runs.log`. It never
+  pushes: each result waits for `ocean tasks dispatch approve`.
+  On a Mac connected to power, the service also keeps the computer awake while the window of a
+  profile with `autonomy: dispatch` is open, whether or not a task is ready, and for up to 11
+  minutes after it; the display may still turn off. On battery, or when Ocean or that profile is
+  paused, it sleeps as usual. It does not wake a Mac that was already asleep when the window
+  opened, and a laptop with its lid closed and no external display still sleeps.
 - `description` is a free-text summary of what the profile is for; it has no runtime effect.
 - `clients` is the provider capability overlay. It does not duplicate role policy: the same role,
   paths, commands, approval, verification, and skills apply to every enabled client. Only the

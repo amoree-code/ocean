@@ -14,6 +14,7 @@ import test from "node:test";
 import { profileIdentity } from "@ocean/core/domain/profiles/profile.js";
 import { validateProfile } from "@ocean/core/domain/profiles/profile-validator.js";
 import { loadProfile } from "@ocean/core/profiles/profile-loader.js";
+import { pause, resume } from "@ocean/work/runs/decision/pause.js";
 import {
   dispatchNight,
   NightBusyError,
@@ -23,6 +24,7 @@ import {
   nightProjects,
   recordNight,
 } from "@ocean/work/tasks/night-projects.js";
+import { keepAwakeAtNight } from "../dist/infrastructure/process/keep-awake.js";
 
 const git = (cwd, ...args) =>
   execFileSync("git", args, { cwd, encoding: "utf8" }).trim();
@@ -330,6 +332,53 @@ test("the run log keeps a line only when something changed", () =>
       lines.map((line) => JSON.parse(line).tasks[0].held),
       ["a", "b", "a"],
     );
+  }));
+
+test("the Mac is kept awake only while an opted-in profile's window is open", () =>
+  sandbox({}, async () => {
+    const dir = path.join(process.env.OCEAN_ROOT, "bridge", "profiles");
+    await mkdir(dir, { recursive: true });
+    const profile = (name, fields = "") =>
+      writeFile(
+        path.join(dir, `${name}.md`),
+        `---\nname: ${name}\nprovider: claude\nrole: developer\n${fields}---\n\nHi.\n`,
+      );
+    const started = [];
+    const ask = (now, platform = "darwin") =>
+      keepAwakeAtNight({
+        platform,
+        now,
+        start: (command, args) => started.push([command, ...args]),
+      });
+
+    await profile("plain");
+    await writeFile(path.join(dir, "broken.md"), "---\nname: other\n---\n");
+    assert.equal(await ask(at(5, 23)), false);
+
+    await profile(
+      "worker",
+      'autonomy: dispatch\nnightBudget: 100000\nnightWindow: "22:00-06:00"\n',
+    );
+    assert.equal(await ask(at(5, 21, 59)), false);
+    assert.equal(await ask(at(6, 6)), false);
+    assert.equal(await ask(at(5, 23), "linux"), false);
+    pause("test");
+    assert.equal(await ask(at(5, 23)), false);
+    resume();
+    assert.deepEqual(started, []);
+
+    assert.equal(await ask(at(5, 22)), true);
+    assert.equal(await ask(at(6, 5, 59)), true);
+    // -s: only on AC power; -t outlives the 10-minute tick; -w ends with the service.
+    const call = [
+      "/usr/bin/caffeinate",
+      "-s",
+      "-t",
+      "660",
+      "-w",
+      String(process.pid),
+    ];
+    assert.deepEqual(started, [call, call]);
   }));
 
 test("the service starts the night loop, and a profile that did not opt in is held", () =>

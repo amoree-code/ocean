@@ -42,6 +42,18 @@ export function nightOf(now: Date, window: string): string {
   );
 }
 
+// Whether a night task of this profile may start now, its budget aside: a running task is charged
+// its full allowance, so the budget reads as spent while work is still going on.
+export function nightWindowOpen(
+  name: string,
+  { autonomy, nightWindow }: NightProfile,
+  now: Date,
+): boolean {
+  if (autonomy !== "dispatch" || !nightWindow || isPaused(name)) return false;
+  const [start, end] = nightWindow.split("-");
+  return isQuiet(now, { start, end });
+}
+
 type Spend = Record<string, { night: string; tokens: number }>;
 const stateFile = () => oceanPath(SYSTEM_DIR, "state", "night-dispatch.json");
 const lockFile = () => oceanPath(SYSTEM_DIR, "state", "night-dispatch.lock");
