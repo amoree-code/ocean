@@ -82,6 +82,8 @@ const alive = (pid: number) => {
   }
 };
 
+export class NightBusyError extends Error {}
+
 // One loop at a time, so two cannot spend the same budget. A lock whose process is gone is taken.
 // Not withFileLock: that one is for quick writes and takes over any lock older than a minute.
 async function withLock<T>(work: () => Promise<T>): Promise<T> {
@@ -96,7 +98,9 @@ async function withLock<T>(work: () => Promise<T>): Promise<T> {
       if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
       const pid = Number(await readFile(lockFile(), "utf8").catch(() => ""));
       if (attempt > 0 || !(pid > 0) || alive(pid))
-        throw new Error(`A night dispatch is already running (${lockFile()})`);
+        throw new NightBusyError(
+          `A night dispatch is already running (${lockFile()})`,
+        );
       await rm(lockFile(), { force: true });
     }
   }
@@ -164,15 +168,12 @@ export async function dispatchNight(
         continue;
       }
       const run: AgentRun = async (request) => {
-        // A run that breaks reports no spend, so it is counted as all it was allowed.
-        let tokens = request.maxTokens;
-        try {
-          const done = await input.run(request);
-          tokens = done.tokens;
-          return done;
-        } finally {
-          await addSpend(profile, allowed.night, tokens);
-        }
+        // Counted as all it was allowed before it starts and corrected after, so a run that
+        // breaks, or whose process is killed, never leaves its spend unrecorded.
+        await addSpend(profile, allowed.night, request.maxTokens);
+        const done = await input.run(request);
+        await addSpend(profile, allowed.night, done.tokens - request.maxTokens);
+        return done;
       };
       try {
         const result = await dispatchOnce({

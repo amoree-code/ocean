@@ -7,6 +7,7 @@ with `!` (`feat!: …`). Each push to `main` releases what is under Unreleased (
 
 ## Unreleased
 
+- feat(tasks): the always-on service starts the night loop by itself: every 10 minutes it looks through all projects (`ocean tasks dispatch night --all --yes`) for tasks marked `dispatch: ready` whose profile opted in with `autonomy: dispatch`; what ran or was held, and why, is kept in `bridge/state/night-runs.log`. A night run whose process is killed now counts as its full allowance too. It does not keep the computer awake
 - fix(companion): the "Work offline" setting and its description are shown in Arabic when the app is in Arabic (#477)
 - feat(tasks): `ocean tasks dispatch night [--yes]` works through the tasks you marked `dispatch: ready`, one after the other, for profiles that opt in with `autonomy: dispatch`, a `nightWindow` and a `nightBudget` (off by default, never inherited through `extends`); it stops at the window's end, a pause or the night's token budget, shows what is held and why without `--yes`, and never pushes: each result still waits for `ocean tasks dispatch approve`. Nothing starts it on its own yet (#479)
 - feat(browser): `dev.ocean/chrome-devtools` moves to `ocean-browser-mcp` 0.4.0 (Chrome DevTools MCP 1.17.0): the agent has its own pointer that no longer follows your mouse, a border stays on the tabs it uses, a failed click says why, and inline screenshots, snapshots and the tool list cost fewer tokens; run `npx ocean-browser-mcp stop` once after updating to end the old connection (#478)

@@ -79,8 +79,11 @@ starts. `description` and `version` are both optional on disk (they default to `
   `nightWindow: "22:00-06:00"` (local times a task may *start* in; one already running is not
   stopped at the end) and `nightBudget` (tokens for the whole night, developer and reviewer
   together, at least 50000). A child profile never inherits these three fields through `extends`.
-  Nothing starts the loop on its own yet, and it never pushes: each result waits for
-  `ocean tasks dispatch approve`.
+  The always-on service starts the loop: every 10 minutes it looks through all projects
+  (`ocean tasks dispatch night --all --yes`), each in the one repository its `project.json` names.
+  What a pass did, or why it held a task, is in `bridge/state/night-runs.log`. It does not keep the
+  computer awake: a sleeping Mac starts nothing until it wakes. It never pushes: each result waits
+  for `ocean tasks dispatch approve`.
 - `description` is a free-text summary of what the profile is for; it has no runtime effect.
 - `clients` is the provider capability overlay. It does not duplicate role policy: the same role,
   paths, commands, approval, verification, and skills apply to every enabled client. Only the
