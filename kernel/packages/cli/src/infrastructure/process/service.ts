@@ -18,6 +18,7 @@ const HOUR_MS = 60 * 60 * 1000;
 const REINDEX_CHECK_MS = 2 * 60 * 1000;
 const CLAUDE_PROJECTS_MS = 15 * 60 * 1000;
 const SPEND_CAPS_MS = 5 * 60 * 1000;
+const NIGHT_MS = 10 * 60 * 1000;
 
 let reindexing = false;
 
@@ -121,6 +122,23 @@ function startBackgroundSchedules(): void {
       detached: true,
       stdio: "ignore",
     })
+      .on("error", () => {})
+      .unref();
+  } catch {
+    // the next tick runs it
+  }
+}
+
+// The night loop (v4 track 2): the tasks the owner marked ready, for profiles with
+// `autonomy: dispatch`, inside their night window and budget. Most passes find nothing to start.
+function startBackgroundNight(): void {
+  if (process.env.OCEAN_NO_PULL_ON_START === "1") return;
+  try {
+    spawn(
+      process.execPath,
+      [process.argv[1], "tasks", "dispatch", "night", "--all", "--yes"],
+      { detached: true, stdio: "ignore" },
+    )
       .on("error", () => {})
       .unref();
   } catch {
@@ -443,6 +461,8 @@ export async function runService(
     startBackgroundHealth();
     startBackgroundSessionDoctor();
   }, HOUR_MS);
+  startBackgroundNight();
+  const nightLoop = setInterval(startBackgroundNight, NIGHT_MS);
   startAutoReindex();
   const autoReindex = setInterval(startAutoReindex, REINDEX_CHECK_MS);
   startClaudeProjectsRefresh();
@@ -460,6 +480,7 @@ export async function runService(
       console.log(`Ocean runtime received ${signal}, shutting down.`);
       clearInterval(heartbeat);
       clearInterval(dailyPull);
+      clearInterval(nightLoop);
       clearInterval(autoReindex);
       clearInterval(claudeProjects);
       clearInterval(spendCaps);

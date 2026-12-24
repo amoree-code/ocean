@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import {
   mkdir,
   mkdtemp,
@@ -14,7 +14,15 @@ import test from "node:test";
 import { profileIdentity } from "@ocean/core/domain/profiles/profile.js";
 import { validateProfile } from "@ocean/core/domain/profiles/profile-validator.js";
 import { loadProfile } from "@ocean/core/profiles/profile-loader.js";
-import { dispatchNight, nightOf } from "@ocean/work/tasks/night-dispatch.js";
+import {
+  dispatchNight,
+  NightBusyError,
+  nightOf,
+} from "@ocean/work/tasks/night-dispatch.js";
+import {
+  nightProjects,
+  recordNight,
+} from "@ocean/work/tasks/night-projects.js";
 
 const git = (cwd, ...args) =>
   execFileSync("git", args, { cwd, encoding: "utf8" }).trim();
@@ -235,4 +243,134 @@ test("an unreadable spend record starts nothing", () =>
     await writeFile(path.join(dir, "night-dispatch.json"), "not json");
     await assert.rejects(night(), /cannot be read/);
     assert.equal(calls.length, 0);
+  }));
+
+test("a run counts as all it was allowed while it runs, so a killed one stays counted", () =>
+  sandbox({ "T-1": READY }, async ({ night }) => {
+    const spent = async () =>
+      JSON.parse(
+        await readFile(
+          path.join(process.env.OCEAN_ROOT, "bridge/state/night-dispatch.json"),
+          "utf8",
+        ),
+      ).developer.tokens;
+    const during = [];
+    await night({
+      run: async (request) => {
+        during.push(await spent());
+        if (!request.readOnly)
+          await writeFile(path.join(request.cwd, "new.txt"), "hi\n");
+        return { ok: true, text: "VERDICT: approve", tokens: 10_000 };
+      },
+    });
+    assert.deepEqual(during, [100_000, 100_000]);
+    assert.equal(await spent(), 20_000);
+  }));
+
+async function project(id, paths, fields = READY) {
+  const dir = path.join(process.env.OCEAN_ROOT, "04-projects", "personal", id);
+  await mkdir(path.join(dir, "tasks", "T-1"), { recursive: true });
+  await writeFile(
+    path.join(dir, "project.json"),
+    JSON.stringify({
+      id,
+      name: id,
+      paths,
+      created: "2026-01-01T00:00:00.000Z",
+      autoRegistered: false,
+    }),
+  );
+  await writeFile(
+    path.join(dir, "tasks", "T-1", "task.md"),
+    `---\nid: T-1\ntitle: demo\nstate: todo\nupdated: 2026-01-01\n${fields}---\n\n## Objective\n\nX.\n\n## Log\n\n- start\n`,
+  );
+}
+
+test("every project with a ready task runs in its own repository", () =>
+  sandbox({}, async ({ repo, base }) => {
+    await project("alpha", [repo]);
+    await project("beta", [repo, base]);
+    await project("delta", [base]);
+    await project("gamma", [repo], "");
+    await project("omega", [repo]);
+    const asked = [];
+    const run = (busyAt) =>
+      nightProjects(async (id, root) => {
+        if (id === busyAt) throw new NightBusyError("busy");
+        asked.push([id, path.basename(root)]);
+        return [{ id: "T-1", profile: "developer", held: "why" }];
+      });
+    const rows = await run();
+    assert.deepEqual(asked, [
+      ["alpha", "repo"],
+      ["omega", "repo"],
+    ]);
+    assert.deepEqual(
+      rows.map((row) => row.project),
+      ["alpha", "beta", "delta", "omega"],
+    );
+    assert.equal(rows[0].held, "why");
+    assert.match(rows[1].error, /beta has 2 paths/);
+    assert.match(rows[2].error, /git/);
+    // Another loop at work ends the pass without an error of its own.
+    assert.deepEqual(await run("alpha"), []);
+  }));
+
+const runsLog = () =>
+  path.join(process.env.OCEAN_ROOT, "bridge", "state", "night-runs.log");
+
+test("the run log keeps a line only when something changed", () =>
+  sandbox({}, async () => {
+    const row = (held) => [{ project: "p", id: "T-1", profile: "d", held }];
+    await recordNight([]);
+    await assert.rejects(stat(runsLog()));
+    for (const held of ["a", "a", "b", "a"]) await recordNight(row(held));
+    const lines = (await readFile(runsLog(), "utf8")).trim().split("\n");
+    assert.deepEqual(
+      lines.map((line) => JSON.parse(line).tasks[0].held),
+      ["a", "b", "a"],
+    );
+  }));
+
+test("the service starts the night loop, and a profile that did not opt in is held", () =>
+  sandbox({}, async ({ base, repo }) => {
+    await project("alpha", [repo]);
+    const { OCEAN_NO_PULL_ON_START: _off, ...inherited } = process.env;
+    const home = path.join(base, "home");
+    await mkdir(home);
+    const child = spawn(
+      process.execPath,
+      [path.join(import.meta.dirname, "..", "dist", "main.js"), "service"],
+      {
+        stdio: "ignore",
+        env: {
+          ...inherited,
+          HOME: home,
+          USERPROFILE: home,
+          OCEAN_API_TOKEN: "test-token",
+          OCEAN_API_PORT: "0",
+          OCEAN_SERVICE_TEST_SHUTDOWN_MS: "8000",
+        },
+      },
+    );
+    const exited = new Promise((resolve) => child.once("exit", resolve));
+    let log = "";
+    for (const end = Date.now() + 20_000; !log && Date.now() < end; ) {
+      log = await readFile(runsLog(), "utf8").catch(() => "");
+      if (!log) await new Promise((resolve) => setTimeout(resolve, 100));
+    }
+    await exited;
+    const [row] = JSON.parse(log.split("\n")[0]).tasks;
+    assert.equal(row.project, "alpha");
+    assert.ok(row.held, JSON.stringify(row));
+    assert.match(
+      await readFile(
+        path.join(
+          process.env.OCEAN_ROOT,
+          "04-projects/personal/alpha/tasks/T-1/task.md",
+        ),
+        "utf8",
+      ),
+      /dispatch: ready/,
+    );
   }));
