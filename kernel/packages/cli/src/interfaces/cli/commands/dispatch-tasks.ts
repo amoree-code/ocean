@@ -23,6 +23,7 @@ import {
   recordNight,
 } from "@ocean/work/tasks/night-projects.js";
 import { defaultAgentRuntime } from "../../../composition/runtime.js";
+import { recordedVerification } from "../tasks-command.js";
 
 const USAGE =
   "Usage: ocean tasks dispatch once [--project <id>] [--repo <path>] [--reviewer <profile>]\n       ocean tasks dispatch night [--yes] [--all | --project <id> --repo <path>] [--reviewer <profile>]\n       ocean tasks dispatch approve <task-id> [--yes] [--base <branch>] [--project <id>] [--repo <path>]\n       ocean tasks dispatch finish <task-id> [--done] [--project <id>] [--repo <path>]";
@@ -144,7 +145,7 @@ export async function commandDispatch(args: string[]): Promise<void> {
         repo,
         done: args.includes("--done"),
         complete: async (id) => {
-          await completeTask(id, tasksRoot);
+          await completeTask(id, tasksRoot, { verify: recordedVerification });
         },
       });
       console.log(JSON.stringify(result, null, 2));

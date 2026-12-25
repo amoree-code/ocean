@@ -14,6 +14,7 @@ import {
   acceptanceIds,
   parseReviewVerdict,
   setFrontmatterFields,
+  VerifyBusyError,
   verifyAndRecord,
 } from "@ocean/work/tasks/task-verification.js";
 import { declaredCommands } from "@ocean/work/tasks/verify-task.js";
@@ -174,6 +175,44 @@ test("a failing verify ends verified: no and the linked session not_proven", asy
   const store = new SessionStore(dbFile);
   stores.push(store);
   assert.equal(store.get("work-1").verificationStatus, "not_proven");
+});
+
+test("a second check of the same project is refused while one runs, then allowed", async () => {
+  const { root } = await workspace();
+  const file = await writeTask(root, "T-1", task());
+  await writeTask(root, "T-2", task({ id: "T-2" }));
+  const check = (id, run) =>
+    verifyAndRecord(id, root, { cwd: os.tmpdir(), run });
+  let second;
+  const first = await check("T-1", async () => {
+    second = await check("T-2", () => assert.fail("must not run")).catch(
+      (error) => error,
+    );
+    return { exitCode: 0 };
+  });
+  assert.ok(second instanceof VerifyBusyError, String(second));
+  assert.equal(first.verified, "yes");
+  assert.equal(parseFrontmatter(await readFile(file, "utf8")).verified, "yes");
+  assert.equal((await check("T-2", runner())).verified, "yes");
+  // Left by a process that died.
+  await writeFile(path.join(root, ".verify.lock"), "999999999");
+  assert.equal((await check("T-2", runner())).verified, "yes");
+});
+
+test("a failed command is reported with the first test that failed", async () => {
+  const { root } = await workspace();
+  await writeTask(root, "T-1", task());
+  const outcome = await verifyAndRecord("T-1", root, {
+    cwd: os.tmpdir(),
+    run: async () => ({
+      exitCode: 1,
+      output: "ok 1 - fine\nnot ok 2 - the broken one\nnot ok 3 - later\n",
+    }),
+  });
+  assert.equal(
+    outcome.reason,
+    "verification failed: pnpm test (not ok 2 - the broken one)",
+  );
 });
 
 test("no declared commands ends verified: no with a not_proven record", async () => {
