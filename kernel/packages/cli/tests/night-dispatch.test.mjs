@@ -84,7 +84,13 @@ async function sandbox(tasks, body) {
   } finally {
     if (before === undefined) delete process.env.OCEAN_ROOT;
     else process.env.OCEAN_ROOT = before;
-    await rm(base, { recursive: true, force: true });
+    // Windows can hold a stopped process's files for a moment (EBUSY), so removal retries.
+    await rm(base, {
+      recursive: true,
+      force: true,
+      maxRetries: 10,
+      retryDelay: 200,
+    });
   }
 }
 const READY = "assignee: developer\ndispatch: ready\n";
