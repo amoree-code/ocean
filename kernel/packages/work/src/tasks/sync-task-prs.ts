@@ -2,6 +2,7 @@ import type { Dirent } from "node:fs";
 import { readdir, readFile, writeFile } from "node:fs/promises";
 import { resolveWithin } from "@ocean/core/shared/paths.js";
 import { completionIssues } from "./archive-tasks.js";
+import { VerifyBusyError } from "./task-verification.js";
 
 // A task's state follows the GitHub pull requests it links (owner, 2026-11-21): an open PR
 // moves it to `in-qa`; once every linked PR is merged it goes through `completeTask`, the same
@@ -238,6 +239,11 @@ export async function syncTaskPrs(
         continue;
       } catch (error) {
         reason = error instanceof Error ? error.message : String(error);
+        // Someone is closing a task right now: leave the file to them, the next sync looks again.
+        if (error instanceof VerifyBusyError) {
+          result.skipped.push({ id, reason });
+          continue;
+        }
       }
     }
     // Refused: the task waits in `in-qa`. The log gets a line only when the state moves.

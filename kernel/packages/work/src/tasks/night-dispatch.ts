@@ -1,5 +1,4 @@
-import { mkdir, open, readFile, rename, rm, writeFile } from "node:fs/promises";
-import path from "node:path";
+import { readFile, rename, writeFile } from "node:fs/promises";
 import { isQuiet } from "@ocean/core/domain/notify/notify.js";
 import {
   MIN_NIGHT_TOKENS,
@@ -7,6 +6,7 @@ import {
 } from "@ocean/core/domain/profiles/profile.js";
 import { localDate } from "@ocean/core/shared/local-date.js";
 import { oceanPath, SYSTEM_DIR } from "@ocean/core/shared/paths.js";
+import { withProcessLock } from "@ocean/core/shared/process-lock.js";
 import { isPaused } from "../runs/decision/pause.js";
 import {
   type AgentRun,
@@ -85,43 +85,16 @@ async function addSpend(
   await rename(temporary, stateFile());
 }
 
-const alive = (pid: number) => {
-  try {
-    process.kill(pid, 0);
-    return true;
-  } catch (error) {
-    return (error as NodeJS.ErrnoException).code === "EPERM";
-  }
-};
-
 export class NightBusyError extends Error {}
 
-// One loop at a time, so two cannot spend the same budget. A lock whose process is gone is taken.
-// Not withFileLock: that one is for quick writes and takes over any lock older than a minute.
-async function withLock<T>(work: () => Promise<T>): Promise<T> {
-  await mkdir(path.dirname(lockFile()), { recursive: true });
-  for (let attempt = 0; ; attempt += 1) {
-    try {
-      const handle = await open(lockFile(), "wx", 0o600);
-      await handle.writeFile(String(process.pid));
-      await handle.close();
-      break;
-    } catch (error) {
-      if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
-      const pid = Number(await readFile(lockFile(), "utf8").catch(() => ""));
-      if (attempt > 0 || !(pid > 0) || alive(pid))
-        throw new NightBusyError(
-          `A night dispatch is already running (${lockFile()})`,
-        );
-      await rm(lockFile(), { force: true });
-    }
-  }
-  try {
-    return await work();
-  } finally {
-    await rm(lockFile(), { force: true });
-  }
-}
+// One loop at a time, so two cannot spend the same budget.
+const withLock = <T>(work: () => Promise<T>): Promise<T> =>
+  withProcessLock(
+    lockFile(),
+    () =>
+      new NightBusyError(`A night dispatch is already running (${lockFile()})`),
+    work,
+  );
 
 export async function dispatchNight(
   input: Omit<Parameters<typeof dispatchOnce>[0], "only" | "maxTokens"> & {

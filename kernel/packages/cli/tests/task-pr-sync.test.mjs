@@ -11,6 +11,7 @@ import {
   targetState,
   taskTokens,
 } from "@ocean/work/tasks/sync-task-prs.js";
+import { VerifyBusyError } from "@ocean/work/tasks/task-verification.js";
 
 const PR = "https://github.com/acme/app/pull/";
 const task = (id, state, { prs = [], done = "- [x] built" } = {}) =>
@@ -161,6 +162,26 @@ test("a refused gate keeps the task in-qa with the reason", async () => {
       await ws.read("T-1"),
       /state: in-qa\n[\s\S]*verification failed/,
     );
+  } finally {
+    await ws.done();
+  }
+});
+
+test("a task being checked elsewhere is left exactly as it is", async () => {
+  const before = task("T-1", "active", { prs: [1] });
+  const ws = await workspace({ "T-1": before });
+  try {
+    const result = await syncTaskPrs(ws.root, {
+      apply: true,
+      fetchPr: fetchFrom({ 1: "MERGED" }),
+      complete: async () => {
+        throw new VerifyBusyError("another task check is running");
+      },
+      now,
+    });
+    assert.deepEqual(result.changed, []);
+    assert.match(result.skipped[0].reason, /another task check/);
+    assert.equal(await ws.read("T-1"), before);
   } finally {
     await ws.done();
   }
