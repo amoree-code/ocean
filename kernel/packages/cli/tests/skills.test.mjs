@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { mkdir, mkdtemp, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
-import { PROJECTS_DIR } from "@ocean/core/shared/paths.js";
+import { PROJECTS_DIR, SYSTEM_DIR } from "@ocean/core/shared/paths.js";
 import {
   listSkills,
   loadSkill,
@@ -98,6 +98,39 @@ test("resolves private and project skills without reading them from engine", asy
   );
   assert.equal(entries[0].description, "Project skill");
   delete process.env.OCEAN_ROOT;
+});
+
+test("a profile resolves a skill adopted into the hub, after the engine's own", async (t) => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "ocean-hub-skills-"));
+  const previous = process.env.OCEAN_ROOT;
+  process.env.OCEAN_ROOT = root;
+  t.after(async () => {
+    if (previous === undefined) delete process.env.OCEAN_ROOT;
+    else process.env.OCEAN_ROOT = previous;
+    await rm(root, { recursive: true, force: true });
+  });
+  const hub = path.join(root, SYSTEM_DIR, "skills");
+  for (const name of ["adopted-one", "verification"]) {
+    await mkdir(path.join(hub, name), { recursive: true });
+    await writeFile(
+      path.join(hub, name, "SKILL.md"),
+      `---\nname: ${name}\ndescription: >\n  From the\n  hub.\n---\n\nBody\n`,
+    );
+  }
+  await writeFile(path.join(root, SYSTEM_DIR, "SKILL.md"), "outside the hub");
+
+  const profile = { skills: ["adopted-one", "verification"] };
+  const [adopted, engine] = await loadSkillIndex(profile.skills);
+  assert.equal(adopted.path, path.join(hub, "adopted-one", "SKILL.md"));
+  assert.equal(adopted.description, "From the hub.");
+  assert.equal(Object.hasOwn(adopted, "instructions"), false);
+  assert.ok(!engine.path.startsWith(hub), "the engine's skill wins");
+
+  for (const name of ["not-adopted", ".."])
+    await assert.rejects(
+      () => loadSkillIndex([name]),
+      new Error(`Skill not found: ${name}`),
+    );
 });
 
 test("the pinned local validator rejects malformed Agent Skills", async () => {

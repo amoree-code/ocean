@@ -15,6 +15,9 @@ import {
   PROJECTS_DIR,
   SYSTEM_DIR,
 } from "@ocean/core/shared/paths.js";
+import { frontmatterField } from "../../application/integrations/skill-router.js";
+
+type ResolvedSkill = { metadata: SkillMetadata; file: string };
 
 const catalogPath = enginePath("skills", "index.json");
 
@@ -23,9 +26,8 @@ export async function listSkills(): Promise<SkillMetadata[]> {
 }
 
 export async function loadSkill(name: string): Promise<Skill> {
-  const { metadata, file } = await resolveSkillFile(name, [
-    enginePath("skills"),
-  ]);
+  const { metadata, file } =
+    (await findSkillFile(name, [enginePath("skills")])) ?? notFound(name);
   return validateSkill({
     ...metadata,
     instructions: await readFile(file, "utf8"),
@@ -33,7 +35,8 @@ export async function loadSkill(name: string): Promise<Skill> {
 }
 
 // Resolves profile skills to catalog metadata plus their SKILL.md path, in order and
-// deduplicated, without reading any body. The description comes from index.json.
+// deduplicated, without returning any body. The description comes from index.json, or from the
+// SKILL.md frontmatter for a skill in the hub.
 export async function loadSkillIndex(
   names: string[],
   cwd = oceanRoot(),
@@ -44,7 +47,10 @@ export async function loadSkillIndex(
   for (const name of names) {
     if (seen.has(name)) continue;
     seen.add(name);
-    const { metadata, file } = await resolveSkillFile(name, roots);
+    const { metadata, file } =
+      (await findSkillFile(name, roots)) ??
+      (await findHubSkill(name)) ??
+      notFound(name);
     entries.push({ ...metadata, path: file });
   }
   return entries;
@@ -59,10 +65,10 @@ function skillRoots(cwd: string): string[] {
 }
 
 // The first root whose index.json lists the skill and whose SKILL.md exists wins.
-async function resolveSkillFile(
+async function findSkillFile(
   name: string,
   roots: string[],
-): Promise<{ metadata: SkillMetadata; file: string }> {
+): Promise<ResolvedSkill | null> {
   for (const root of roots) {
     const catalog = path.join(root, "index.json");
     try {
@@ -78,6 +84,34 @@ async function resolveSkillFile(
       throw error;
     }
   }
+  return null;
+}
+
+// The skill hub (`bridge/skills/<name>/SKILL.md`), where `ocean adopt` and the marketplace
+// install skills. It has no index.json; a profile lists a hub skill by its folder name.
+async function findHubSkill(name: string): Promise<ResolvedSkill | null> {
+  // One folder name, never a path out of the hub.
+  if (!/^[A-Za-z0-9][\w.-]*$/.test(name)) return null;
+  const file = oceanPath(SYSTEM_DIR, "skills", name, "SKILL.md");
+  let text: string;
+  try {
+    text = await readFile(file, "utf8");
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return null;
+    throw error;
+  }
+  return {
+    metadata: {
+      name,
+      description: frontmatterField(text, "description") || name,
+      version: frontmatterField(text, "version") || "0.0.0",
+      category: "personal",
+    },
+    file,
+  };
+}
+
+function notFound(name: string): never {
   throw new Error(`Skill not found: ${name}`);
 }
 
