@@ -141,6 +141,15 @@ async function readTask(file, archived) {
         return [line.slice(0, separator), line.slice(separator + 1).trim()];
       }),
   );
+  // `artifacts:` may be a YAML block list: the value on its own line is empty, the items follow.
+  if (fields.artifacts === "") {
+    const lines = source.slice(4, end).split("\n");
+    const rest = lines.slice(lines.findIndex((l) => /^artifacts:/.test(l)) + 1);
+    const next = rest.findIndex((line) => /^[\w-]+:/.test(line));
+    const body = next < 0 ? rest : rest.slice(0, next);
+    if (body.some((line) => /^\s*-\s+\S/.test(line)))
+      fields.artifacts = "[block list]";
+  }
   const id = fields.id?.replace(/^['"]|['"]$/g, "");
   const directory = path.basename(path.dirname(file));
   if (!archived) {
