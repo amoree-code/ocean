@@ -3,6 +3,7 @@ import { mkdir, mkdtemp, realpath, rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { promisify } from "node:util";
+import { failureOutput } from "./failure-output.js";
 import { type CommandRunner, isAllowedCommand } from "./verify-task.js";
 
 // The checks step of a dispatch: the project's own `verify` commands, run by fixed code (no
@@ -14,21 +15,6 @@ const exec = promisify(execFile);
 const TIMEOUT_MS = 600_000;
 const OUTPUT_TAIL = 4_000;
 const OUTPUT_KEPT = 4_000_000;
-// A test runner prints a failure where it happens, often far above the end of the log.
-const FAILURE_LINE = /^\s*(not ok\b|✖)/;
-
-// What a failed command is reported with: its first failures, then how it ended.
-export function failureOutput(output: string): string {
-  const lines = output.split("\n");
-  const at = lines.findIndex((line) => FAILURE_LINE.test(line));
-  const tail = output.slice(-OUTPUT_TAIL);
-  if (at < 0 || tail.includes(lines[at])) return tail;
-  const first = lines
-    .slice(at, at + 25)
-    .join("\n")
-    .slice(0, OUTPUT_TAIL / 2);
-  return `${first}\n[...]\n${output.slice(-OUTPUT_TAIL / 2)}`;
-}
 
 // Files that decide what runs during an install or a check. A change to one stops the checks:
 // the owner reads it first.

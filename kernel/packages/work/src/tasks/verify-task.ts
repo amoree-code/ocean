@@ -16,6 +16,7 @@ import {
   projectVerify,
   readProjectManifest,
 } from "@ocean/core/shared/project-manifest.js";
+import { failureOutput, firstFailedTest } from "./failure-output.js";
 
 const execFile = promisify(execFileCallback);
 
@@ -48,7 +49,7 @@ type VerificationCheck = {
   command: string;
   exitCode: number;
   ok: boolean;
-  // The last lines a failed command printed, so a failure says why.
+  // The first failures a failed command printed and its last lines, so a failure says why.
   output?: string;
   // The acceptance criterion (`AC-n`) the check proves, when the task labelled it.
   ac?: string;
@@ -67,8 +68,6 @@ export type CommandRunner = (
   command: string,
   cwd: string,
 ) => Promise<{ exitCode: number; output?: string }>;
-
-const OUTPUT_TAIL = 4_000;
 
 const defaultRunner: CommandRunner = async (command, cwd) => {
   try {
@@ -89,7 +88,7 @@ const defaultRunner: CommandRunner = async (command, cwd) => {
         ? failure.code
         : Number(failure.code) || 1;
     const output = `${failure.stdout ?? ""}\n${failure.stderr ?? ""}`.trim();
-    return { exitCode: code, output: output.slice(-OUTPUT_TAIL) };
+    return { exitCode: code, output: failureOutput(output) };
   }
 };
 
@@ -373,7 +372,10 @@ export async function verifyTask(
       ? "all verification checks passed"
       : `verification failed: ${checks
           .filter((check) => !check.ok)
-          .map((check) => check.command)
+          .map((check) => {
+            const test = firstFailedTest(check.output);
+            return test ? `${check.command} (${test})` : check.command;
+          })
           .join(", ")}`,
     checks,
     source: from,

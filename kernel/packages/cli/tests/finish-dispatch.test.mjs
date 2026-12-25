@@ -1,7 +1,14 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { existsSync } from "node:fs";
-import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import {
+  mkdir,
+  mkdtemp,
+  readdir,
+  readFile,
+  rm,
+  writeFile,
+} from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
@@ -236,3 +243,56 @@ test("done changes nothing while the PR is not merged", () =>
     );
     assert.match(await task(), /- \[ \] first/);
   }));
+
+test("`tasks dispatch finish` replaces an old verdict with that of the check it closed on", async (t) => {
+  if (process.platform === "win32")
+    return t.skip("the gh stand-in is a script");
+  const base = await mkdtemp(path.join(os.tmpdir(), "ocean-finish-cli-"));
+  try {
+    const repo = path.join(base, "repo");
+    const bin = path.join(base, "bin");
+    const project = path.join(base, "root", "04-projects", "personal", "alpha");
+    await mkdir(repo);
+    await mkdir(bin);
+    await mkdir(path.join(project, "tasks", "T-1"), { recursive: true });
+    await writeFile(path.join(bin, "gh"), "#!/bin/sh\necho MERGED\n", {
+      mode: 0o755,
+    });
+    git(repo, "init", "-q", "-b", "development");
+    await writeFile(
+      path.join(project, "project.json"),
+      JSON.stringify({ id: "alpha", name: "alpha", paths: [repo] }),
+    );
+    await writeFile(
+      path.join(project, "tasks", "T-1", "task.md"),
+      "---\nid: T-1\ntitle: t\nstate: active\nproject: alpha\nopened: 2026-01-01\nupdated: 2026-01-01\nartifacts: []\nverify: bash --version\nbranch: agent/t-1-x\ncommit: abc\npr: https://example.test/pr/1\ndispatch: pushed\nverified: no\nevidence: [check-1:event:999]\n---\n\n## Objective\n\nx\n\n## Definition of done\n\n- [ ] first\n\n## Next action\n\nNone.\n\n## Verification\n\nx\n\n## Blockers\n\nNone.\n\n## Log\n\n- start\n",
+    );
+    const out = execFileSync(
+      process.execPath,
+      [
+        path.join(import.meta.dirname, "..", "dist", "main.js"),
+        ...["tasks", "dispatch", "finish", "T-1", "--done"],
+        ...["--project", "alpha", "--repo", repo],
+      ],
+      {
+        encoding: "utf8",
+        env: {
+          ...process.env,
+          OCEAN_ROOT: path.join(base, "root"),
+          PATH: `${bin}${path.delimiter}${process.env.PATH}`,
+        },
+      },
+    );
+    assert.equal(JSON.parse(out).closed, true, out);
+    const archive = path.join(project, "tasks", "archive");
+    const found = (await readdir(archive, { recursive: true })).find((entry) =>
+      entry.endsWith(path.join("T-1", "task.md")),
+    );
+    const closed = await readFile(path.join(archive, found), "utf8");
+    assert.match(closed, /^state: done$/m);
+    assert.match(closed, /^verified: yes$/m);
+    assert.doesNotMatch(closed, /check-1:event:999\]/);
+  } finally {
+    await rm(base, { recursive: true, force: true });
+  }
+});

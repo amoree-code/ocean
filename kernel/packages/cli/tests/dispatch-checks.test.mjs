@@ -6,8 +6,8 @@ import path from "node:path";
 import test from "node:test";
 import { approveDispatch } from "@ocean/work/tasks/approve-dispatch.js";
 import { dispatchOnce } from "@ocean/work/tasks/dispatch-task.js";
+import { failureOutput } from "@ocean/work/tasks/failure-output.js";
 import {
-  failureOutput,
   protectedFiles,
   sandboxedRunner,
 } from "@ocean/work/tasks/run-checks.js";
