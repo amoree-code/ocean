@@ -46,6 +46,54 @@ test("validate-tasks prefers the flat layout over brain/ once the records have m
   );
 });
 
+// Runs the validator on one task whose `artifacts` frontmatter is replaced by `artifacts`
+// (null drops the field). Returns { ok, output }.
+function validateArtifacts(artifacts) {
+  const root = mkdtempSync(path.join(os.tmpdir(), "ocean-validate-tasks-"));
+  try {
+    mkdirSync(path.join(root, "kernel"));
+    const dir = path.join(root, "04-projects/ocean/tasks/T-1");
+    mkdirSync(dir, { recursive: true });
+    const source = task("T-1").replace(
+      "artifacts: []\n",
+      artifacts === null ? "" : artifacts,
+    );
+    writeFileSync(path.join(dir, "task.md"), source);
+    try {
+      const output = execFileSync(process.execPath, [script], {
+        cwd: path.join(root, "kernel"),
+        encoding: "utf8",
+      }).trim();
+      return { ok: true, output };
+    } catch (error) {
+      return { ok: false, output: String(error.stderr) };
+    }
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+}
+
+test("validate-tasks accepts a non-empty block list under artifacts", () => {
+  const result = validateArtifacts(
+    "artifacts:\n  - docs/plan.md\n  - https://example.com/pull/1\n",
+  );
+  assert.equal(result.ok, true);
+  assert.equal(result.output, "Validated 1 live and 0 archived tasks");
+});
+
+test("validate-tasks still rejects an empty or missing artifacts", () => {
+  for (const artifacts of ["artifacts:\n", null]) {
+    const result = validateArtifacts(artifacts);
+    assert.equal(result.ok, false);
+    assert.match(result.output, /missing artifacts/);
+  }
+});
+
+test("validate-tasks accepts inline artifacts lists as before", () => {
+  for (const artifacts of ["artifacts: []\n", "artifacts: [a, b]\n"])
+    assert.equal(validateArtifacts(artifacts).ok, true);
+});
+
 test("validate-tasks accepts the in-qa state and still rejects an unknown one", () => {
   assert.equal(
     validate({ "04-projects/ocean/tasks": ["T-1"] }, "in-qa"),
