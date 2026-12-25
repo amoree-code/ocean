@@ -9,6 +9,9 @@ on:
 concurrency:
   group: release-gate-${{ github.ref }}
   cancel-in-progress: true
+# Every job only checks out, builds and tests; none writes to GitHub.
+permissions:
+  contents: read
 defaults:
   run:
     working-directory: kernel
