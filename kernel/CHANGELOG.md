@@ -7,6 +7,7 @@ with `!` (`feat!: …`). Each push to `main` releases what is under Unreleased (
 
 ## Unreleased
 
+- feat(tasks): a Claude developer or reviewer started by `ocean tasks dispatch` runs inside an operating-system sandbox (Anthropic's sandbox-runtime, pinned): it can read and write only its worktree, its temporary folder and its own transcript, and reach only the Claude API; private files, `~/.ssh`, `.env` files and other websites are refused, and without the sandbox (or on another system than macOS) the run is not started (#486)
 - fix(tasks): the task validator accepts `artifacts:` written as a YAML block list instead of reporting it as missing (#482)
 - feat(tasks): on a Mac connected to power, the always-on service keeps the computer awake while the night window of a profile with `autonomy: dispatch` is open, so its night tasks can start; on battery, while paused, or with no opted-in profile nothing changes. It does not wake a Mac that is already asleep, and a closed lid with no external display still sleeps (#481)
 - feat(tasks): the always-on service starts the night loop by itself: every 10 minutes it looks through all projects (`ocean tasks dispatch night --all --yes`) for tasks marked `dispatch: ready` whose profile opted in with `autonomy: dispatch`; what ran or was held, and why, is kept in `bridge/state/night-runs.log`. A night run whose process is killed now counts as its full allowance too. It does not keep the computer awake (#480)
