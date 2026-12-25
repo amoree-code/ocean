@@ -81,6 +81,7 @@ starts. `description` and `version` are both optional on disk (they default to `
   together, at least 50000). A child profile never inherits these three fields through `extends`.
   The always-on service starts the loop: every 10 minutes it looks through all projects
   (`ocean tasks dispatch night --all --yes`), each in the one repository its `project.json` names.
+  Claude runs there inside the agent sandbox ([security.md](security.md)), which needs macOS.
   What a pass did, or why it held a task, is in `bridge/state/night-runs.log`. It never
   pushes: each result waits for `ocean tasks dispatch approve`.
   On a Mac connected to power, the service also keeps the computer awake while the window of a

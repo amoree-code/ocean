@@ -1,4 +1,5 @@
 import { type ChildProcess, spawn } from "node:child_process";
+import os from "node:os";
 import path from "node:path";
 import type { Options } from "@anthropic-ai/claude-agent-sdk";
 import type {
@@ -9,6 +10,7 @@ import type { ProviderRequest } from "@ocean/core/domain/providers/provider.js";
 import { tokenMeter } from "@ocean/work/runs/session-tokens.js";
 import { DEFAULT_MAX_OUTPUT_BYTES } from "../process/cli-process.js";
 import { ownsGroup, superviseProcess } from "../process/process-supervisor.js";
+import { type ClaudeSandbox, openClaudeSandbox } from "./claude-sandbox.js";
 import { resolveOriginalExecutable } from "./provider-registry.js";
 import {
   READ_MODE_TOOLS,
@@ -114,6 +116,56 @@ export async function runClaudeSdk(
   request: ProviderRequest,
 ): Promise<HeadlessResult> {
   const executable = resolveOriginalExecutable("claude");
+  if (!request.sandbox) return runClaude(request, executable);
+  const sandbox = await openClaudeSandbox({
+    executable,
+    cwd: request.cwd,
+    writable: request.readOnly !== true && Boolean(request.writeScope),
+    readDirectories: request.readDirectories,
+    configDir: request.env?.CLAUDE_CONFIG_DIR ?? process.env.CLAUDE_CONFIG_DIR,
+  });
+  try {
+    await renewSignIn(request, executable);
+    return await runClaude(
+      { ...request, env: { ...request.env, ...sandbox.env } },
+      sandbox.executable,
+      sandbox,
+    );
+  } finally {
+    await sandbox.close();
+  }
+}
+
+// A sign-in that expired overnight cannot be renewed inside the sandbox: the renewed one could not
+// be saved to the keychain, which would sign the owner out. So one fixed question, with no tools and
+// nothing from the task, runs outside it first and lets Claude renew the sign-in as usual.
+async function renewSignIn(
+  request: ProviderRequest,
+  executable: string,
+): Promise<void> {
+  const answer = await runClaude(
+    {
+      provider: "claude",
+      prompt: "Reply with: ok",
+      cwd: os.tmpdir(),
+      env: request.env,
+      model: "haiku",
+      timeoutMs: 60_000,
+      bare: { systemPrompt: "Reply with: ok" },
+    },
+    executable,
+  );
+  if (answer.exitCode !== 0)
+    throw new Error(
+      `Claude did not answer the sign-in check, so the run was not started (exit ${answer.exitCode}): ${answer.stderr.trim().slice(-300)}`,
+    );
+}
+
+async function runClaude(
+  request: ProviderRequest,
+  executable: string,
+  sandbox?: ClaudeSandbox,
+): Promise<HeadlessResult> {
   // The SDK loads only when Claude actually runs, not on every `ocean` command.
   const { query } = await import("@anthropic-ai/claude-agent-sdk");
   const abortController = new AbortController();
@@ -141,6 +193,7 @@ export async function runClaudeSdk(
   let child: ChildProcess | undefined;
   let failure: string | undefined;
   let errorResult = false;
+  let answered = false;
   let overTokens = false;
   const spent = tokenMeter();
   let code: number | null = null;
@@ -152,7 +205,9 @@ export async function runClaudeSdk(
           ...claudeSdkOptions(request, executable),
           abortController,
           spawnClaudeCodeProcess: (options) => {
-            const spawned = spawn(options.command, options.args, {
+            const { command, args } =
+              sandbox?.wrap(options.command, options.args) ?? options;
+            const spawned = spawn(command, args, {
               cwd: options.cwd,
               env: options.env,
               signal: options.signal,
@@ -172,7 +227,10 @@ export async function runClaudeSdk(
         const event: RuntimeEvent = { type: "json", data: message };
         events.push(event);
         request.onEvent?.(event);
-        if (message.type === "result" && message.is_error) errorResult = true;
+        if (message.type === "result") {
+          answered = true;
+          if (message.is_error) errorResult = true;
+        }
         // A finished turn (`result`) has nothing left to stop.
         if (
           request.maxTokens &&
@@ -205,7 +263,8 @@ export async function runClaudeSdk(
         ? supervision.exitCode(child ? code : null)
         : code !== 0
           ? code
-          : failure || errorResult
+          : // The sandbox exits with 0 when it is stopped, so there only a result means finished.
+            failure || errorResult || (sandbox && !answered)
             ? 1
             : 0,
     events,

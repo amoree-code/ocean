@@ -7,6 +7,7 @@ with `!` (`feat!: …`). Each push to `main` releases what is under Unreleased (
 
 ## Unreleased
 
+- feat(tasks): a Claude developer or reviewer started by `ocean tasks dispatch` runs inside an operating-system sandbox (Anthropic's sandbox-runtime, pinned): it can read and write only its worktree, its temporary folder and its own transcript, and reach only the Claude API; private files, `~/.ssh`, `.env` files and other websites are refused, and without the sandbox (or on another system than macOS) the run is not started (#486)
 - fix(tasks): `ocean tasks dispatch finish` records the verdict of the check it closes a task on, so a closed task no longer keeps an old `verified: no`; only one task check runs at a time per project (a background `tasks sync` and a manual close no longer build and test the same checkout together; the second is refused and changes nothing); and a refused close names the first failing test (#484)
 - fix(deps): the 11 packages with known vulnerabilities (3 critical, 5 high) move to fixed versions, among them `cross-spawn` (command injection on Windows), `zod` (memory exhaustion) and `body-parser` (crash on a crafted request); the pinned pnpm goes from 12.4.2 to 12.10.0, so Corepack downloads it once on the next install (#487)
 - fix(tasks): the task validator accepts `artifacts:` written as a YAML block list instead of reporting it as missing (#482)

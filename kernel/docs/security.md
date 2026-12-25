@@ -89,9 +89,41 @@ first turn and again on a resumed Claude turn; a single-file `allowedPaths` entr
 siblings. The schema also
 carries `allowedCommands` and `writePolicy` per profile (see [profiles.md](profiles.md));
 the run boundary rejects an unauthorized provider command and an empty `allowed-paths`
-policy. Direct interception keeps provider-owned execution behavior. Ocean does not currently
-provide an enforcing filesystem sandbox, so writable profiles fail closed. Ocean does not copy
-or invent credentials; authentication remains owned by each provider CLI.
+policy. Direct interception keeps provider-owned execution behavior. Outside a
+dispatched run (below) Ocean does not provide an enforcing filesystem sandbox, so writable profiles
+fail closed. Ocean does not copy or invent credentials; authentication remains owned by each
+provider CLI.
+
+## The agent sandbox
+
+A Claude run started by `ocean tasks dispatch` (developer and reviewer, by day or in the night
+loop) works with nobody watching, so the operating system limits its process as well as Ocean's
+tool guard. `claude-sandbox.ts` starts it through Anthropic's sandbox-runtime
+(`@anthropic-ai/sandbox-runtime`, a beta, pinned exactly), which uses macOS `sandbox-exec` for files
+and a local proxy to allow the network by host name. What a run may touch:
+
+| Path or host | Access | Why |
+|---|---|---|
+| its own git worktree | read; write for the developer only | the work |
+| a temporary folder, removed afterwards | read, write | Claude's temporary files |
+| the folder of the Claude program | read | to start it |
+| `~/.claude/projects/<this worktree>` | read, write | this run's transcript |
+| `~/Library/Keychains` | read | Claude's sign-in |
+| skill and context folders the prompt names | read | already limited to the profile's `allowedPaths` |
+| `api.anthropic.com` | network | the model |
+
+Everything else in the home folder, `/Users`, `/Volumes` and the shared temporary folders cannot be
+read, nor can `.env` and `.env.*` files (so not `.env.example` either). System folders stay readable.
+`~/.claude.json` stays closed on purpose: interactive sessions start MCP servers from it. Claude
+retries saving it, which adds some seconds to a run.
+
+- **It never falls back.** On another system than macOS, or without the package, the run is refused
+  and Claude is not started. A stopped run counts as failed, never as finished.
+- **Sign-in.** An expired sign-in cannot be renewed inside, because the new one could not be saved. So
+  each run first asks Claude one fixed question outside the sandbox, with no tools and nothing from
+  the task, and stops there if Claude does not answer. A sign-in that expires during a run fails it.
+- **Not covered.** Interactive sessions, `ocean ask`, and dispatched runs on a provider other than
+  Claude. The keychain can be read, so a run must never be given a shell.
 
 ## Data validation
 
