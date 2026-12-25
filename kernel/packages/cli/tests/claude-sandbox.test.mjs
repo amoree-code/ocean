@@ -207,7 +207,7 @@ test("the sandbox allows one host and lists every folder it opens", () => {
     "/t",
     "/p",
     "/h/.claude/projects/-w",
-    "/h/Library/Keychains",
+    path.join("/h", "Library", "Keychains"),
   ]);
   assert.deepEqual(paths(settings.filesystem.allowWrite), [
     "/t",
