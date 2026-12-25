@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { readFile, writeFile } from "node:fs/promises";
+import path from "node:path";
 import type { SessionStorePort } from "@ocean/core/domain/ports/session-store-port.js";
 import { parseFrontmatter } from "@ocean/core/shared/fs-utils.js";
 import { localDate } from "@ocean/core/shared/local-date.js";
@@ -9,6 +10,7 @@ import {
   repoRoot,
   resolveWithin,
 } from "@ocean/core/shared/paths.js";
+import { withProcessLock } from "@ocean/core/shared/process-lock.js";
 import { changedSince } from "./task-git.js";
 import {
   type CommandRunner,
@@ -162,6 +164,8 @@ export function setFrontmatterFields(
 // Frontmatter lists are inline; an item never carries a comma or a bracket.
 const listItem = (text: string) => text.replace(/[,[\]]/g, ";");
 
+export class VerifyBusyError extends Error {}
+
 type EvidenceInput = {
   criterion: string;
   result: "proven" | "not_proven" | "limitation";
@@ -173,12 +177,29 @@ type EvidenceInput = {
  * Run a task's declared checks with no model, decide `verified`, and record it: one evidence
  * event per check in a `tasks-verify` session linked to the task (copied to every session
  * already linked to it, whose `verification_status` follows), and `verified`, `verified_at`,
- * `evidence` (event ids) and `assumed` in the task's frontmatter.
+ * `evidence` (event ids) and `assumed` in the task's frontmatter. One at a time per project: the
+ * checks build and test one checkout, so two at once (a sync and a manual close) can break each other.
  */
 export async function verifyAndRecord(
   id: string,
   root: string,
   options: VerifyAndRecordOptions = {},
+): Promise<TaskVerification> {
+  const lock = path.join(root, ".verify.lock");
+  return withProcessLock(
+    lock,
+    () =>
+      new VerifyBusyError(
+        `another task check is running for this project (${lock}); try again when it ends`,
+      ),
+    () => runAndRecord(id, root, options),
+  );
+}
+
+async function runAndRecord(
+  id: string,
+  root: string,
+  options: VerifyAndRecordOptions,
 ): Promise<TaskVerification> {
   const now = options.now ?? new Date();
   const taskFile = resolveWithin(root, id, "task.md");

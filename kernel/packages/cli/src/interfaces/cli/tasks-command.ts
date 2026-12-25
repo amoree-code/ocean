@@ -71,10 +71,10 @@ async function liveTask(
   };
 }
 
-// `tasks verify` and `tasks complete` record their verdict on the task and its sessions (T-320).
-// The model review is built only for a task that opted in, so a plain verify never resolves a
+// `tasks verify`, `tasks complete` and `dispatch finish` record their verdict on the task and its
+// sessions (T-320). The model review is built only for a task that opted in, so a plain verify never resolves a
 // provider.
-function recordedVerification(id: string, root: string) {
+export function recordedVerification(id: string, root: string) {
   return verifyAndRecord(id, root, {
     openStore: openSessionStore,
     reviewer: taskReviewer,
