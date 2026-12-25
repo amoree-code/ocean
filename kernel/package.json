@@ -1,7 +1,7 @@
 {
   "name": "ocean-monorepo",
   "private": true,
-  "packageManager": "pnpm@12.4.2",
+  "packageManager": "pnpm@12.10.0",
   "engines": {
     "node": ">=22.16.0"
   },
@@ -32,7 +32,7 @@
     "@biomejs/biome": "^2.5.14",
     "@changesets/changelog-github": "^1.0.1",
     "@changesets/cli": "^3.0.3",
-    "dependency-cruiser": "18.5.0",
+    "dependency-cruiser": "18.9.1",
     "knip": "^6.37.0",
     "lefthook": "^2.1.14"
   }
