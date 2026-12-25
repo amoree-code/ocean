@@ -32,6 +32,9 @@ export type ProviderRequest = {
   // only the file tools (reads for a reviewer). Each turn re-reads the whole context, so a lean
   // one is the main lever on what a run costs.
   lean?: boolean;
+  // Limit the process itself with the operating system's sandbox (files and network), or refuse to
+  // start it. Enforced by the Claude runner only.
+  sandbox?: boolean;
   // The execution plan's model. Absent or "provider-managed" leaves the client's own default.
   model?: string;
   // Child-only variables from the execution plan; never written to this process's env.
