@@ -445,7 +445,7 @@ test("Ocean MCP lists core tools, opens groups, and keeps every tool callable", 
       ),
     );
     const opened = names(await plain.request(5, "tools/list"));
-    assert.equal(opened.length, 25);
+    assert.equal(opened.length, 27);
     assert.ok(opened.includes("ocean_ping"));
     // ocean_call runs an unlisted tool; it never calls itself.
     const viaCall = await plain.request(6, "tools/call", {
@@ -475,7 +475,7 @@ test("Ocean MCP lists core tools, opens groups, and keeps every tool callable", 
           (message) => message.method === "notifications/tools/list_changed",
         ),
     );
-    assert.equal(names(await plain.request(9, "tools/list")).length, 27);
+    assert.equal(names(await plain.request(9, "tools/list")).length, 29);
     const unknown = await plain.request(10, "tools/call", {
       name: "ocean_tools",
       arguments: { open: ["nope"] },
@@ -542,7 +542,7 @@ test("Ocean MCP lists core tools, opens groups, and keeps every tool callable", 
   const all = serve({ OCEAN_MCP_TOOLS: "all" });
   try {
     await all.request(1, "initialize", { clientInfo: { name: "groups-test" } });
-    assert.equal(names(await all.request(2, "tools/list")).length, 34);
+    assert.equal(names(await all.request(2, "tools/list")).length, 36);
   } finally {
     all.child.kill();
   }

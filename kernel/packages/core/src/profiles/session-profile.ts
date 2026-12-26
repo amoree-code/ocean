@@ -2,6 +2,7 @@ import { appendFile, mkdir } from "node:fs/promises";
 import path from "node:path";
 import type { Profile } from "../domain/profiles/profile.js";
 import {
+  LEAD_PROFILE,
   type ProfileResolution,
   resolveProfile,
   type TaskSignals,
@@ -213,4 +214,15 @@ export function baseProfileBody(catalog: ProfileCatalog): string | null {
   const base = catalog.profiles.find((profile) => profile.name === "base");
   const body = base?.instructions.trim();
   return body ? fitBytes(body, BASE_BODY_MAX_BYTES) : null;
+}
+
+// The lead's body: every session gets it beside the base body, so whichever profile does the
+// work knows how to add or ask another. Nothing where no lead is installed.
+export const LEAD_BODY_MAX_BYTES = 1_000;
+
+export function leadProfileBody(catalog: ProfileCatalog): string | null {
+  const body = catalog.profiles
+    .find((profile) => profile.name === LEAD_PROFILE)
+    ?.instructions.trim();
+  return body ? fitBytes(body, LEAD_BODY_MAX_BYTES) : null;
 }

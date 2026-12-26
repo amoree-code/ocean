@@ -1,4 +1,6 @@
+import { profileSkills } from "@ocean/connect/skills/skill-hub.js";
 import { profileCatalog } from "@ocean/core/profiles/session-profile.js";
+import { askProfile } from "@ocean/work/runs/ask-profile.js";
 import {
   profileDoctor,
   readSelections,
@@ -16,10 +18,11 @@ import {
   rollbackProfileUpgrade,
   validateProfiles,
 } from "../../application/profiles/profile-upgrade-service.js";
+import { defaultAgentRuntime } from "../../composition/runtime.js";
 import { loadProfile } from "../../infrastructure/filesystem/profile-loader.js";
 
 const usage =
-  "Usage: ocean profiles doctor [--days <n>] [--json] | validate | upgrade --check | --apply | --rollback | migrate --check | --apply | --rollback | suggest --task <id> [--profile <name>]";
+  'Usage: ocean profiles doctor [--days <n>] [--json] | validate | upgrade --check | --apply | --rollback | migrate --check | --apply | --rollback | suggest --task <id> [--profile <name>] | ask <name> "<question>" | skills [--install] [--json]';
 
 function print(value: unknown): void {
   console.log(JSON.stringify(value, null, 2));
@@ -58,6 +61,39 @@ export async function runProfilesCommand(args: string[]): Promise<void> {
         console.log(`- ${finding.kind}: ${finding.detail}`);
         console.log(`  suggest: ${finding.suggestion}`);
       }
+      return;
+    }
+    // One question to one profile, answered read-only; `ocean_profile_ask` is the same call.
+    if (action === "ask") {
+      const question = args.slice(2).join(" ").trim();
+      if (!mode || !question) throw new Error(usage);
+      const { answer, consulted } = await askProfile(
+        { profile: mode, question, cwd: process.cwd() },
+        defaultAgentRuntime,
+      );
+      if (consulted) console.log(`(${mode} asked ${consulted} first)`);
+      console.log(answer);
+      return;
+    }
+    if (action === "skills") {
+      const report = await profileSkills({
+        install: args.includes("--install"),
+      });
+      if (args.includes("--json")) print(report);
+      else {
+        for (const { skill, profiles, status } of report)
+          console.log(`- ${skill} (${profiles.join(", ")}): ${status}`);
+        if (!report.length)
+          console.log("Every skill the profiles list is installed.");
+        else if (report.some(({ status }) => status === "available"))
+          console.log("`ocean profiles skills --install` installs these.");
+        if (report.some(({ status }) => status === "not found"))
+          console.log(
+            "Not on this computer: bring one in with `ocean adopt <github-url>`, or take it out of the profile.",
+          );
+      }
+      if (report.some(({ status }) => status !== "installed"))
+        process.exitCode = 1;
       return;
     }
     if (action === "suggest") {

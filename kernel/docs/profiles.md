@@ -200,6 +200,26 @@ explicit `--profile` always wins. Every selection, suggested or overridden, is a
 before. The suggestion never widens a run on its own: it names an installed profile, whose own
 `writePolicy` and allowed paths still bound what the run may do.
 
+## The lead, and profiles working together
+
+`ceo` leads the profiles and advises the owner. It is the default when nothing else matches, and
+its body (at most 1,000 bytes) reaches every session beside the base body, whichever profile does
+the work. Delete `bridge/profiles/ceo.md` to go back to `base`; the next `ocean setup` adds it again.
+
+- **Add** (`ocean_profile_add {names}`): merges one to three profiles into the session. Their Ocean
+  tool groups open, the gateway lists their MCP servers, and their skills and instructions are
+  returned to follow beside the current profile's, which wins a conflict. The merge is kept per
+  folder for up to a day.
+- **Ask** (`ocean_profile_ask {profile, question}`, or `ocean profiles ask <name> "<question>"`):
+  the profile answers in a separate session. It is read-only whatever its write policy says, with
+  no shell and no MCP, and a profile that requires approval refuses. It may consult one more
+  profile first, so an ask is one run, or three when it consults; each run stops after 3 minutes.
+  A remote client cannot ask.
+- **Skills** (`ocean profiles skills [--install]`): names each skill a profile lists that Ocean
+  cannot find, which fails every agent run of that profile. `--install`, and `ocean setup`, copy it
+  into `bridge/skills/` from a client's skills folder on this computer (Claude's synced skills
+  included). Nothing is downloaded; use `ocean adopt` for a skill from the internet.
+
 ## Choosing a profile for a session (T-338)
 
 One resolver, `resolveProfile()` (`packages/core/src/domain/profiles/profile-resolution.ts`),
@@ -211,7 +231,8 @@ is, in order:
 2. the task's `kind`, then its title and objective, scored against each profile's `triggers`;
 3. the repository's signals (`package.json` dependencies as `dep:<name>`, top-level file names
    such as `components.json` or `Dockerfile`) against each profile's `signals`;
-4. otherwise `base` (or `default` when only the older set is installed).
+4. otherwise the lead, `ceo` (`base` where it is not installed, or `default` when only the older
+   set is).
 
 Prompt text never moves the primary. A strong trigger match (two triggers, or one phrase of
 two words or more) adds up to two secondary profiles. A profile that declares no `triggers`
@@ -229,8 +250,8 @@ description and triggers. Each session choice is appended to
 `bridge/state/profiles/selections.jsonl` with `source: hook | context`. A profile that does
 not load is skipped, and the session keeps its start line.
 
-The fourteen shipped profiles live in `templates/profiles-v3/` (`base` plus thirteen domains that
-`extends: base`). `ocean setup` installs any a workspace lacks and never replaces one that is
+The fifteen shipped profiles live in `templates/profiles-v3/` (`base`, the lead `ceo`, and thirteen
+domains, all but `base` with `extends: base`). `ocean setup` installs any a workspace lacks and never replaces one that is
 there. `ocean project bind`, `ocean project register` and the session-start auto-register write
 the profile the repository points at into `project.json` `profiles` when the project has none,
 once; `base` is what an empty list already means, so it is never written.

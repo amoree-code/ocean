@@ -148,7 +148,7 @@ export function profileDoctor(
       report.findings.push({
         kind: "unrouted-project",
         count: entry.unmatched,
-        detail: `every session in ${project} (${entry.sessions}) matched nothing and fell back to base`,
+        detail: `every session in ${project} (${entry.sessions}) matched nothing and fell back to the default`,
         suggestion: `bind it to a profile: \`ocean project register\` fills project.json profiles from its signals, or set profiles in ${project}'s project.json`,
       });
     for (const [secondary, count] of Object.entries(entry.secondary))
@@ -164,7 +164,7 @@ export function profileDoctor(
     report.findings.push({
       kind: "mostly-unrouted",
       count: weekUnrouted,
-      detail: `${weekUnrouted} of ${weekSessions} sessions in the last 7 days matched no profile and fell back to base`,
+      detail: `${weekUnrouted} of ${weekSessions} sessions in the last 7 days matched no profile and fell back to the default`,
       suggestion:
         "run `ocean project register --profiles` to bind projects to a profile, and fill `signals` in the profiles that have none",
     });

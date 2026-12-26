@@ -7,6 +7,7 @@ import type { TaskSignals } from "@ocean/core/domain/profiles/profile-resolution
 import { fillProjectProfiles } from "@ocean/core/profiles/project-profile-fill.js";
 import {
   baseProfileBody,
+  leadProfileBody,
   profileBrief,
   profileCatalog,
   recordProfileSelection,
@@ -247,6 +248,8 @@ export async function claudeSessionStartHook(
   if (briefLine) parts.push(briefLine);
   const base = catalog ? baseProfileBody(catalog) : null;
   if (base) parts.push(base);
+  const lead = catalog ? leadProfileBody(catalog) : null;
+  if (lead) parts.push(lead);
   // The active profile's own policies, as digests (T-339 P1 §1.4); a prompt opens the rest.
   if (profile.profile?.policies.length) {
     const policies = await policyCatalog().catch(() => []);
@@ -379,6 +382,7 @@ async function contextFor(
     digest,
     profileBrief(profile),
     base,
+    catalog ? leadProfileBody(catalog) : null,
     ...own,
     index,
   ]

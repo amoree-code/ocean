@@ -9,6 +9,7 @@ import {
 } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
+import { profileSkills } from "@ocean/connect/skills/skill-hub.js";
 import { listProfileNames } from "@ocean/core/profiles/profile-files.js";
 import { registryFile } from "@ocean/core/shared/fs-utils.js";
 import {
@@ -294,6 +295,18 @@ export async function setup(options: SetupOptions = {}): Promise<void> {
         oceanPath(SYSTEM_DIR, "profiles", file),
         await readFile(new URL(file, bundles), "utf8"),
       );
+  }
+  // The skills those profiles list, copied from this computer's clients where one is missing.
+  try {
+    const added = await profileSkills({ install: true });
+    const names = added
+      .filter(({ status }) => status === "installed")
+      .map(({ skill }) => skill);
+    if (names.length) console.log(`Profile skills added: ${names.join(", ")}`);
+  } catch (error) {
+    console.error(
+      `Profile skills not installed: ${error instanceof Error ? error.message : String(error)}`,
+    );
   }
   // T-245: the runtime config names the default profile, so `ocean run` without --profile
   // no longer depends on the historical fallback. An existing file is never replaced.

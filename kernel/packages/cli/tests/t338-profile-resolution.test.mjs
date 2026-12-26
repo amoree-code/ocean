@@ -320,9 +320,9 @@ test("choosing a profile by name never changes its identity", () => {
   assert.equal(profileIdentity(profile), before);
 });
 
-// The 14 shipped domain profiles (templates/profiles-v3): each loads with `extends` resolved,
+// The 15 shipped profiles (templates/profiles-v3): each loads with `extends` resolved,
 // and the resolver can pick the right one from what the profile itself declares.
-test("the 14 shipped v3 profiles load, extend base, and resolve from their own triggers", async () => {
+test("the 15 shipped v3 profiles load, extend base, and resolve from their own triggers", async () => {
   const { readdir, cp } = await import("node:fs/promises");
   const { loadProfile } = await import(
     "@ocean/core/profiles/profile-loader.js"
@@ -336,7 +336,7 @@ test("the 14 shipped v3 profiles load, extend base, and resolve from their own t
     const source = new URL("../templates/profiles-v3/", import.meta.url);
     await cp(source, dir, { recursive: true });
     const names = (await readdir(dir)).map((f) => f.replace(/\.md$/, ""));
-    assert.equal(names.length, 14);
+    assert.equal(names.length, 15);
     const loaded = [];
     for (const name of names) {
       const profile = await loadProfile(name);

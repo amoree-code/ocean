@@ -479,15 +479,15 @@ async function skillFolders(
   await walk(root, depth);
 }
 
-// Skill names any client holds, nested folders included.
+// The skills any client holds, nested folders included, with each folder that holds one.
 async function clientHeldSkills(
   home = os.homedir(),
   depth = 4,
-): Promise<Set<string>> {
+): Promise<Map<string, string[]>> {
   const names = new Map<string, string[]>();
   for (const root of Object.values(clientSkillRoots))
     await skillFolders(root(home), depth, names);
-  return new Set(names.keys());
+  return names;
 }
 
 export type SkillDuplicate = {
@@ -576,7 +576,7 @@ export async function skillProfileReport(
     }
   const held = unknown.length
     ? await clientHeldSkills(options.home)
-    : new Set<string>();
+    : new Map<string, string[]>();
   const missing = unknown.filter(({ skill }) => !held.has(skill));
   return {
     consistent: !missing.length && !catalog.problems.length,
@@ -586,4 +586,58 @@ export async function skillProfileReport(
     clientOnly: unknown.filter(({ skill }) => held.has(skill)),
     problems: catalog.problems,
   };
+}
+
+export type ProfileSkill = {
+  skill: string;
+  profiles: string[];
+  status: "available" | "installed" | "not found";
+};
+
+// The skills profiles list that Ocean does not hold: a run of such a profile fails, even when a
+// client has the skill. With `install`, the newest client copy goes into the hub. Nothing is
+// downloaded: a skill from the internet comes through `ocean adopt`, which asks for approval.
+export async function profileSkills(
+  options: { install?: boolean; hub?: string; home?: string } = {},
+): Promise<ProfileSkill[]> {
+  const hub = options.hub ?? skillHubRoot();
+  const { missing, clientOnly } = await skillProfileReport({
+    hub,
+    home: options.home,
+  });
+  const held = clientOnly.length
+    ? await clientHeldSkills(options.home)
+    : new Map<string, string[]>();
+  const report = new Map<string, ProfileSkill>();
+  for (const { skill, profile } of [...clientOnly, ...missing]) {
+    const seen = report.get(skill);
+    if (seen) {
+      seen.profiles.push(profile);
+      continue;
+    }
+    const copies = await Promise.all(
+      (held.get(skill) ?? []).map(async (folder) => ({
+        folder,
+        at: (await stat(path.join(folder, "SKILL.md"))).mtimeMs,
+      })),
+    );
+    const newest = copies.sort((a, b) => b.at - a.at)[0];
+    let status: ProfileSkill["status"] = newest ? "available" : "not found";
+    if (newest && options.install) {
+      const partial = path.join(hub, `.partial-${process.pid}-${skill}`);
+      await mkdir(hub, { recursive: true });
+      try {
+        await cp(newest.folder, partial, {
+          recursive: true,
+          dereference: true,
+        });
+        await rename(partial, path.join(hub, skill));
+      } finally {
+        await rm(partial, { recursive: true, force: true });
+      }
+      status = "installed";
+    }
+    report.set(skill, { skill, profiles: [profile], status });
+  }
+  return [...report.values()];
 }

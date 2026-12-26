@@ -7,7 +7,7 @@ import { tokenize } from "../../shared/text-tokens.js";
 // The primary profile is fixed for a session: the project's own `profiles` list, else the
 // task, else the repository's signals, else the prompt's own strong match (T-344: a session
 // that would sit on `base` for want of any other signal takes the profile the message calls
-// for), else `base`. Once one of the first three answers, prompt text only adds a secondary
+// for), else the lead (`ceo`), or `base` where it is not installed. Once one of the first three answers, prompt text only adds a secondary
 // profile whose skills may be suggested.
 
 export type ProfileCandidate = {
@@ -46,6 +46,8 @@ export type ProfileResolution = {
 };
 
 export const BASE_PROFILE = "base";
+// The lead of the profiles: the default when nothing matches, and the adviser every session has.
+export const LEAD_PROFILE = "ceo";
 const MAX_SECONDARY = 2;
 const MAX_TEXT = 2_000;
 
@@ -270,6 +272,7 @@ export function installedAs(
 }
 
 function fallback(installed: Set<string>): string {
+  if (installed.has(LEAD_PROFILE)) return LEAD_PROFILE;
   return installedAs(BASE_PROFILE, installed) ?? BASE_PROFILE;
 }
 

@@ -107,7 +107,12 @@ export const TOOL_GROUPS: Record<string, ToolGroup> = {
     ],
   },
   profiles: {
-    tools: ["ocean_profiles_list", "ocean_profile_get"],
+    tools: [
+      "ocean_profiles_list",
+      "ocean_profile_get",
+      "ocean_profile_add",
+      "ocean_profile_ask",
+    ],
     triggers: ["profile", "profiles", "بروفايل", "الملف الشخصي"],
   },
   ops: {
