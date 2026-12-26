@@ -9,11 +9,13 @@ import {
   type OceanMcpPorts,
   runOceanMcpServer,
 } from "@ocean/services/integrations/mcp/ocean-server.js";
+import { askProfile } from "@ocean/work/runs/ask-profile.js";
 import {
   MCP_ONLY_CLIENTS,
   mcpClientOf,
 } from "../../../application/clients/registry.js";
 import {
+  defaultAgentRuntime,
   defaultBrainIndexPort,
   defaultSessionStoreFactory,
   defaultWrapperManager,
@@ -31,6 +33,7 @@ function mcpPorts(): OceanMcpPorts {
     sessionStoreFactory: defaultSessionStoreFactory,
     wrapperManager: defaultWrapperManager,
     embedder: lazyOllamaEmbedder(),
+    askProfile: (input) => askProfile(input, defaultAgentRuntime),
   };
 }
 

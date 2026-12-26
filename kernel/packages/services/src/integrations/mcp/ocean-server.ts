@@ -43,6 +43,8 @@ import type { WrapperManagerPort } from "@ocean/core/domain/ports/platform-ports
 import type { SessionStoreFactory } from "@ocean/core/domain/ports/session-store-port.js";
 import { redactSecrets } from "@ocean/core/domain/redaction.js";
 import {
+  type ProfileCatalog,
+  type ProfileSummary,
   profileBundle,
   profileCatalog,
   sessionProfile,
@@ -76,6 +78,7 @@ import {
   readToolSelection,
   selectionPath,
   TOOL_GROUPS,
+  writeToolSelection,
 } from "@ocean/core/shared/tool-groups.js";
 import {
   createHandoff,
@@ -418,6 +421,40 @@ const tools = new McpToolRegistry(
       inputSchema: {
         type: "object",
         properties: { name: { type: "string" }, cwd: { type: "string" } },
+        additionalProperties: false,
+      },
+    },
+    {
+      name: "ocean_profile_add",
+      description:
+        "Merge other Ocean profiles into this session: opens their Ocean tools, lists their gateway tools, and returns their skills and instructions to follow beside the current profile's. Use it when the work crosses into another profile's domain.",
+      inputSchema: {
+        type: "object",
+        properties: {
+          names: {
+            type: "array",
+            items: { type: "string" },
+            minItems: 1,
+            maxItems: 3,
+          },
+          cwd: { type: "string" },
+        },
+        required: ["names"],
+        additionalProperties: false,
+      },
+    },
+    {
+      name: "ocean_profile_ask",
+      description:
+        "Ask another Ocean profile one question and get its reply. It runs as a separate read-only agent in this folder, sees only the question (so include the context it needs), and may consult one more profile before it answers. A paid run that can take a few minutes: not for what you can read or answer yourself.",
+      inputSchema: {
+        type: "object",
+        properties: {
+          profile: { type: "string" },
+          question: { type: "string", maxLength: 8000 },
+          cwd: { type: "string" },
+        },
+        required: ["profile", "question"],
         additionalProperties: false,
       },
     },
@@ -944,6 +981,12 @@ export type OceanMcpPorts = {
   embedder?: () => Promise<EmbedderPort | null>;
   // A light session per connection for clients with no other session record (T-319).
   mcpSessions?: McpSessionRecorder;
+  // Runs another profile read-only for ocean_profile_ask; absent where agents cannot be started.
+  askProfile?: (input: {
+    profile: string;
+    question: string;
+    cwd: string;
+  }) => Promise<unknown>;
 };
 
 function textResult(value: unknown): {
@@ -989,20 +1032,49 @@ async function profileGet(name: string | undefined, cwd: string) {
       })
     ).primary;
   }
-  const profile = catalog.profiles.find(
-    (candidate) => candidate.name === wanted,
+  return profileBundle(namedProfile(catalog, wanted));
+}
+
+function namedProfile(catalog: ProfileCatalog, name: string): ProfileSummary {
+  const profile = catalog.profiles.find((candidate) => candidate.name === name);
+  if (profile) return profile;
+  const problem = catalog.problems.find((candidate) => candidate.name === name);
+  throw new Error(
+    problem
+      ? `profile ${name} does not load: ${problem.error}`
+      : `no profile named ${name}; ocean_profiles_list names them`,
   );
-  if (!profile) {
-    const problem = catalog.problems.find(
-      (candidate) => candidate.name === wanted,
-    );
-    throw new Error(
-      problem
-        ? `profile ${wanted} does not load: ${problem.error}`
-        : `no profile named ${wanted}; ocean_profiles_list names them`,
-    );
-  }
-  return profileBundle(profile);
+}
+
+// Merges profiles into the session by the same selection file the prompt hook writes: this
+// server opens their tool groups now, and the gateway follows the file for their MCP servers.
+async function profileAdd(names: string[], cwd: string): Promise<string> {
+  const catalog = await profileCatalog();
+  const added = [...new Set(names)].map((name) => namedProfile(catalog, name));
+  const groups = added.flatMap((profile) => [
+    ...profile.tools,
+    ...(PROFILE_DEFAULT_GROUPS[profile.name] ?? []),
+  ]);
+  const project = await resolveProject(cwd).catch(() => null);
+  const current =
+    (await readToolSelection(cwd))?.primary ??
+    (
+      await sessionProfile({
+        projectId: project?.status === "bound" ? project.projectId : undefined,
+        cwd,
+        catalog,
+      })
+    ).primary;
+  await writeToolSelection(cwd, {
+    primary: current,
+    secondary: added.map((profile) => profile.name),
+    groups,
+  });
+  await openToolGroups(groups);
+  return [
+    `Added to ${current}: ${added.map((profile) => profile.name).join(", ")}. Follow these beside the current profile; where they conflict, ${current} wins.`,
+    ...added.map(profileBundle),
+  ].join("\n\n");
 }
 
 const MUTATING_TOOLS = new Set([
@@ -1062,6 +1134,26 @@ async function callTool(
       wanted,
       typeof args.cwd === "string" && args.cwd ? args.cwd : process.cwd(),
     );
+  }
+  if (name === "ocean_profile_add") {
+    const names = Array.isArray(args.names)
+      ? args.names.filter((item): item is string => typeof item === "string")
+      : [];
+    if (!names.length || names.length > 3)
+      throw new Error("ocean_profile_add takes one to three profile names");
+    return profileAdd(
+      names,
+      typeof args.cwd === "string" && args.cwd ? args.cwd : process.cwd(),
+    );
+  }
+  if (name === "ocean_profile_ask") {
+    if (!ports.askProfile)
+      throw new Error("this server cannot start another profile");
+    return ports.askProfile({
+      profile: requiredArgument(args, "profile"),
+      question: requiredArgument(args, "question"),
+      cwd: typeof args.cwd === "string" && args.cwd ? args.cwd : process.cwd(),
+    });
   }
   if (name === "ocean_tasks_list") {
     const text = (key: string) =>
