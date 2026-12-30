@@ -1,4 +1,4 @@
-import { copyFile, mkdir, readdir, readFile, stat } from "node:fs/promises";
+import { copyFile, mkdir, readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import { factTarget } from "@ocean/brain/memory/fact-routing.js";
 import type { SessionStorePort } from "@ocean/core/domain/ports/session-store-port.js";
@@ -82,8 +82,6 @@ const BLOCK_KEYS = [
   "model",
   "extraction",
 ];
-
-const MAX_WHOLE_TRANSCRIPT = 4 * 1024 * 1024;
 
 const quote = (value: string) => JSON.stringify(value);
 const tidy = (value: string, max = 200) =>
@@ -189,12 +187,6 @@ async function readTranscript(
   client: SessionEndClient,
   cwd: string | undefined,
 ): Promise<Transcript> {
-  let size: number;
-  try {
-    size = (await stat(file)).size;
-  } catch {
-    return {};
-  }
   const started = await transcriptStart(file);
   const slice = await readTranscriptSlice(file, client, 0);
   const ended =
@@ -202,8 +194,7 @@ async function readTranscript(
   return {
     ...((started ?? slice.first) ? { started: started ?? slice.first } : {}),
     ...(ended ? { ended } : {}),
-    // Counts only from a transcript read whole: a tail would undercount.
-    ...(size <= MAX_WHOLE_TRANSCRIPT && slice.activity
+    ...(slice.activity
       ? { activity: recordActivity(slice.activity, slice.cwd ?? cwd) }
       : {}),
   };

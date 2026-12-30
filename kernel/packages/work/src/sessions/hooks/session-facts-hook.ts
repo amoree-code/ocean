@@ -1,6 +1,8 @@
+import { createReadStream } from "node:fs";
 import { mkdir, open, stat } from "node:fs/promises";
 import path from "node:path";
 import { writeDigestRecord } from "@ocean/brain/memory/brain-dump.js";
+import type { FailureReason } from "@ocean/brain/memory/extraction-retry.js";
 import { projectScope } from "@ocean/brain/memory/fact-routing.js";
 import { sessionFactsEnabled } from "@ocean/brain/memory/memory-audit.js";
 import {
@@ -8,6 +10,7 @@ import {
   captureSessionFacts,
   extractSessionFacts,
   type FactTurn,
+  pieceCounter,
 } from "@ocean/brain/sessions-capture/session-facts.js";
 import type {
   SessionStoreFactory,
@@ -40,8 +43,9 @@ import {
 // then SessionEnd read each turn once: a run claims [cursor, end of the last complete line)
 // under a short lock, records the claim as a session event, then calls the model unlocked.
 
-// The most of a transcript one run reads; a longer unread part keeps its newest end.
-const MAX_SLICE_BYTES = 4 * 1024 * 1024;
+// A claim whose run never reported back (the computer slept, the process was killed) is taken
+// over after this long. A model call takes seconds and is stopped after minutes.
+const STALE_CLAIM_MS = 15 * 60_000;
 
 export const FACTS_CLAIM_EVENT = "memory_extract_claim";
 const FACTS_DONE_EVENT = "memory_extracted";
@@ -62,12 +66,41 @@ function userText(text: string): string {
   return stripped;
 }
 
-// The complete lines after `from`, as turns, and the offset just past the last of them. A line
-// still being written (no newline yet) is left for the next run.
+// The complete lines from a byte offset on, each with the offset just past it. A line still being
+// written (no newline yet) is not returned.
+async function* completeLines(
+  file: string,
+  start: number,
+): AsyncGenerator<{ line: string; end: number }> {
+  let held: Buffer[] = [];
+  let end = start;
+  for await (const chunk of createReadStream(file, { start })) {
+    const bytes = chunk as Buffer;
+    let at = 0;
+    for (
+      let newline = bytes.indexOf(0x0a);
+      newline >= 0;
+      newline = bytes.indexOf(0x0a, at)
+    ) {
+      held.push(bytes.subarray(at, newline));
+      at = newline + 1;
+      const line = Buffer.concat(held);
+      held = [];
+      end += line.length + 1;
+      yield { line: line.toString("utf8"), end };
+    }
+    if (at < bytes.length) held.push(bytes.subarray(at));
+  }
+}
+
+// The complete lines after `from`, as turns, and the offset just past the last one read. With
+// `piece`, it stops before the turn that no longer fits in one model call and says there is
+// `more`, so a long conversation is read piece by piece and no turn is skipped.
 export async function readTranscriptSlice(
   transcriptPath: string,
   client: SessionEndClient,
   from = 0,
+  options: { piece?: boolean } = {},
 ): Promise<TranscriptSlice> {
   let size: number;
   try {
@@ -76,31 +109,27 @@ export async function readTranscriptSlice(
     return { turns: [], offset: from };
   }
   // A transcript shorter than the cursor was replaced: read it from the start.
-  let start = size < from ? 0 : from;
-  let partialFirst = false;
-  if (size - start > MAX_SLICE_BYTES) {
-    start = size - MAX_SLICE_BYTES;
-    partialFirst = true;
-  }
+  const start = size < from ? 0 : from;
   if (size <= start) return { turns: [], offset: start };
-  const buffer = Buffer.alloc(size - start);
-  const handle = await open(transcriptPath, "r");
-  try {
-    await handle.read(buffer, 0, buffer.length, start);
-  } finally {
-    await handle.close();
-  }
-  const lastNewline = buffer.lastIndexOf(0x0a);
-  if (lastNewline < 0) return { turns: [], offset: start };
-  const lines = buffer.subarray(0, lastNewline).toString("utf8").split("\n");
-  if (partialFirst) lines.shift();
   const turns: FactTurn[] = [];
   const tally = new ActivityTally();
+  const fits = pieceCounter();
+  let offset = start;
+  let more = false;
   let cwd: string | undefined;
   let first: string | undefined;
   let last: string | undefined;
-  for (const line of lines) {
+  for await (const { line, end } of completeLines(transcriptPath, start)) {
     const record = line.trim() ? safeJsonParse(line) : null;
+    const said =
+      record && record.isMeta !== true ? transcriptTurn(record, client) : null;
+    const text =
+      said?.role === "user" ? userText(said.text) : (said?.text.trim() ?? "");
+    if (options.piece && said && text && !fits({ role: said.role, text })) {
+      more = true;
+      break;
+    }
+    offset = end;
     const at = record ? lineTime(record) : undefined;
     if (at) {
       first ??= at;
@@ -108,18 +137,17 @@ export async function readTranscriptSlice(
     }
     if (!record || record.isMeta === true) continue;
     cwd = noteActivity(record, client, tally) ?? cwd;
-    const turn = transcriptTurn(record, client);
-    if (!turn) continue;
-    const text = turn.role === "user" ? userText(turn.text) : turn.text.trim();
-    if (text) {
-      turns.push({ role: turn.role, text });
-      tally.turn(turn.role);
+    if (said && text) {
+      turns.push({ role: said.role, text });
+      tally.turn(said.role);
     }
   }
+  if (offset === start) return { turns: [], offset };
   return {
     turns,
-    offset: start + lastNewline + 1,
+    offset,
     activity: tally.result(),
+    ...(more ? { more } : {}),
     ...(cwd ? { cwd } : {}),
     ...(first ? { first } : {}),
     ...(last ? { last } : {}),
@@ -129,6 +157,8 @@ export async function readTranscriptSlice(
 export type TranscriptSlice = {
   turns: FactTurn[];
   offset: number;
+  // The transcript goes on after this piece.
+  more?: boolean;
   // What the stretch did (T-334): turns, tool calls, touched paths (as the transcript names
   // them), the model and the branch, counted from the lines, never asked of a model.
   activity?: SessionActivity;
@@ -250,20 +280,47 @@ export async function transcriptStart(
 // The cursor: where the latest claim for this transcript ended. Each claim starts at the
 // cursor, so claims only move it forward, except a rewind, which a failed run appends to hand
 // its turns back (only while its claim is still the latest one).
+type Claim = { from: number; to: number; at: number; done: boolean };
+
 function latestClaim(
   store: SessionStorePort,
   sessionId: string,
   transcriptPath: string,
-): { from: number; to: number } | null {
-  let latest: { from: number; to: number } | null = null;
+): Claim | null {
+  let latest: Claim | null = null;
   for (const event of store.listEvents(sessionId)) {
-    if (event.type !== FACTS_CLAIM_EVENT) continue;
-    const claim = safeJsonParse(event.data);
-    if (claim?.transcript !== transcriptPath) continue;
-    if (typeof claim.from === "number" && typeof claim.to === "number")
-      latest = { from: claim.from, to: claim.to };
+    if (event.type !== FACTS_CLAIM_EVENT && event.type !== FACTS_DONE_EVENT)
+      continue;
+    const data = safeJsonParse(event.data);
+    if (typeof data?.from !== "number" || typeof data.to !== "number") continue;
+    if (event.type === FACTS_DONE_EVENT) {
+      if (latest?.from === data.from && latest.to === data.to)
+        latest.done = true;
+    } else if (data.transcript === transcriptPath)
+      latest = {
+        from: data.from,
+        to: data.to,
+        at: Date.parse(event.createdAt),
+        // A rewind only moves the cursor back; there is nothing to report on.
+        done: data.rewind === true,
+      };
   }
   return latest;
+}
+
+// Where the next run starts reading, and whether another run is still busy before that point (it
+// may yet hand its turns back).
+function factsCursor(
+  store: SessionStorePort,
+  sessionId: string,
+  transcriptPath: string,
+): { from: number; busy: boolean } {
+  const claim = latestClaim(store, sessionId, transcriptPath);
+  if (!claim) return { from: 0, busy: false };
+  if (claim.done) return { from: claim.to, busy: false };
+  return Date.now() - claim.at > STALE_CLAIM_MS
+    ? { from: claim.from, busy: false }
+    : { from: claim.to, busy: true };
 }
 
 function lockFile(sessionId: string): string {
@@ -293,8 +350,16 @@ async function digestTimes(
 export type FactsCompleter = (client: SessionEndClient) => CompleteText | null;
 
 export type SessionFactsRun =
-  | { status: "off" | "no-transcript" | "nothing-new" | "headless" }
-  | { status: "no-provider" | "failed"; from: number; to: number }
+  // "busy": nothing left to claim, but another run is still reading the last piece.
+  | { status: "off" | "no-transcript" | "nothing-new" | "busy" | "headless" }
+  | {
+      status: "no-provider" | "failed";
+      from: number;
+      to: number;
+      reason?: FailureReason;
+      // The provider is paused after a sign-in failure: no call was made.
+      paused?: boolean;
+    }
   | {
       status: "done";
       from: number;
@@ -313,7 +378,41 @@ export type SessionFactsRun =
       skipped: number;
     };
 
+// Reads everything unread in a transcript, one piece per model call, and reports the pieces as
+// one run. A piece that fails ends the run; the pieces before it are kept, and the next run
+// starts at the failed one.
 export async function runSessionFacts(
+  ...args: Parameters<typeof runPiece>
+): Promise<SessionFactsRun> {
+  const { more, ...first } = await runPiece(...args);
+  let total: SessionFactsRun = first;
+  let next = more;
+  while (next && total.status === "done") {
+    const { more: again, ...piece } = await runPiece(...args);
+    if (piece.status === "nothing-new" || piece.status === "busy") break;
+    if (piece.status !== "done") return piece;
+    const unrouted = [...(total.unrouted ?? []), ...(piece.unrouted ?? [])];
+    total = {
+      status: "done",
+      from: total.from,
+      to: piece.to,
+      ...((piece.record ?? total.record)
+        ? { record: piece.record ?? total.record }
+        : {}),
+      filed: [...total.filed, ...piece.filed],
+      candidates: [...total.candidates, ...piece.candidates],
+      ...(total.trivial && piece.trivial ? { trivial: true } : {}),
+      ...(total.repeat && piece.repeat ? { repeat: true } : {}),
+      ...(unrouted.length ? { unrouted } : {}),
+      rejected: total.rejected + piece.rejected,
+      skipped: total.skipped + piece.skipped,
+    };
+    next = again;
+  }
+  return total;
+}
+
+async function runPiece(
   payload: ClaudeSessionEndPayload,
   openStore: SessionStoreFactory,
   client: SessionEndClient,
@@ -321,7 +420,7 @@ export async function runSessionFacts(
   // digest: the same call also returns the stretch's summary, written as a session record so a
   // long session is in the day's account before it ends (T-314) — no second model call.
   options: { enabled?: () => Promise<boolean>; digest?: boolean } = {},
-): Promise<SessionFactsRun> {
+): Promise<SessionFactsRun & { more?: boolean }> {
   if (!(await (options.enabled ?? sessionFactsEnabled)()))
     return { status: "off" };
   const sessionId = payload.session_id;
@@ -352,10 +451,12 @@ export async function runSessionFacts(
         session ?? { projectId: null, taskId: null },
         store.listEvents(sessionId),
       );
-      const from = latestClaim(store, sessionId, transcriptPath)?.to ?? 0;
-      const slice = await readTranscriptSlice(transcriptPath, client, from);
+      const { from, busy } = factsCursor(store, sessionId, transcriptPath);
+      const slice = await readTranscriptSlice(transcriptPath, client, from, {
+        piece: true,
+      });
       if (slice.offset === from)
-        return { from, slice, identity, claimed: false };
+        return { from, slice, identity, claimed: false, busy };
       if (!complete) return { from, slice, identity, claimed: false };
       store.appendEvent(
         sessionId,
@@ -367,7 +468,8 @@ export async function runSessionFacts(
       store.close();
     }
   });
-  if (claim.slice.offset === claim.from) return { status: "nothing-new" };
+  if (claim.slice.offset === claim.from)
+    return { status: claim.busy ? "busy" : "nothing-new" };
   if (!complete || !claim.claimed)
     return { status: "no-provider", from: claim.from, to: claim.slice.offset };
 
@@ -399,7 +501,13 @@ export async function runSessionFacts(
         store.close();
       }
     });
-    return { status: "failed", from: claim.from, to: claim.slice.offset };
+    return {
+      status: "failed",
+      from: claim.from,
+      to: claim.slice.offset,
+      ...(extraction.reason ? { reason: extraction.reason } : {}),
+      ...(extraction.paused ? { paused: true } : {}),
+    };
   }
   const proposed = await captureSessionFacts({
     sessionId,
@@ -444,5 +552,5 @@ export async function runSessionFacts(
   } finally {
     store.close();
   }
-  return run;
+  return { ...run, ...(claim.slice.more ? { more: true } : {}) };
 }

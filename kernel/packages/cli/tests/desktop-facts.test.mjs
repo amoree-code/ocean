@@ -677,3 +677,55 @@ test("a quiet chat with little new text waits for more, or for its close; --late
     assert.equal(calls, 1);
   });
 });
+
+test("a long chat is read whole in pieces, and an older export never shortens the kept copy", async () => {
+  await inWorkspace(async () => {
+    const texts = Array.from(
+      { length: 40 },
+      (_, i) => `I decided marker-${i}. ${"word ".repeat(700)}`,
+    );
+    const whole = chat("long", minutesAgo(130), texts);
+    const prompts = [];
+    const run = (conversation) =>
+      runDesktopFacts({
+        read: async () => ({ status: "ok", conversations: [conversation] }),
+        complete: async (prompt) => {
+          prompts.push(prompt);
+          return '{"facts":[]}';
+        },
+        now: NOW,
+        enabled: on,
+      });
+    const { runs } = await run(whole);
+    assert.equal(runs.length, 1);
+    assert.equal(runs[0].status, "done");
+    assert.equal(runs[0].to, at(39));
+    assert.equal(prompts.join("\n").match(/marker-\d+/g).length, 40);
+    const calls = prompts.length;
+    assert.ok(calls > 1);
+
+    await run({ ...whole, messages: whole.messages.slice(0, 5) });
+    assert.equal(prompts.length, calls);
+    const kept = await readFile(desktopTranscriptFile("long"), "utf8");
+    assert.equal(kept.trimEnd().split("\n").length, 40);
+  });
+});
+
+test("a chat still open is kept as text before it is read for facts", async () => {
+  await inWorkspace(async () => {
+    const run = await runDesktopFacts({
+      read: async () => ({
+        status: "ok",
+        conversations: [chat("live", minutesAgo(2), [STATED, "Noted."])],
+      }),
+      complete: async () => assert.fail("no model call for an open chat"),
+      now: NOW,
+      enabled: on,
+    });
+    assert.equal(run.waiting, 1);
+    assert.match(
+      await readFile(desktopTranscriptFile("live"), "utf8"),
+      /Baghdad/,
+    );
+  });
+});

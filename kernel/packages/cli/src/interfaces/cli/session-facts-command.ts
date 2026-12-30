@@ -9,6 +9,14 @@ import {
   TRANSCRIPT_CLIENTS,
 } from "@ocean/work/sessions/hooks/session-end-hook.js";
 import { runSessionFacts } from "@ocean/work/sessions/hooks/session-facts-hook.js";
+import {
+  announceAlarm,
+  lastSweep,
+  STALE_RUN_MS,
+  type SweepRun,
+  sweepTranscripts,
+} from "@ocean/work/sessions/hooks/transcript-sweep.js";
+import { defaultNotify } from "../../composition/notify.js";
 import { defaultSessionStoreFactory } from "../../composition/runtime.js";
 import {
   FACTS_CALL_ENV,
@@ -51,6 +59,38 @@ export async function startSessionFacts(
       .unref();
   } catch {
     // no capture this time; the next PreCompact or SessionEnd reads from the same cursor
+  }
+}
+
+// `ocean hook transcripts`, and part of every hourly `ocean desktop capture`: reads what the
+// hooks missed straight from the clients' own files, then tells the owner if saving fails.
+export async function captureTranscripts(): Promise<SweepRun | null> {
+  const run = await sweepTranscripts({
+    openStore: defaultSessionStoreFactory,
+    completer: (each) => sessionFactsCompleter(each),
+  });
+  await announceAlarm((body) =>
+    defaultNotify({ kind: "new-failure", title: "Ocean", body }),
+  );
+  return run;
+}
+
+// The hourly job is itself something that can stop: a session start runs its work when it is
+// overdue, in the background.
+export async function startOverdueCapture(): Promise<void> {
+  const last = await lastSweep();
+  if (last && Date.now() - Date.parse(last.at) < STALE_RUN_MS) return;
+  if (process.env.OCEAN_NO_PULL_ON_START === "1") return;
+  if (!(await sessionFactsEnabled())) return;
+  try {
+    spawn(process.execPath, [process.argv[1], "hook", "transcripts"], {
+      detached: true,
+      stdio: "ignore",
+    })
+      .on("error", () => {})
+      .unref();
+  } catch {
+    // the hourly job or the next session start runs it
   }
 }
 

@@ -14,6 +14,7 @@ import {
   captureSessionFacts,
   extractSessionFacts,
   type FactTurn,
+  pieceCounter,
 } from "@ocean/brain/sessions-capture/session-facts.js";
 import {
   ActivityTally,
@@ -64,7 +65,8 @@ export function desktopTranscriptFile(uuid: string): string {
 }
 
 // Written when the kept copy is missing or ends before the conversation does, so a
-// conversation read before transcripts were kept gets one too.
+// conversation read before transcripts were kept gets one too. An older reading (an export
+// made before the kept copy) never replaces a longer one.
 async function keepTranscript(conversation: DesktopChat): Promise<void> {
   const file = desktopTranscriptFile(conversation.uuid);
   const kept = conversation.messages.filter(
@@ -74,7 +76,7 @@ async function keepTranscript(conversation: DesktopChat): Promise<void> {
   if (!last) return;
   try {
     const tail = (await readFile(file, "utf8")).trimEnd().split("\n").at(-1);
-    if (tail && JSON.parse(tail).at === last) return;
+    if (tail && JSON.parse(tail).at >= last) return;
   } catch {
     // no copy yet, or unreadable: write it
   }
@@ -192,6 +194,8 @@ type DesktopConversationRun = {
     | "small";
   from: string;
   to: string;
+  // The conversation goes on after this piece.
+  more?: boolean;
   // Why the call failed, as a code.
   reason?: string;
   // The session record written from the conversation's digest (T-314).
@@ -282,11 +286,13 @@ export async function runDesktopFacts(options: {
       idle >= closeMs ||
       (idle >= quietMs && updated < newest);
     if (!closed) {
+      // Its text is copied now all the same: the app may drop it before it is read for facts.
+      await keepTranscript(conversation).catch(() => {});
       result.waiting++;
       continue;
     }
     const final = Boolean(options.latest) || idle >= closeMs;
-    const run = await captureOne(conversation, options.complete, now, final);
+    const run = await captureWhole(conversation, options.complete, now, final);
     // Too little new text to spend a call on yet: it waits, like a chat still open.
     if (run?.status === "small") result.waiting++;
     else if (run) result.runs.push(run);
@@ -310,6 +316,54 @@ function desktopActivity(messages: DesktopChatMessage[]): SessionActivity {
   return tally.result();
 }
 
+// A long conversation takes one model call per piece. The pieces share one record, and a piece
+// that fails is where the next run starts.
+async function captureWhole(
+  ...args: Parameters<typeof captureOne>
+): Promise<DesktopConversationRun | null> {
+  const first = await captureOne(...args);
+  let total = first;
+  let last = first;
+  while (total && last?.more) {
+    last = await captureOne(...args);
+    if (!last) break;
+    if (last.status !== "done" && last.status !== "no-user-text") return last;
+    const join = (key: "filed" | "candidates" | "unrouted") => [
+      ...(total?.[key] ?? []),
+      ...(last?.[key] ?? []),
+    ];
+    const unrouted = join("unrouted");
+    total = {
+      ...total,
+      ...last,
+      status: total.status === "done" ? "done" : last.status,
+      from: total.from,
+      filed: join("filed"),
+      candidates: join("candidates"),
+      ...(unrouted.length ? { unrouted } : {}),
+      rejected: (total.rejected ?? 0) + (last.rejected ?? 0),
+      skipped: (total.skipped ?? 0) + (last.skipped ?? 0),
+    };
+  }
+  if (total) delete total.more;
+  return total;
+}
+
+// The creation time of the last message that fits in one piece after `from`. Messages written
+// in the same instant stay together, since the cursor is a time.
+function pieceEnd(dated: DesktopChatMessage[], from: string): string {
+  const fits = pieceCounter();
+  let end = "";
+  const fresh = dated
+    .filter((message) => message.createdAt > from)
+    .sort((a, b) => (a.createdAt < b.createdAt ? -1 : 1));
+  for (const message of fresh) {
+    if (!fits(toTurn(message)) && message.createdAt > end) break;
+    end = message.createdAt;
+  }
+  return end;
+}
+
 async function captureOne(
   conversation: DesktopChat,
   complete: CompleteText | null,
@@ -326,29 +380,30 @@ async function captureOne(
     const prior = state.conversations[conversation.uuid];
     const from = prior?.to ?? "";
     const retry = prior?.retry;
+    const to = pieceEnd(dated, from) || from;
     const go: RetryGate = "go";
     // Nothing is claimed without a model, so a later run that has one still reads the turns.
     if (newest <= from || !complete)
-      return { from, claimed: false, gate: go, retry };
+      return { from, to, claimed: false, gate: go, retry };
     if (!final) {
       const fresh = dated
         .filter((m) => m.createdAt > from)
         .reduce((sum, m) => sum + m.text.length, 0);
       if (fresh < MIN_NEW_CHARS)
-        return { from, claimed: false, gate: go, retry, small: true };
+        return { from, to, claimed: false, gate: go, retry, small: true };
     }
     // A stretch that keeps failing waits, or is parked until the conversation gets a new message.
     const gate = retryGate(retry, newest, now);
-    if (gate !== "go") return { from, claimed: false, gate, retry };
+    if (gate !== "go") return { from, to, claimed: false, gate, retry };
     state.conversations[conversation.uuid] = {
       from,
-      to: newest,
+      to,
       at: new Date().toISOString(),
     };
     await writeState(state);
-    return { from, claimed: true, gate, retry };
+    return { from, to, claimed: true, gate, retry };
   });
-  const base = { uuid: conversation.uuid, from: claim.from, to: newest };
+  const base = { uuid: conversation.uuid, from: claim.from, to: claim.to };
   // Kept whole whether or not there is anything new, or a model to read it now.
   await keepTranscript(conversation).catch(() => {});
   if (newest <= claim.from) return null;
@@ -361,11 +416,14 @@ async function captureOne(
     };
   if (!claim.claimed || !complete) return { ...base, status: "no-provider" };
 
-  const turns = dated
-    .filter((message) => message.createdAt > claim.from && message.text.trim())
-    .map(toTurn);
+  const piece = dated.filter(
+    (message) =>
+      message.createdAt > claim.from && message.createdAt <= claim.to,
+  );
+  const more = claim.to < newest ? { more: true } : {};
+  const turns = piece.filter((message) => message.text.trim()).map(toTurn);
   if (!turns.some((turn) => turn.role === "user"))
-    return { ...base, status: "no-user-text" };
+    return { ...base, ...more, status: "no-user-text" };
   // Decided before the call, so the model is told the project (T-335).
   const decision = await conversationProjectDecision(conversation.uuid);
   // The same call also returns the conversation's digest for the day's log (no second call).
@@ -388,7 +446,7 @@ async function captureOne(
         : bumpRetry(claim.retry, newest, reason, now);
     await locked(async (state) => {
       const latest = state.conversations[conversation.uuid];
-      if (latest?.from === claim.from && latest.to === newest) {
+      if (latest?.from === claim.from && latest.to === claim.to) {
         if (!claim.from && !retry)
           delete state.conversations[conversation.uuid];
         else
@@ -414,23 +472,19 @@ async function captureOne(
   });
   let record: string | undefined;
   if (extraction.digest) {
-    const times = dated
-      .filter((message) => message.createdAt > claim.from)
-      .map((message) => message.createdAt);
+    const times = piece.map((message) => message.createdAt);
     record = (
       await writeDigestRecord({
         provider: DESKTOP_CLIENT,
         sessionId: `desktop:${conversation.uuid}`,
-        startedAt: times[0] ?? newest,
-        endedAt: newest,
+        startedAt: times[0] ?? claim.to,
+        endedAt: claim.to,
         digest: extraction.digest,
         project: decision.projectId,
         conversationTitle: decision.title,
         claudeProject: decision.claudeProject,
         identity: decision,
-        activity: desktopActivity(
-          dated.filter((message) => message.createdAt > claim.from),
-        ),
+        activity: desktopActivity(piece),
         ...(extraction.call ? { extraction: extraction.call } : {}),
       })
     ).path;
@@ -438,6 +492,7 @@ async function captureOne(
   return {
     ...base,
     status: "done",
+    ...more,
     ...(record ? { record } : {}),
     ...(decision.projectId ? { project: decision.projectId } : {}),
     filed: proposed.filed.map((item) => item.path),

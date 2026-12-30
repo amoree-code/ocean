@@ -37,6 +37,7 @@ import {
   captureSessionFacts,
   extractSessionFacts,
   filedFromSessions,
+  MAX_FACTS,
   parseFacts,
   scopeFact,
   selectTurns,
@@ -183,7 +184,7 @@ test("selectTurns redacts first, then keeps the newest user turns within the bud
   assert.ok(chosen[2].text.startsWith("new "));
 });
 
-test("parseFacts keeps at most five well-formed facts and drops incomplete ones", () => {
+test("parseFacts keeps a bounded number of well-formed facts and drops incomplete ones", () => {
   const fact = (n) => ({
     title: `t${n}`,
     content: `c${n}`,
@@ -191,12 +192,14 @@ test("parseFacts keeps at most five well-formed facts and drops incomplete ones"
     reason: "r",
   });
   const answer = JSON.stringify({
-    facts: [{ title: "no content" }, ...[1, 2, 3, 4, 5, 6].map(fact)],
+    facts: [
+      { title: "no content" },
+      ...Array.from({ length: MAX_FACTS + 1 }, (_, i) => fact(i + 1)),
+    ],
   });
-  assert.deepEqual(
-    parseFacts(answer).map((each) => each.title),
-    ["t1", "t2", "t3", "t4", "t5"],
-  );
+  const titles = parseFacts(answer).map((each) => each.title);
+  assert.equal(titles.length, MAX_FACTS);
+  assert.equal(titles[0], "t1");
   assert.deepEqual(parseFacts("not json"), []);
 });
 

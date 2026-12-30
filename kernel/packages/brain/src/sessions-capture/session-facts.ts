@@ -131,7 +131,12 @@ export function isSessionFactSource(source: string | undefined): boolean {
 const DEFAULT_FACTS_BUDGET_CHARS = 24_000;
 const USER_SHARE = 0.7;
 const MAX_TURN_CHARS = 4_000;
-const MAX_FACTS = 5;
+// A long message of the user's is split into this many parts at most, not cut after the first.
+const MAX_USER_PARTS = 4;
+// A conversation is read whole, one piece per call. A piece stays under the budget above, with
+// room for redaction marks that are longer than what they replace.
+const PIECE_CHARS = 22_000;
+export const MAX_FACTS = 15;
 const MAX_TITLE = 100;
 const MAX_CONTENT = 1_200;
 const MAX_EVIDENCE = 300;
@@ -163,6 +168,31 @@ function trimToolLines(text: string): string {
     .join("\n");
 }
 
+const turnCost = (turn: FactTurn): number =>
+  Math.min(
+    turn.text.length,
+    turn.role === "user" ? MAX_TURN_CHARS * MAX_USER_PARTS : MAX_TURN_CHARS,
+  );
+
+// Counts turns into one piece: true while the next turn still fits. The first always does.
+export function pieceCounter(): (turn: FactTurn) => boolean {
+  let used = 0;
+  return (turn) => {
+    const cost = turnCost(turn);
+    if (used > 0 && used + cost > PIECE_CHARS) return false;
+    used += cost;
+    return true;
+  };
+}
+
+function turnParts(role: FactTurn["role"], text: string): string[] {
+  if (role !== "user") return [text.slice(0, MAX_TURN_CHARS)];
+  const parts: string[] = [];
+  for (let at = 0; at < text.length; at += MAX_TURN_CHARS)
+    parts.push(text.slice(at, at + MAX_TURN_CHARS));
+  return parts.slice(0, MAX_USER_PARTS);
+}
+
 // Secrets and private paths are replaced before any text reaches a model (the candidate check
 // runs again on the output), and tool results are cut short after that. Turns are then chosen
 // within the budget: the newest user turns first, up to USER_SHARE of it, then the newest
@@ -172,15 +202,14 @@ export function selectTurns(
   budgetChars = DEFAULT_FACTS_BUDGET_CHARS,
 ): FactTurn[] {
   const redacted = turns
-    .map((turn, index) => ({
-      index,
-      role: turn.role,
-      text: trimToolLines(redactSecrets(compactLines(turn.text))).slice(
-        0,
-        MAX_TURN_CHARS,
-      ),
-    }))
-    .filter((turn) => turn.text);
+    .flatMap((turn) =>
+      turnParts(
+        turn.role,
+        trimToolLines(redactSecrets(compactLines(turn.text))),
+      ).map((text) => ({ role: turn.role, text })),
+    )
+    .filter((turn) => turn.text)
+    .map((turn, index) => ({ ...turn, index }));
   const chosen = new Set<number>();
   let used = 0;
   const take = (role: FactTurn["role"], limit: number) => {
