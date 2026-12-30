@@ -2,6 +2,10 @@ import {
   hasFailures,
   workspaceReport,
 } from "@ocean/services/health/workspace-doctor.js";
+import {
+  captureAlarm,
+  lastSweep,
+} from "@ocean/work/sessions/hooks/transcript-sweep.js";
 import { clientDetectFindings } from "../../../application/clients/client-detect.js";
 import {
   clientFindings,
@@ -26,6 +30,30 @@ import { commandRepair } from "./repair.js";
 import { commandSession } from "./session.js";
 import { commandSkill } from "./skill.js";
 import { commandTasks } from "./tasks.js";
+
+// Whether conversations are being saved, from the hourly reader's own record.
+async function captureFindings() {
+  const alarm = await captureAlarm();
+  const last = await lastSweep();
+  if (alarm)
+    return [
+      {
+        code: "CAPTURE_FAILING",
+        severity: "FAIL" as const,
+        message: `${alarm} Run \`ocean hook transcripts\` to try now.`,
+        fixable: false,
+      },
+    ];
+  if (!last) return [];
+  return [
+    {
+      code: "CAPTURE_OK",
+      severity: "OK" as const,
+      message: `Conversations saved up to ${last.at}: ${last.found} found, ${last.open} still open, ${last.unread} waiting`,
+      fixable: false,
+    },
+  ];
+}
 
 // `doctor <area>` runs one area's check, the same as that command's own `doctor` (each area's
 // word is also its command): `doctor tasks`, `doctor sessions`, ... `doctor --fix` and
@@ -66,6 +94,7 @@ export async function commandDoctor(): Promise<void> {
     ...(await clientLiveFindings()),
     ...silentClientFindings(await readClientStatus()),
     ...(await desktopWatcherFindings()),
+    ...(await captureFindings()),
     ...(await clientDetectFindings()),
     ...(await nativeFindings()),
     ...(await hookTrustFindings()),

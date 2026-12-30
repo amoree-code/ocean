@@ -15,6 +15,7 @@ import {
   readDesktopChats,
 } from "../../infrastructure/desktop/desktop-chat.js";
 import { sessionFactsCompleter } from "../../infrastructure/providers/session-facts-completer.js";
+import { captureTranscripts } from "./session-facts-command.js";
 
 const desktopUsage =
   "ocean desktop capture [--dry-run] [--export <folder>] [--since <date>] [--quiet <minutes>] [--latest [--project <id>]] [--wait <seconds>] [--json] | ocean desktop link <id> [--wait <seconds>]";
@@ -139,6 +140,12 @@ export async function runDesktopCommand(args: string[]): Promise<void> {
     // The chat just used gets its title and Claude project on file first (T-333).
     if (rest.includes("--latest") && !exportDir)
       await refreshClaudeConversations();
+    // The hourly run also reads what Claude Code and Codex left unread, first: a Desktop store
+    // that cannot be read must not stop it.
+    if (!exportDir && !rest.includes("--latest"))
+      await captureTranscripts().catch((error) => {
+        console.error(error instanceof Error ? error.message : String(error));
+      });
     const run = await runDesktopFacts({
       read,
       complete: sessionFactsCompleter("claude"),

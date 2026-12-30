@@ -44,6 +44,7 @@ import {
 import { listTasks } from "../../tasks/list-tasks.js";
 import { projectDigest } from "./project-digest.js";
 import { startBrief } from "./start-brief.js";
+import { captureAlarm } from "./transcript-sweep.js";
 import { unlinkedFolderWarning } from "./unlinked-warning.js";
 
 // The documented Claude Code SessionStart hook contract on this machine (verified against
@@ -259,8 +260,13 @@ export async function claudeSessionStartHook(
     }
   }
   if (warning) parts.push(warning);
+  const alarm = await captureAlarm().catch(() => null);
+  if (alarm)
+    parts.push(`${alarm} Tell the user; \`ocean doctor\` has details.`);
   return {
-    systemMessage: connectedLine(shown),
+    systemMessage: alarm
+      ? `${connectedLine(shown)}\n⚠️ ${alarm}`
+      : connectedLine(shown),
     hookSpecificOutput: {
       hookEventName: "SessionStart",
       additionalContext: parts.join("\n"),

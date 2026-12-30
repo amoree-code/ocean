@@ -31,8 +31,10 @@ import {
   startBackgroundTaskSync,
 } from "../../../infrastructure/process/service.js";
 import {
+  captureTranscripts,
   insideFactsCall,
   runSessionFactsCommand,
+  startOverdueCapture,
   startSessionFacts,
 } from "../session-facts-command.js";
 
@@ -76,6 +78,10 @@ export async function commandHook(): Promise<void> {
   if (insideFactsCall()) return;
   if (action === "session-facts") {
     await runSessionFactsCommand(process.argv.slice(4));
+    return;
+  }
+  if (action === "transcripts") {
+    console.log(JSON.stringify(await captureTranscripts(), null, 2));
     return;
   }
   if (action === "pre-compact") {
@@ -128,6 +134,7 @@ export async function commandHook(): Promise<void> {
     startBackgroundPull();
     startBackgroundRhythm();
     startBackgroundTaskSync();
+    await startOverdueCapture().catch(() => {});
     const inline = flags.find((arg) => arg.startsWith("--client="));
     const clientIndex = flags.indexOf("--client");
     const client = inline
@@ -192,4 +199,4 @@ const promptUsage = `Usage: ocean hook prompt [--client ${PROMPT_HOOK_CLIENTS.jo
 
 const sessionEndUsage = `Usage: ocean hook session-end [--client ${SESSION_END_CLIENTS.join("|")}] (reads a hook payload from stdin)`;
 
-const sessionStartUsage = `Usage: ocean hook session-start [--client ${SESSION_START_CLIENTS.join("|")}] [--repair]|pre-compact (reads a hook payload from stdin)|session-facts --client claude|codex --session <id> --transcript <path>`;
+const sessionStartUsage = `Usage: ocean hook session-start [--client ${SESSION_START_CLIENTS.join("|")}] [--repair]|pre-compact (reads a hook payload from stdin)|session-facts --client claude|codex --session <id> --transcript <path>|transcripts`;
